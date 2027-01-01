@@ -151,6 +151,10 @@ where they return. They then use a token.
 `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`, `Announce` and `Undo`
 are handled.
 
+- WebFinger also says where to send someone who presses “Follow” on another server
+  (`/authorize_interaction`). That page only opens the profile; following is confirmed there.
+- An account whose actor is a `Service` or an `Application` is treated as a bot.
+
 ## Posts and files
 
 - Plain text or Markdown, with a limit chosen in settings (500 by default). Links, mentions
@@ -184,6 +188,7 @@ are handled.
 
 - A poll is a `Question` at the same address as a post. A vote is a `Note` with the option as
   `name` and no text, sent only to the author; it is neither stored as a reply nor notified.
+  Your own vote in a remote poll is counted at once, until its server sends the totals.
   Updated results of your own polls are sent at most once a minute.
 - Browser notifications use Web Push (`web-push`): end-to-end encrypted, signed with a VAPID
   key pair created on first use (private half encrypted with `KEY_ENCRYPTION_KEY`). They say who
@@ -197,6 +202,9 @@ are handled.
 - Blocking an account or a domain (with its subdomains) cuts the relationships, and what it
   sends is rejected before processing. Its deletions are still honoured.
 - Silencing, forcing sensitive content and rejecting media only change what you see.
+- Reporting sends a `Flag` to the account's server, signed by your actor and with your
+  comment. It is one way: there is no answer and no record is kept.
+- If you ask for it, bots you do not follow are left out of “Fediverse”.
 
 ## Production routing
 

@@ -1,3 +1,5 @@
+import { ZoomAvatar } from '../posts/ZoomAvatar';
+import { FOLLOW_LABELS } from './labels';
 import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { useState } from 'react';
@@ -12,12 +14,6 @@ import { AccountModeration } from '../moderation/AccountModeration';
 import { type Account, setFollower, setFollowing } from './api';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { t } from '../../shared/i18n';
-
-const LABELS = {
-  none: t('account.follow'),
-  pending: t('account.cancelRequest'),
-  accepted: t('account.unfollow'),
-};
 
 interface AccountCardProps {
   account: Account;
@@ -69,7 +65,7 @@ export function AccountCard(props: AccountCardProps) {
       disabled={busy}
       onClick={() => void toggle()}
     >
-      {LABELS[account.following]}
+      {FOLLOW_LABELS[account.following]}
     </button>
   );
 
@@ -92,7 +88,11 @@ export function AccountCard(props: AccountCardProps) {
         />
       )}
       <div className="profile">
-        <Avatar url={account.avatarUrl} name={name} size={full ? 'large' : 'normal'} />
+        {full ? (
+          <ZoomAvatar url={account.avatarUrl} name={name} />
+        ) : (
+          <Avatar url={account.avatarUrl} name={name} />
+        )}
         <div>
           {full ? (
             <div className="name-row">

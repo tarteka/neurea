@@ -62,7 +62,28 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
         .set({ ownVotes: options })
         .where(and(eq(remotePost.id, id), isNull(remotePost.ownVotes)))
         .returning({ id: remotePost.id });
-      return rows.length === 1;
+      if (rows.length !== 1) return false;
+      // Se cuenta ya. El total bueno lo manda después su servidor y lo sustituye.
+      const [row] = await db
+        .select({ poll: remotePost.poll })
+        .from(remotePost)
+        .where(eq(remotePost.id, id));
+      const poll = row?.poll;
+      if (poll) {
+        await db
+          .update(remotePost)
+          .set({
+            poll: {
+              ...poll,
+              voters: poll.voters === null ? null : poll.voters + 1,
+              options: poll.options.map((option, i) =>
+                options.includes(i) ? { ...option, votes: option.votes + 1 } : option,
+              ),
+            },
+          })
+          .where(eq(remotePost.id, id));
+      }
+      return true;
     },
     async insert(post) {
       await db.insert(remotePost).values(post).onConflictDoNothing();

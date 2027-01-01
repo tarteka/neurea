@@ -8,11 +8,13 @@ import { RemoteHtml } from '../../shared/components/RemoteHtml';
 import { ErrorMessage } from '../../shared/components/Status';
 import { Icon } from '../../shared/components/Icon';
 import { formatAge, formatDate } from '../../shared/format';
+import { AccountHover } from '../accounts/AccountHover';
 import { useSession } from '../session/session-context';
 import { type RemotePost, setReaction, type Visibility, votePoll } from './api';
 import { VISIBILITY_LABELS } from './visibility';
 import { Attachments } from './Attachments';
 import { BookmarkButton } from './BookmarkButton';
+import { PostMenu } from './PostMenu';
 import { PollView } from './PollView';
 import { PostComposer } from './PostComposer';
 import { LinkPreview } from './LinkPreview';
@@ -73,15 +75,19 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
       )}
       <header>
         {/* Repite el enlace del nombre: fuera del tabulador y del lector de pantalla. */}
-        <Link to={`/cuentas/${author.id}`} tabIndex={-1} aria-hidden="true">
-          <Avatar url={author.avatarUrl} name={name} />
-        </Link>
+        <AccountHover id={author.id}>
+          <Link to={`/cuentas/${author.id}`} tabIndex={-1} aria-hidden="true">
+            <Avatar url={author.avatarUrl} name={name} />
+          </Link>
+        </AccountHover>
         <div>
-          <Link to={`/cuentas/${author.id}`} className="name">
-            <strong>
-              <Emojified text={name} emojis={author.emojis ?? []} />
-            </strong>
-          </Link>{' '}
+          <AccountHover id={author.id}>
+            <Link to={`/cuentas/${author.id}`} className="name">
+              <strong>
+                <Emojified text={name} emojis={author.emojis ?? []} />
+              </strong>
+            </Link>
+          </AccountHover>{' '}
           <BotTag bot={author.bot} />
           <span className="muted">
             {' · '}
@@ -128,30 +134,9 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
         >
           <Icon name="thread" />
         </Link>
-        <CopyLink url={post.url} />
+        <PostMenu url={post.url} />
       </div>
     </article>
-  );
-}
-
-function CopyLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  const label = copied ? t('post.linkCopied') : t('post.copyLink');
-  return (
-    <button
-      type="button"
-      className={copied ? 'action end active' : 'action end'}
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        navigator.clipboard.writeText(url).then(
-          () => setCopied(true),
-          () => {},
-        );
-      }}
-    >
-      <Icon name="link" />
-    </button>
   );
 }
 

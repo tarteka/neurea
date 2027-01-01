@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { ConnectionCounts } from '../accounts/ConnectionCounts';
-import { Avatar } from '../../shared/components/Avatar';
+import { ZoomAvatar } from '../posts/ZoomAvatar';
 import { ErrorMessage, Loading } from '../../shared/components/Status';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { Emojified } from '../../shared/emoji/Emojified';
@@ -30,7 +30,7 @@ export function ProfilePage() {
       )}
       <header className="card profile">
         <div className="profile-top">
-          <Avatar url={profile.avatarUrl} name={name} size="large" />
+          <ZoomAvatar url={profile.avatarUrl} name={name} />
           {status === 'authenticated' && (
             <Link className="button" to="/configuracion">
               <Icon name="edit" />

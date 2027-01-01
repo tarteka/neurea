@@ -115,8 +115,9 @@ async function attachmentsOf(ctx: Context<void>, note: Published) {
   let any = false;
   const found: RemoteAttachment[] = [];
   for await (const item of note.getAttachments({ ...ctx, suppressError: true })) {
-    any = true;
+    // Solo cuentan los archivos: algunos servidores adjuntan además el enlace del texto.
     if (!(item instanceof Document)) continue;
+    any = true;
     const url = webUrl(item.url instanceof Link ? item.url.href : item.url);
     if (!url) continue;
     found.push({

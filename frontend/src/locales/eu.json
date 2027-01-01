@@ -402,7 +402,9 @@
     "writeMarkdown": "Idatzi Markdown erabiliz",
     "contacts": "Kontaktuak",
     "bookmark": "Gorde laster-marketan",
-    "unbookmark": "Kendu laster-marketatik"
+    "unbookmark": "Kendu laster-marketatik",
+    "more": "Aukera gehiago",
+    "openOriginal": "Ireki bere zerbitzarian"
   },
   "media": {
     "enlarged": "Irudi handitua",
@@ -422,7 +424,9 @@
     "missingAlt_one": "Eranskin {{count}}ek ez du ordezko testurik.",
     "missingAlt_other": "{{count}} eranskinek ez dute ordezko testurik.",
     "previous": "Aurreko irudia",
-    "next": "Hurrengo irudia"
+    "next": "Hurrengo irudia",
+    "enlargeAvatar": "Handitu abatarra",
+    "avatarOf": "{{name}} kontuaren abatarra"
   },
   "visibility": {
     "public": "Publikoa",
@@ -602,5 +606,12 @@
     "intro": "Beren zerbitzariak automatikotzat jotzen dituen kontuak.",
     "hide": "Ezkutatu jarraitzen ez ditudan botak «Fedibertsoa» atalean",
     "saved": "Gordeta."
+  },
+  "messages": {
+    "you": "Zu",
+    "onlyYou": "Zu bakarrik",
+    "attachment": "Eranskina",
+    "count_one": "mezu {{count}}",
+    "count_other": "{{count}} mezu"
   }
 }

@@ -179,6 +179,24 @@ describe('imágenes', () => {
 });
 
 describe('respuestas a otros servidores', () => {
+  it('un enlace adjunto no cuenta como archivo', async () => {
+    const instance = await setup();
+    await instance.request('GET', `/api/accounts/search?q=${remote.actorUri.href}`);
+    const original = remote.note('l1', '<p>noticia</p>', {
+      mention: instance.me.actorId,
+      linked: 'https://noticias.example/una',
+    });
+    await instance.deliver(create(original));
+    const { body } = await instance.request<{ items: { post: object }[] }>(
+      'GET',
+      '/api/notifications',
+    );
+    expect(body.items[0]!.post).toMatchObject({
+      hasAttachments: false,
+      attachments: [],
+    });
+  });
+
   it('responde mencionando al autor y muestra la conversación', async () => {
     const instance = await setup();
     await instance.request('GET', `/api/accounts/search?q=${remote.actorUri.href}`);

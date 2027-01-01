@@ -402,7 +402,9 @@
     "writeMarkdown": "Write in Markdown",
     "contacts": "Contacts",
     "bookmark": "Bookmark",
-    "unbookmark": "Remove bookmark"
+    "unbookmark": "Remove bookmark",
+    "more": "More options",
+    "openOriginal": "Open on its server"
   },
   "media": {
     "enlarged": "Enlarged image",
@@ -422,7 +424,9 @@
     "missingAlt_one": "{{count}} attachment has no alt text.",
     "missingAlt_other": "{{count}} attachments have no alt text.",
     "previous": "Previous image",
-    "next": "Next image"
+    "next": "Next image",
+    "enlargeAvatar": "Enlarge the avatar",
+    "avatarOf": "Avatar of {{name}}"
   },
   "visibility": {
     "public": "Public",
@@ -602,5 +606,12 @@
     "intro": "Accounts that their server declares as automated.",
     "hide": "Hide bots I do not follow from “Fediverse”",
     "saved": "Saved."
+  },
+  "messages": {
+    "you": "You",
+    "onlyYou": "Only you",
+    "attachment": "Attachment",
+    "count_one": "{{count}} message",
+    "count_other": "{{count}} messages"
   }
 }

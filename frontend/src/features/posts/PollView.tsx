@@ -25,9 +25,16 @@ export function PollView({ poll, onVote, emojis }: PollViewProps) {
   const mine = voted ?? poll.ownVotes;
   const voting = onVote && !poll.closed && !mine && !peeking;
 
+  // El voto recién enviado todavía no viene en los datos: se suma aquí.
+  const added = voted && !poll.ownVotes ? voted : [];
+  const options = poll.options.map((option, i) =>
+    added.includes(i) ? { ...option, votes: option.votes + 1 } : option,
+  );
+  const voters = poll.voters === null ? null : poll.voters + (added.length > 0 ? 1 : 0);
+
   // Con varias respuestas el porcentaje es sobre quienes han votado.
-  const cast = poll.options.reduce((sum, option) => sum + option.votes, 0);
-  const total = (poll.multiple && poll.voters) || cast;
+  const cast = options.reduce((sum, option) => sum + option.votes, 0);
+  const total = (poll.multiple && voters) || cast;
   const percent = (votes: number) => (total ? Math.round((votes / total) * 100) : 0);
 
   async function submit(event: SubmitEvent) {
@@ -51,9 +58,9 @@ export function PollView({ poll, onVote, emojis }: PollViewProps) {
   }
 
   const footer = [
-    poll.voters === null
+    voters === null
       ? t('poll.votes', { count: cast })
-      : t('poll.voters', { count: poll.voters }),
+      : t('poll.voters', { count: voters }),
     poll.closed
       ? t('poll.closed')
       : poll.expiresAt && t('poll.ends', { date: formatDate(poll.expiresAt) }),
@@ -62,7 +69,7 @@ export function PollView({ poll, onVote, emojis }: PollViewProps) {
   return (
     <form className="poll" onSubmit={submit}>
       <ul>
-        {poll.options.map((option, i) => (
+        {options.map((option, i) => (
           <li key={i}>
             {voting ? (
               <label>

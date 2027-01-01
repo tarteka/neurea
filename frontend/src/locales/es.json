@@ -402,7 +402,9 @@
     "writeMarkdown": "Escribir en Markdown",
     "contacts": "Contactos",
     "bookmark": "Guardar en marcadores",
-    "unbookmark": "Quitar de marcadores"
+    "unbookmark": "Quitar de marcadores",
+    "more": "Más opciones",
+    "openOriginal": "Abrir en su servidor"
   },
   "media": {
     "enlarged": "Imagen ampliada",
@@ -422,7 +424,9 @@
     "missingAlt_one": "{{count}} adjunto no tiene texto alternativo.",
     "missingAlt_other": "{{count}} adjuntos no tienen texto alternativo.",
     "previous": "Imagen anterior",
-    "next": "Imagen siguiente"
+    "next": "Imagen siguiente",
+    "enlargeAvatar": "Ampliar el avatar",
+    "avatarOf": "Avatar de {{name}}"
   },
   "visibility": {
     "public": "Pública",
@@ -602,5 +606,12 @@
     "intro": "Las cuentas que su servidor anuncia como automáticas.",
     "hide": "Ocultar de «Fediverso» los bots que no sigo",
     "saved": "Guardado."
+  },
+  "messages": {
+    "you": "Tú",
+    "onlyYou": "Solo tú",
+    "attachment": "Archivo adjunto",
+    "count_one": "{{count}} mensaje",
+    "count_other": "{{count}} mensajes"
   }
 }

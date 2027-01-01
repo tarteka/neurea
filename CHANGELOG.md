@@ -2,6 +2,29 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.9.0 - 2027-01-01
+
+### Añadido
+
+- En «Mensajes», cada conversación sale plegada, con quién es y su último mensaje.
+- Las publicaciones ajenas tienen un menú de tres puntos para copiar el enlace o abrirlas en su
+  servidor.
+- Al pasar el ratón por el autor de una publicación sale su perfil, con el botón de seguir.
+- En un perfil, al pulsar el avatar se ve ampliado.
+
+### Corregido
+
+- En pantallas estrechas, los iconos de una publicación caben en una línea.
+- La lista de emoticonos propios ya no queda pegada al borde.
+- En una encuesta ajena, tu voto se cuenta al enviarlo, sin esperar al recuento de su servidor.
+- Las publicaciones que solo adjuntan un enlace ya no avisan de que tienen adjuntos.
+- Al pulsar una etiqueta en una publicación o biografía ajena se abre aquí, no en su servidor.
+
+### Cambiado
+
+- Las listas de visibilidad, duración de la encuesta y acción de los filtros usan el desplegable
+  propio, como las de tema e idioma.
+
 ## 0.8.0 - 2027-01-01
 
 ### Añadido

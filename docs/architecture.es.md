@@ -152,6 +152,10 @@ dónde vuelven. A partir de ahí usan un token.
 Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 `Announce` y `Undo`.
 
+- WebFinger anuncia además adónde mandar a quien pulsa «Seguir» en otro servidor
+  (`/authorize_interaction`). Esa página solo abre el perfil; seguir se confirma allí.
+- Una cuenta cuyo actor es `Service` o `Application` se trata como bot.
+
 ## Publicaciones y archivos
 
 - Texto plano o Markdown, con un límite elegido en la configuración (500 de fábrica).
@@ -185,7 +189,8 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 
 - Una encuesta es un `Question` en la misma dirección que una publicación. Un voto es una
   `Note` con la opción en `name` y sin texto, que solo va al autor; no se guarda como
-  respuesta ni genera aviso. Los resultados de las propias se envían como mucho una vez por minuto.
+  respuesta ni genera aviso. El voto propio en una encuesta ajena se suma al momento, hasta que
+  llega el recuento de su servidor. Los resultados de las propias se envían como mucho una vez por minuto.
 - Las notificaciones del navegador usan Web Push (`web-push`): cifradas de extremo a extremo y
   firmadas con un par VAPID que se crea al usarlo por primera vez (la privada, cifrada con
   `KEY_ENCRYPTION_KEY`). Dicen quién ha hecho qué, nunca el texto de la publicación. Pasan por
@@ -199,6 +204,9 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 - Bloquear una cuenta o un dominio (con sus subdominios) corta las relaciones, y sus
   envíos se rechazan antes de procesarlos. Sus borrados sí se atienden.
 - Silenciar, forzar contenido sensible y rechazar multimedia solo cambian lo que ves.
+- Denunciar envía un `Flag` al servidor de la cuenta, firmado por tu actor y con tu
+  comentario. Es una vía de ida: no hay respuesta ni se guarda registro.
+- Si se pide, los bots que no sigues quedan fuera de «Fediverso».
 
 ## Reparto de rutas en producción
 

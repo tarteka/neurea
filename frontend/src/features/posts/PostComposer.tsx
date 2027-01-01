@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type SubmitEvent, useId, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
 import { Icon, type IconName } from '../../shared/components/Icon';
+import { Picker } from '../../shared/components/Picker';
 import { ErrorMessage } from '../../shared/components/Status';
 import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
 import { insertAt } from '../../shared/emoji/insert';
@@ -102,20 +103,16 @@ export function PostComposer(props: PostComposerProps) {
   const counter = `${id}-count`;
   return (
     <form className="card stack composer" onSubmit={submit}>
-      <label className="pill" title={t('post.whoSees')}>
-        <Icon name={VISIBILITY_ICONS[visibility]} />
-        <span className="sr-only">{t('post.whoSees')}</span>
-        <select
-          value={visibility}
-          onChange={(event) => setVisibility(event.target.value as Visibility)}
-        >
-          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Picker<Visibility>
+        label={t('post.whoSees')}
+        value={visibility}
+        choices={(Object.keys(VISIBILITY_ICONS) as Visibility[]).map((value) => ({
+          value,
+          name: VISIBILITY_LABELS[value],
+          mark: <Icon name={VISIBILITY_ICONS[value]} />,
+        }))}
+        onPick={setVisibility}
+      />
       <WarningField key={round} value={warning} onChange={setWarning} />
       <label htmlFor={id} className="sr-only">
         {reply ? t('post.yourReply') : t('post.thinking')}

@@ -1073,7 +1073,8 @@ button.to-top > .icon {
   flex-direction: column;
 }
 .shell > main > .header-image + .profile > .avatar,
-.shell > main > .header-image + .profile > .profile-top > .avatar {
+.shell > main > .header-image + .profile > .profile-top > .avatar,
+.shell > main > .header-image + .profile > .profile-top > .avatar-zoom {
   position: relative;
   margin-top: -3.5rem;
   border: 4px solid var(--bg);
@@ -1202,10 +1203,6 @@ input[type='checkbox'] {
 ::placeholder {
   color: var(--muted);
 }
-option {
-  background: var(--bg);
-  color: var(--text);
-}
 fieldset.stack,
 fieldset.card {
   border-color: var(--border);
@@ -1235,17 +1232,6 @@ fieldset.card {
   outline: none;
   border-bottom-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
-label.pill {
-  flex-direction: row;
-  align-self: flex-start;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0 0.8rem;
-  border-radius: 2rem;
-  background: var(--surface);
-  font-weight: 600;
-}
-.pill .icon,
 .warning-field > .icon {
   width: 1.1rem;
   height: 1.1rem;
@@ -1297,13 +1283,23 @@ label.pill {
   width: 1.4rem;
   border-radius: 2px;
 }
-.pill select {
-  width: auto;
-  min-height: 2.25rem;
-  padding: 0 0.25rem;
-  border: 0;
-  background: transparent;
-  font-weight: 600;
+/* En el editor y la encuesta ocupa solo lo que necesita. */
+.composer .picker > button {
+  min-width: 0;
+}
+.composer > .picker > button .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+/* Está al final del diálogo: hacia abajo quedaría cortada. */
+.poll-duration .picker ul {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+.poll-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 .composer button.add-warning {
   align-self: flex-start;
@@ -1618,6 +1614,10 @@ img.emoji {
   padding: 0;
   list-style: none;
 }
+/* El mismo margen lateral que el resto de la sección. */
+ul.emoji-list.card {
+  padding: 0.75rem 1rem;
+}
 .emoji-list li {
   display: flex;
   flex-wrap: wrap;
@@ -1872,4 +1872,172 @@ a.server-link > .icon {
 .code-block {
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+/* El avatar que se amplía es un botón sin más adorno que él mismo. */
+button.avatar-zoom {
+  display: inline-flex;
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: zoom-in;
+}
+
+.post-menu {
+  position: relative;
+}
+/* Tres puntos con el trazo normal casi no se ven. */
+.post-menu > button .icon {
+  stroke-width: 3;
+}
+.post-menu ul,
+.hover-card .stack {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+}
+.post-menu ul {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  white-space: nowrap;
+}
+.post-menu li > * {
+  display: flex;
+  width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.post-menu li > *:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.post-menu li .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.account-hover {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+/* El hueco es parte de la tarjeta, para poder llegar a ella con el ratón. */
+.hover-card {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  width: min(19rem, 80vw);
+  padding-top: 0.25rem;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: default;
+}
+.hover-card .stack {
+  gap: 0.5rem;
+  padding: 0.9rem;
+}
+.post header .hover-card a.hover-who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+}
+.hover-who > span:last-child {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.hover-card .stack > button {
+  width: 100%;
+}
+.hover-card .state-tag {
+  align-self: flex-start;
+}
+.hover-bio {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.hover-bio p {
+  margin: 0;
+}
+.hover-card .fields {
+  margin: 0;
+}
+
+/* Mensajes: una fila por conversación, que se despliega. */
+.conversation > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-align: left;
+}
+.conversation.open > button {
+  border-color: var(--accent);
+}
+.conversation-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.conversation-people,
+.conversation-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversation-meta {
+  display: grid;
+  justify-items: end;
+  font-size: 0.8rem;
+}
+.conversation > button > .icon {
+  flex: none;
+  color: var(--muted);
+}
+.conversation.open > button > .icon {
+  transform: rotate(180deg);
+}
+/* La línea de la izquierda dice hasta dónde llega. */
+.conversation-messages {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.5rem 1rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--accent);
+}
+
+/* En pantallas estrechas se juntan, para que quepan todos en una línea. */
+.post-actions,
+.post .actions {
+  column-gap: clamp(0.1rem, 5vw - 0.9rem, 1.5rem);
 }

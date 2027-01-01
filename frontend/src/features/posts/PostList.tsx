@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
 import { toTop } from '../../shared/scroll';
 import { isRemote } from './api';
@@ -6,7 +7,12 @@ import { RemotePostCard } from './RemotePostCard';
 import type { usePosts } from './usePosts';
 import { t } from '../../shared/i18n';
 
-export function PostList(posts: ReturnType<typeof usePosts>) {
+interface Grouped {
+  /** Para pintarlas de otra forma que una tras otra. */
+  list?: ReactNode;
+}
+
+export function PostList(posts: ReturnType<typeof usePosts> & Grouped) {
   const { items, loading, error, hasMore, loadMore, retry, remove } = posts;
   const { freshCount, showFresh } = posts;
   return (
@@ -23,13 +29,14 @@ export function PostList(posts: ReturnType<typeof usePosts>) {
           {t('post.showNew', { count: freshCount })}
         </button>
       )}
-      {items.map((post) =>
-        isRemote(post) ? (
-          <RemotePostCard key={post.id} post={post} />
-        ) : (
-          <PostCard key={post.id} post={post} onDeleted={remove} />
-        ),
-      )}
+      {posts.list ??
+        items.map((post) =>
+          isRemote(post) ? (
+            <RemotePostCard key={post.id} post={post} />
+          ) : (
+            <PostCard key={post.id} post={post} onDeleted={remove} />
+          ),
+        )}
       {loading && <Loading />}
       {error && <ErrorMessage message={error} onRetry={retry} />}
       {!loading && !error && items.length === 0 && !hasMore && (

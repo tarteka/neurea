@@ -1,3 +1,4 @@
+import { Picker } from '../../shared/components/Picker';
 import { Icon } from '../../shared/components/Icon';
 import { t } from '../../shared/i18n';
 import type { NewPoll } from './api';
@@ -52,21 +53,19 @@ export function PollFields(props: { value: NewPoll; onChange(value: NewPoll): vo
             <Icon name="plus" /> {t('poll.addOption')}
           </button>
         )}
-        <label>
-          {t('poll.lasts')}{' '}
-          <select
+        <span className="poll-duration">
+          {t('poll.lasts')}
+          <Picker
+            label={t('poll.lasts')}
             value={value.expiresIn}
-            onChange={(event) =>
-              onChange({ ...value, expiresIn: Number(event.target.value) })
-            }
-          >
-            {DURATIONS.map(([seconds, label]) => (
-              <option key={seconds} value={seconds}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+            choices={DURATIONS.map(([seconds, name]) => ({
+              value: seconds,
+              name,
+              mark: null,
+            }))}
+            onPick={(expiresIn) => onChange({ ...value, expiresIn })}
+          />
+        </span>
         <label>
           <input
             type="checkbox"

@@ -685,7 +685,12 @@ describe('encuestas', () => {
     const vote = () => call('POST', `/remote-posts/${post.id}/vote`, { choices: [1] });
     expect((await vote()).statusCode).toBe(204);
     expect((await vote()).json()).toMatchObject({ code: 'already_voted' });
-    expect((await first())!.poll?.ownVotes).toEqual([1]);
+    // Cuenta desde ya, sin esperar al recuento de su servidor.
+    expect((await first())!.poll).toMatchObject({
+      options: [{ votes: 2 }, { votes: 2 }],
+      voters: 4,
+      ownVotes: [1],
+    });
     await until(() => receivedOf(Create).length === 1);
     const sent = await receivedOf(Create)[0]!.getObject();
     expect(sent).toBeInstanceOf(Note);

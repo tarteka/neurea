@@ -1,4 +1,5 @@
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
+import { ConversationList } from './ConversationList';
 import { PostComposer } from './PostComposer';
 import { PostList } from './PostList';
 import { usePublished } from './published';
@@ -15,7 +16,10 @@ export function MessagesPage() {
     <>
       <h1>{t('nav.messages')}</h1>
       <PostComposer onPublished={posts.add} defaultVisibility="direct" />
-      <PostList {...posts} />
+      <PostList
+        {...posts}
+        list={<ConversationList items={posts.items} onDeleted={posts.remove} />}
+      />
     </>
   );
 }

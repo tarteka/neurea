@@ -1,5 +1,7 @@
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
+import { Icon } from '../../shared/components/Icon';
+import { Picker } from '../../shared/components/Picker';
 import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
 import { t } from '../../shared/i18n';
 import { addFilter, type Filter, getFilters, removeFilter } from './api';
@@ -59,19 +61,19 @@ export function FiltersPanel() {
             onChange={(event) => setPhrase(event.target.value)}
           />
         </label>
-        <label>
-          {t('filters.action')}
-          <select
+        <div className="field">
+          <span>{t('filters.action')}</span>
+          <Picker
+            label={t('filters.action')}
             value={action}
-            onChange={(event) => setAction(event.target.value as Filter['action'])}
-          >
-            {Object.entries(ACTIONS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+            choices={(Object.keys(ACTIONS) as Filter['action'][]).map((value) => ({
+              value,
+              name: ACTIONS[value],
+              mark: <Icon name={value === 'warn' ? 'warning' : 'eyeOff'} />,
+            }))}
+            onPick={setAction}
+          />
+        </div>
         <p className="muted">{t('filters.hint')}</p>
         <button type="submit" disabled={busy || !phrase.trim()}>
           {t('filters.add')}

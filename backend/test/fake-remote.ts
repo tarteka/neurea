@@ -16,6 +16,7 @@ import {
   Follow,
   Hashtag,
   Image,
+  Link,
   Like,
   Mention,
   Note,
@@ -181,10 +182,11 @@ export async function startFakeRemote() {
       /** Direcciones de las respuestas. */
       repliesAt?: URL[];
       hashtag?: string;
+      linked?: string;
       attachments?: { url: string; description: string; mediaType?: string }[];
     } = {},
   ) => {
-    const { mention, attachments, repliesAt, hashtag, ...rest } = extra;
+    const { mention, attachments, repliesAt, hashtag, linked, ...rest } = extra;
     const tags = [
       ...(mention ? [new Mention({ href: mention, name: '@ana' })] : []),
       ...(hashtag ? [new Hashtag({ name: `#${hashtag}` })] : []),
@@ -205,6 +207,7 @@ export async function startFakeRemote() {
             }),
         ),
       }),
+      ...(linked && { attachments: [new Link({ href: new URL(linked) })] }),
       ...(tags.length && { tags }),
       ...(repliesAt && { replies: new Collection({ items: repliesAt }) }),
     });
