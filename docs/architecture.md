@@ -179,6 +179,8 @@ are handled.
   in the database. Paginated with a cursor on date and identifier.
 - Conversations are completed when opened, with signed queries and a limit on requests and
   time.
+- Edits only reach followers, mentioned accounts and relays. A post that arrived some other
+  way can go stale, and can be fetched again by hand.
 - Followed tags ask the public API of the chosen servers which posts exist; each one is then
   fetched from its origin.
 - Old remote content is deleted after the configured period (90 days by default), except what

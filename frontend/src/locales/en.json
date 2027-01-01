@@ -407,7 +407,9 @@
     "bookmark": "Bookmark",
     "unbookmark": "Remove bookmark",
     "more": "More options",
-    "openOriginal": "Open on its server"
+    "openOriginal": "Open on its server",
+    "refresh": "Update from the origin",
+    "refreshed": "Updated"
   },
   "media": {
     "enlarged": "Enlarged image",
@@ -519,7 +521,8 @@
     "already_voted": "You have already voted in this poll.",
     "too_many_devices": "Too many devices get notifications (maximum {{max}}).",
     "oauth_request": "The app’s request is not valid. Start again from the app.",
-    "invalid_scope": "The app asks for a permission that is not supported."
+    "invalid_scope": "The app asks for a permission that is not supported.",
+    "refresh_failed": "Its server did not return the post."
   },
   "filters": {
     "title": "Filters",

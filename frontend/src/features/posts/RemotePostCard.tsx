@@ -10,7 +10,13 @@ import { Icon } from '../../shared/components/Icon';
 import { formatAge, formatDate } from '../../shared/format';
 import { AccountHover } from '../accounts/AccountHover';
 import { useSession } from '../session/session-context';
-import { type RemotePost, setReaction, type Visibility, votePoll } from './api';
+import {
+  refreshPost,
+  type RemotePost,
+  setReaction,
+  type Visibility,
+  votePoll,
+} from './api';
 import { VISIBILITY_LABELS } from './visibility';
 import { Attachments } from './Attachments';
 import { BookmarkButton } from './BookmarkButton';
@@ -22,9 +28,18 @@ import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
 import { t } from '../../shared/i18n';
 
-export function RemotePostCard({ post }: { post: RemotePost }) {
+export function RemotePostCard(props: { post: RemotePost }) {
+  // Lo que se haya vuelto a pedir manda sobre lo que llegó con la lista.
+  const [updated, setUpdated] = useState<RemotePost | null>(null);
+  const post = updated ?? props.post;
   const [shown, setShown] = useState(false);
   const { status } = useSession();
+
+  async function refresh() {
+    const found = await refreshPost(post.postId);
+    // Su sitio en la lista y quién la impulsó no cambian.
+    setUpdated({ ...found, id: post.id, boostedBy: post.boostedBy });
+  }
   const { author } = post;
   const name = author.displayName || author.handle;
   const open = useOpenPost(post.postId);
@@ -134,7 +149,10 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
         >
           <Icon name="thread" />
         </Link>
-        <PostMenu url={post.url} />
+        <PostMenu
+          url={post.url}
+          onRefresh={status === 'authenticated' ? refresh : undefined}
+        />
       </div>
     </article>
   );

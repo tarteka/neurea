@@ -2,6 +2,13 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.11.0 - 2027-01-01
+
+### Añadido
+
+- En el menú de una publicación ajena, «Actualizar desde el origen» la vuelve a pedir a su
+  servidor, por si se ha editado sin que llegara el aviso.
+
 ## 0.10.0 - 2027-01-01
 
 ### Añadido

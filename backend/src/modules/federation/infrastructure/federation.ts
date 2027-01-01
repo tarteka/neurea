@@ -69,7 +69,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.10.0';
+export const SOFTWARE_VERSION = '0.11.0';
 
 export interface FederationDependencies {
   origin: string;
@@ -745,15 +745,19 @@ export function createActivityPub(deps: FederationDependencies) {
 
   /** Pide una publicación a su servidor. Firmado con la cuenta local. */
   const remoteNotes: RemoteNotes = {
-    async fetch(uri) {
+    async fetch(uri, { fresh = false } = {}) {
       if (!URL.canParse(uri) || (await inbound.isBlocked(uri))) return null;
       const { origin } = new URL(uri);
       if (origin === new URL(deps.origin).origin) return null;
       const { ctx, identifier } = await localContext();
       const documentLoader = await ctx.getDocumentLoader({ identifier });
       const options = { documentLoader, suppressError: true };
+      // Algunos servidores sirven desde una caché la versión anterior a una edición;
+      // una dirección distinta la esquiva.
+      const target = new URL(uri);
+      if (fresh) target.searchParams.set('_', String(Date.now()));
       const object = await ctx
-        .lookupObject(uri, { documentLoader, signal: AbortSignal.timeout(5000) })
+        .lookupObject(target.href, { documentLoader, signal: AbortSignal.timeout(5000) })
         .catch(() => null);
       if (!isPublished(object) || object.id?.origin !== origin) return null;
       const note = await toIncomingNote(ctx, object, await localId());

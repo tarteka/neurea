@@ -310,6 +310,25 @@ describe('favoritos y republicaciones', () => {
   });
 });
 
+describe('actualizar desde el origen', () => {
+  it('trae lo que se ha editado sin avisarnos', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    const note = other.note('e1', '<p>antes</p>');
+    await deliver(instance, wrap(Announce, note.id));
+    const [entry] = (
+      await instance.request<{ items: { postId: string }[] }>('GET', '/api/timeline')
+    ).body.items;
+
+    other.note('e1', '<p>después</p>');
+    const path = `/api/remote-posts/${entry!.postId}/refresh`;
+    expect((await instance.request('POST', path)).body).toMatchObject({
+      contentHtml: '<p>después</p>',
+    });
+    expect(await instance.timeline()).toMatchObject([{ contentHtml: '<p>después</p>' }]);
+  });
+});
+
 describe('bloqueos', () => {
   const follow = (instance: Instance) => wrap(Follow, instance.me.actorId);
 

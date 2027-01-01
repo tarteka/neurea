@@ -407,7 +407,9 @@
     "bookmark": "Guardar en marcadores",
     "unbookmark": "Quitar de marcadores",
     "more": "Más opciones",
-    "openOriginal": "Abrir en su servidor"
+    "openOriginal": "Abrir en su servidor",
+    "refresh": "Actualizar desde el origen",
+    "refreshed": "Actualizada"
   },
   "media": {
     "enlarged": "Imagen ampliada",
@@ -519,7 +521,8 @@
     "already_voted": "Ya has votado en esta encuesta.",
     "too_many_devices": "Hay demasiados dispositivos con notificaciones (máximo {{max}}).",
     "oauth_request": "La petición de la aplicación no es válida. Vuelve a empezar desde ella.",
-    "invalid_scope": "La aplicación pide un permiso que no se admite."
+    "invalid_scope": "La aplicación pide un permiso que no se admite.",
+    "refresh_failed": "Su servidor no ha entregado la publicación."
   },
   "filters": {
     "title": "Filtros",

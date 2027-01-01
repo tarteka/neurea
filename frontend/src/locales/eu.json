@@ -407,7 +407,9 @@
     "bookmark": "Gorde laster-marketan",
     "unbookmark": "Kendu laster-marketatik",
     "more": "Aukera gehiago",
-    "openOriginal": "Ireki bere zerbitzarian"
+    "openOriginal": "Ireki bere zerbitzarian",
+    "refresh": "Eguneratu jatorritik",
+    "refreshed": "Eguneratuta"
   },
   "media": {
     "enlarged": "Irudi handitua",
@@ -519,7 +521,8 @@
     "already_voted": "Inkesta honetan bozkatu duzu jada.",
     "too_many_devices": "Gailu gehiegik jasotzen dituzte jakinarazpenak (gehienez {{max}}).",
     "oauth_request": "Aplikazioaren eskaera ez da baliozkoa. Hasi berriro aplikaziotik.",
-    "invalid_scope": "Aplikazioak onartzen ez den baimen bat eskatu du."
+    "invalid_scope": "Aplikazioak onartzen ez den baimen bat eskatu du.",
+    "refresh_failed": "Bere zerbitzariak ez du argitalpena eman."
   },
   "filters": {
     "title": "Iragazkiak",

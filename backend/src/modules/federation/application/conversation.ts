@@ -5,7 +5,11 @@ import type { RemotePost, RemotePostRepository } from '../../posts/domain/remote
 import type { AccountLoader, IncomingNote, InboundUseCases } from './inbound.ts';
 
 export interface RemoteNotes {
-  fetch(uri: string): Promise<{
+  /** `fresh`: sin dar por buena una copia guardada por el camino. */
+  fetch(
+    uri: string,
+    options?: { fresh?: boolean },
+  ): Promise<{
     note: IncomingNote;
     loadAuthor: AccountLoader;
     replyUris(limit: number): Promise<string[]>;

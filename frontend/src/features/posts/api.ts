@@ -95,6 +95,8 @@ export interface RemotePost {
 
 export type Entry = Post | RemotePost;
 
+export const refreshPost = (postId: string) =>
+  request<RemotePost>(`/remote-posts/${postId}/refresh`, { method: 'POST' });
 export const isRemote = (entry: Entry): entry is RemotePost => 'postId' in entry;
 
 export interface PostPage {

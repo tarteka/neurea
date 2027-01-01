@@ -73,6 +73,7 @@ import { bookmarkRoutes } from './modules/posts/http/bookmark-routes.ts';
 import { pollUseCases } from './modules/posts/application/polls.ts';
 import { drizzlePollRepository } from './modules/posts/infrastructure/drizzle-poll-repository.ts';
 import { pollRoutes } from './modules/posts/http/poll-routes.ts';
+import { refreshRoutes } from './modules/posts/http/refresh-routes.ts';
 import { reactionUseCases } from './modules/posts/application/reactions.ts';
 import type { Post, RemoteParent } from './modules/posts/domain/post.ts';
 import type { AvCleaner } from './modules/posts/domain/media.ts';
@@ -104,7 +105,7 @@ import { pruneRemotePosts } from './modules/posts/infrastructure/prune-remote-po
 import { relayUseCases } from './modules/federation/application/relays.ts';
 import { relayRoutes } from './modules/federation/http/relay-routes.ts';
 import { drizzleRelayRepository } from './modules/federation/infrastructure/drizzle-relay-repository.ts';
-import { InvalidInputError } from './shared/domain/errors.ts';
+import { InvalidInputError, NotFoundError } from './shared/domain/errors.ts';
 import { sanitizeRemoteHtml } from './shared/html/sanitize.ts';
 import { toWebp } from './shared/images/webp.ts';
 
@@ -399,6 +400,26 @@ export function createApi(options: ApiOptions) {
       authorUrl: author.url,
     };
     return { ...parent, visibility: post.visibility };
+  }
+
+  async function refreshRemote(id: string) {
+    const post = await remotePosts.findById(id);
+    const author = post && (await accounts.findById(post.accountId));
+    if (!post || post.deletedAt || !author) {
+      throw new NotFoundError('La publicación no existe.');
+    }
+    const found = await activityPub.remoteNotes.fetch(post.uri, { fresh: true });
+    const note = found?.note;
+    if (note?.uri !== post.uri || note.attributedTo !== author.actorUri) {
+      throw new InvalidInputError(
+        'Su servidor no ha entregado la publicación.',
+        'refresh_failed',
+      );
+    }
+    await inbound.noteUpdated(author.actorUri, note);
+    const updated = (await remotePosts.findById(id)) ?? post;
+    const present = await presentRemote([{ post: updated, entryId: updated.id }]);
+    return present({ post: updated, entryId: updated.id });
   }
 
   /** Publicaciones propias con su autor y lo que han recibido. */
@@ -944,6 +965,9 @@ export function createApi(options: ApiOptions) {
       bookmarkRoutes({ ...bookmarking, requireSession: guard.requireSession }),
     );
     await api.register(pollRoutes({ ...polls, requireSession: guard.requireSession }));
+    await api.register(
+      refreshRoutes({ refresh: refreshRemote, requireSession: guard.requireSession }),
+    );
     await api.register(pushRoutes({ ...push, requireSession: guard.requireSession }));
     await api.register(
       notificationRoutes({

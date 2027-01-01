@@ -115,6 +115,7 @@ refuses to start in production; in development it only warns.
 | `PUT`, `DELETE /api/remote-posts/:id/like` and `/boost` | Yes | Favourite and boost |
 | `GET /api/notifications`, `GET /api/notifications/unread` | Yes | Notifications |
 | `POST /api/notifications/read` | Yes | Mark them as read |
+| `POST /api/remote-posts/:id/refresh` | Yes | Fetch a remote post again from its server |
 | `DELETE /api/notifications`, `DELETE /api/notifications/:id` | Yes | Delete all notifications or one |
 | `GET`, `POST /api/blocks`; `DELETE /api/blocks/:id` | Yes | Blocks |
 | `GET /api/health/live`, `GET /api/health/ready` | No | Process and database status |

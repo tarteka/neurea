@@ -1,14 +1,36 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { errorMessage } from '../../shared/api/client';
+import { ErrorMessage } from '../../shared/components/Status';
 import { Icon } from '../../shared/components/Icon';
 import { t } from '../../shared/i18n';
 
 /** Lo que se hace de tarde en tarde con una publicación ajena. */
-export function PostMenu({ url }: { url: string }) {
+interface PostMenuProps {
+  url: string;
+  /** Vuelve a pedir la publicación a su servidor. */
+  onRefresh?: (() => Promise<void>) | undefined;
+}
+
+export function PostMenu({ url, onRefresh }: PostMenuProps) {
   const list = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [refresh, setRefresh] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [error, setError] = useState('');
+
+  async function runRefresh() {
+    setRefresh('busy');
+    setError('');
+    try {
+      await onRefresh!();
+      setRefresh('done');
+    } catch (cause) {
+      setError(errorMessage(cause));
+      setRefresh('idle');
+    }
+  }
 
   // Pulsar fuera lo cierra.
   useEffect(() => {
@@ -43,6 +65,8 @@ export function PostMenu({ url }: { url: string }) {
         title={t('post.more')}
         onClick={() => {
           setCopied(false);
+          setRefresh('idle');
+          setError('');
           setOpen(!open);
         }}
       >
@@ -75,6 +99,19 @@ export function PostMenu({ url }: { url: string }) {
               {t('post.openOriginal')}
             </a>
           </li>
+          {onRefresh && (
+            <li>
+              <button
+                type="button"
+                disabled={refresh === 'busy'}
+                onClick={() => void runRefresh()}
+              >
+                <Icon name="repeat" />
+                {refresh === 'done' ? t('post.refreshed') : t('post.refresh')}
+              </button>
+              {error && <ErrorMessage message={error} />}
+            </li>
+          )}
         </ul>
       )}
     </div>
