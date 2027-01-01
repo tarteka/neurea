@@ -2,6 +2,25 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.4.3 - 2027-01-01
+
+### Corregido
+
+- Cambiar las medidas de una cuenta o instancia ya moderada daba «Datos no válidos».
+
+### Cambiado
+
+- En «Acerca de», el correo de contacto va junto a tu usuario.
+- «Moderación» separa las instancias y las cuentas moderadas en pestañas distintas.
+- Las reglas del servidor se ven enteras y numeradas al editarlas, y en «Acerca de»
+  van separadas y más legibles.
+- El motivo de un servidor moderado se escribe junto a sus medidas, también al
+  añadirlo, y se ve en el listado.
+- Más espacio bajo «Nueva publicación».
+- Pulsar el título de una página sube al principio.
+- El aviso de publicaciones nuevas sigue a la vista al bajar, y al pulsarlo se ven
+  desde arriba.
+
 ## 0.4.2 - 2027-01-01
 
 ### Añadido

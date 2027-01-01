@@ -1,4 +1,5 @@
 import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
+import { toTop } from '../../shared/scroll';
 import { isRemote } from './api';
 import { PostCard } from './PostCard';
 import { RemotePostCard } from './RemotePostCard';
@@ -10,7 +11,14 @@ export function PostList(posts: ReturnType<typeof usePosts>) {
   return (
     <>
       {freshCount > 0 && (
-        <button type="button" className="primary" onClick={showFresh}>
+        <button
+          type="button"
+          className="primary fresh"
+          onClick={() => {
+            showFresh();
+            toTop();
+          }}
+        >
           {freshCount === 1
             ? 'Ver 1 publicación nueva'
             : `Ver ${freshCount} publicaciones nuevas`}

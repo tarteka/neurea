@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { ErrorMessage } from '../../shared/components/Status';
@@ -13,19 +14,33 @@ const OPTIONS: [keyof Measures, string][] = [
 
 interface MeasuresFormProps {
   initial: Measures;
-  onSave(measures: Measures): Promise<void>;
+  /** Solo en los servidores: el motivo que puede publicarse en «Acerca de». */
+  reason?: string;
+  onSave(measures: Measures, reason: string): Promise<void>;
 }
 
-export function MeasuresForm({ initial, onSave }: MeasuresFormProps) {
-  const [measures, setMeasures] = useState(initial);
+/** Solo las cuatro medidas: el servidor rechaza cualquier otro dato. */
+const only = ({ blocked, silenced, sensitive, rejectMedia }: Measures): Measures => ({
+  blocked,
+  silenced,
+  sensitive,
+  rejectMedia,
+});
+
+export function MeasuresForm({ initial, reason, onSave }: MeasuresFormProps) {
+  const [measures, setMeasures] = useState(() => only(initial));
   const [saved, setSaved] = useState(initial);
+  const [text, setText] = useState(reason ?? '');
+  const [savedText, setSavedText] = useState(reason ?? '');
   const [error, setError] = useState('');
-  const changed = OPTIONS.some(([key]) => measures[key] !== saved[key]);
+  const changed =
+    text !== savedText || OPTIONS.some(([key]) => measures[key] !== saved[key]);
 
   async function save() {
     setError('');
-    await onSave(measures);
+    await onSave(measures, text);
     setSaved(measures);
+    setSavedText(text);
   }
   const plain = () =>
     void save().catch((cause: unknown) => setError(errorMessage(cause)));
@@ -44,6 +59,20 @@ export function MeasuresForm({ initial, onSave }: MeasuresFormProps) {
           {label}
         </label>
       ))}
+      {reason !== undefined && (
+        <label>
+          Motivo (opcional)
+          <input
+            value={text}
+            maxLength={500}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <span className="muted">
+            Se ve en «Acerca de» si publicas los servidores moderados, en{' '}
+            <Link to="/configuracion?tab=instancia&seccion=acerca">Configuración</Link>.
+          </span>
+        </label>
+      )}
       {changed &&
         (measures.blocked && !saved.blocked ? (
           // Bloquear rompe los seguimientos y no se recuperan al desbloquear.

@@ -26,7 +26,7 @@ const APPLIED: [keyof Measures, string][] = [
 /** Quién, qué se le aplica y, al pedirlo, las casillas para cambiarlo. */
 function ModeratedRow(props: {
   item: Moderated;
-  onSave(measures: Measures): Promise<void>;
+  onSave(measures: Measures, reason: string): Promise<void>;
 }) {
   const { item } = props;
   const [open, setOpen] = useState(false);
@@ -42,6 +42,7 @@ function ModeratedRow(props: {
         ) : (
           <strong>{item.label}</strong>
         )}
+        {item.reason && <span className="muted">Motivo: {item.reason}</span>}
         {!editable && <span className="muted">Ya no quedan datos de la cuenta.</span>}
       </div>
       {APPLIED.filter(([key]) => item[key]).map(([key, label]) => (
@@ -56,46 +57,14 @@ function ModeratedRow(props: {
       )}
       {open && (
         <div className="row-detail">
-          <MeasuresForm initial={item} onSave={props.onSave} />
-          {item.kind === 'domain' && (
-            <ReasonForm domain={item.label} initial={item.reason} />
-          )}
+          <MeasuresForm
+            initial={item}
+            {...(item.kind === 'domain' && { reason: item.reason })}
+            onSave={props.onSave}
+          />
         </div>
       )}
     </li>
-  );
-}
-
-function ReasonForm({ domain, initial }: { domain: string; initial: string }) {
-  const [reason, setReason] = useState(initial);
-  const [message, setMessage] = useState('');
-
-  async function submit(event: SubmitEvent) {
-    event.preventDefault();
-    try {
-      await setDomainReason(domain, reason);
-      setMessage('Motivo guardado.');
-    } catch (cause) {
-      setMessage(errorMessage(cause));
-    }
-  }
-
-  return (
-    <form className="stack" onSubmit={submit}>
-      <label>
-        Motivo público (opcional)
-        <input
-          value={reason}
-          maxLength={500}
-          onChange={(event) => {
-            setReason(event.target.value);
-            setMessage('');
-          }}
-        />
-      </label>
-      <button type="submit">Guardar motivo</button>
-      <p role="status">{message}</p>
-    </form>
   );
 }
 
@@ -121,9 +90,13 @@ export function ModerationPage() {
   async function save(
     item: Pick<Moderated, 'kind' | 'label' | 'accountId'>,
     m: Measures,
+    reason = '',
   ) {
-    if (item.kind === 'domain') await setDomainMeasures(item.label, m);
-    else if (item.accountId) await setAccountMeasures(item.accountId, m);
+    if (item.kind === 'domain') {
+      await setDomainMeasures(item.label, m);
+      // Sin medidas no hay motivo que guardar: el servidor ya lo borra.
+      if (Object.values(m).some(Boolean)) await setDomainReason(item.label, reason);
+    } else if (item.accountId) await setAccountMeasures(item.accountId, m);
     reload();
   }
 
@@ -133,6 +106,21 @@ export function ModerationPage() {
   }
 
   const moderated = new Set(overview?.items.map((item) => item.label));
+  const domains = overview?.items.filter((item) => item.kind === 'domain') ?? [];
+  const accounts = overview?.items.filter((item) => item.kind === 'account') ?? [];
+
+  const rows = (items: Moderated[], label: string) =>
+    items.length > 0 && (
+      <ul className="rows" aria-label={label}>
+        {items.map((item) => (
+          <ModeratedRow
+            key={`${item.kind} ${item.label}`}
+            item={item}
+            onSave={(measures, reason) => save(item, measures, reason)}
+          />
+        ))}
+      </ul>
+    );
 
   return (
     <>
@@ -142,9 +130,9 @@ export function ModerationPage() {
         tabs={[
           {
             id: 'medidas',
-            label: 'Con medidas',
+            label: 'Instancias',
             icon: 'shield',
-            count: overview?.items.length ?? 0,
+            count: domains.length,
             content: (
               <>
                 <form className="card stack" onSubmit={submit}>
@@ -168,10 +156,12 @@ export function ModerationPage() {
                     <h2>{adding}</h2>
                     <MeasuresForm
                       initial={NO_MEASURES}
-                      onSave={async (measures) => {
+                      reason=""
+                      onSave={async (measures, reason) => {
                         await save(
                           { kind: 'domain', label: adding, accountId: null },
                           measures,
+                          reason,
                         );
                         setAdding('');
                         setTyped('');
@@ -182,28 +172,32 @@ export function ModerationPage() {
                 {error && <ErrorMessage message={error} />}
                 {!overview && !error && <Loading />}
 
-                {overview?.items.length === 0 && (
-                  <Empty icon="shield">
-                    No hay ninguna cuenta ni instancia moderada.
+                {overview && !domains.length && (
+                  <Empty icon="shield">No hay ninguna instancia moderada.</Empty>
+                )}
+                {rows(domains, 'Instancias con medidas')}
+              </>
+            ),
+          },
+          {
+            id: 'cuentas',
+            label: 'Cuentas',
+            icon: 'user',
+            count: accounts.length,
+            content: (
+              <>
+                {overview && !accounts.length && (
+                  <Empty icon="user">
+                    No hay ninguna cuenta moderada. Se moderan desde su perfil.
                   </Empty>
                 )}
-                {overview && overview.items.length > 0 && (
-                  <ul className="rows" aria-label="Con medidas">
-                    {overview.items.map((item) => (
-                      <ModeratedRow
-                        key={`${item.kind} ${item.label}`}
-                        item={item}
-                        onSave={(measures) => save(item, measures)}
-                      />
-                    ))}
-                  </ul>
-                )}
+                {rows(accounts, 'Cuentas con medidas')}
               </>
             ),
           },
           {
             id: 'instancias',
-            label: 'Instancias conocidas',
+            label: 'Conocidas',
             icon: 'server',
             count: overview?.instances.length ?? 0,
             content: (

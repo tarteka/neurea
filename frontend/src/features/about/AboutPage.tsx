@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
 import { Avatar } from '../../shared/components/Avatar';
+import { Icon } from '../../shared/components/Icon';
 import { ErrorMessage, Loading } from '../../shared/components/Status';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
@@ -45,20 +46,21 @@ export function AboutPage() {
       {contact && (
         <section className="card stack" aria-labelledby="about-contact">
           <h2 id="about-contact">Contacto</h2>
-          <div className="profile">
+          <div className="contact">
             <Avatar url={contact.avatarUrl} name={name} />
             <div>
               <strong>
                 <Emojified text={name} />
               </strong>
-              <p className="muted">{contact.handle}</p>
+              <span className="muted">{contact.handle}</span>
+              {about.contactEmail && (
+                <a className="muted" href={`mailto:${about.contactEmail}`}>
+                  <Icon name="mail" />
+                  {about.contactEmail}
+                </a>
+              )}
             </div>
           </div>
-          {about.contactEmail && (
-            <p>
-              <a href={`mailto:${about.contactEmail}`}>{about.contactEmail}</a>
-            </p>
-          )}
         </section>
       )}
       {about.aboutHtml && (
@@ -70,7 +72,7 @@ export function AboutPage() {
       <section className="card stack" aria-labelledby="about-rules">
         <h2 id="about-rules">Reglas del servidor</h2>
         {about.rules.length > 0 ? (
-          <ol>
+          <ol className="rule-list">
             {about.rules.map((rule, i) => (
               <li key={i}>{rule}</li>
             ))}

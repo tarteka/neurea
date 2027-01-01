@@ -7,6 +7,7 @@ import { LoginPage } from '../features/session/LoginPage';
 import { ProfileProvider } from '../features/profile/ProfileProvider';
 import { ComposeDialog } from './ComposeDialog';
 import { Sidebar } from './Sidebar';
+import { toTop } from '../shared/scroll';
 import { Loading } from '../shared/components/Status';
 import { ToTopButton } from '../shared/components/ToTopButton';
 
@@ -60,7 +61,16 @@ export function Layout() {
             logout().catch((cause: unknown) => setError(errorMessage(cause)));
           }}
         />
-        <main id="contenido" ref={main} tabIndex={-1}>
+        {/* El título sube al principio; con teclado está «Volver arriba». */}
+        <main
+          id="contenido"
+          ref={main}
+          tabIndex={-1}
+          onClick={(event) => {
+            const target = event.target as Element;
+            if (target.closest('h1') && !target.closest('a, button')) toTop();
+          }}
+        >
           {error && <ErrorMessage message={error} />}
           <Outlet />
         </main>

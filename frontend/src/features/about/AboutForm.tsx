@@ -72,8 +72,14 @@ export function AboutForm() {
       <fieldset className="stack">
         <legend>Reglas del servidor</legend>
         {rules.map((rule, i) => (
-          <div key={i} className="actions">
-            <input
+          <div key={i} className="rule-row">
+            {/* El campo ya se anuncia como «Regla N». */}
+            <span className="rule-number" aria-hidden="true">
+              {i + 1}.
+            </span>
+            <textarea
+              className="rule"
+              rows={2}
               aria-label={`Regla ${i + 1}`}
               value={rule}
               maxLength={500}
@@ -83,29 +89,31 @@ export function AboutForm() {
                 })
               }
             />
-            <button
-              type="button"
-              aria-label={`Subir la regla ${i + 1}`}
-              disabled={i === 0}
-              onClick={() => move(i, i - 1)}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              aria-label={`Bajar la regla ${i + 1}`}
-              disabled={i === rules.length - 1}
-              onClick={() => move(i, i + 1)}
-            >
-              ↓
-            </button>
-            <button
-              type="button"
-              aria-label={`Quitar la regla ${i + 1}`}
-              onClick={() => change({ rules: rules.filter((_, at) => at !== i) })}
-            >
-              Quitar
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                aria-label={`Subir la regla ${i + 1}`}
+                disabled={i === 0}
+                onClick={() => move(i, i - 1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label={`Bajar la regla ${i + 1}`}
+                disabled={i === rules.length - 1}
+                onClick={() => move(i, i + 1)}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                aria-label={`Quitar la regla ${i + 1}`}
+                onClick={() => change({ rules: rules.filter((_, at) => at !== i) })}
+              >
+                Quitar
+              </button>
+            </div>
           </div>
         ))}
         <button
