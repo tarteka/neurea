@@ -10,9 +10,11 @@ import {
   Create,
   Delete,
   Document,
+  Emoji,
   Endpoints,
   Follow,
   Hashtag,
+  Image,
   Like,
   Mention,
   Note,
@@ -47,6 +49,8 @@ export async function startFakeRemote() {
     failInbox: 0,
     autoAccept: true,
     bio: '<p>Soy bob</p>',
+    /** Con él, Bob usa un emoticono propio en el nombre y la biografía. */
+    emoji: false,
     /** Una página web cualquiera, para verificar enlaces. */
     page: '',
     /** Lo que responde la API pública de etiquetas. */
@@ -77,8 +81,17 @@ export async function startFakeRemote() {
         preferredUsername: identifier,
         inbox: ctx.getInboxUri(identifier),
         endpoints: new Endpoints({ sharedInbox: ctx.getInboxUri() }),
-        name: identifier === 'relay' ? 'Relay' : 'Bob',
+        name: identifier === 'relay' ? 'Relay' : state.emoji ? 'Bob :gato:' : 'Bob',
         summary: state.bio,
+        tags: state.emoji
+          ? [
+              new Emoji({
+                id: new URL(`${origin}/emojis/gato`),
+                name: ':gato:',
+                icon: new Image({ url: new URL(`${origin}/gato.png`) }),
+              }),
+            ]
+          : [],
         publicKey: pair!.cryptographicKey,
       });
     })

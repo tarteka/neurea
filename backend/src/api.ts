@@ -757,6 +757,7 @@ export function createApi(options: ApiOptions) {
       home: homeTimeline,
       local: async () => mergedTimeline([localSource({ publicOnly: true })]),
       federated: federatedTimeline,
+      messages,
       async tag(tag) {
         const excludedAccountIds = await hiddenPublicly();
         return mergedTimeline([

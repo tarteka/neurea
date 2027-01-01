@@ -312,3 +312,20 @@ describe('timeline federado', () => {
     });
   });
 });
+
+describe('emoticonos de otras cuentas', () => {
+  it('se guardan con su nombre y se pintan en su biografía', async () => {
+    const instance = await setup();
+    remote.state.emoji = true;
+    remote.state.bio = '<p>Soy :gato:</p>';
+    const { body } = await instance.request<{
+      displayName: string;
+      bioHtml: string;
+      emojis: { shortcode: string; url: string }[];
+    }>('GET', `/api/accounts/search?q=${encodeURIComponent(remote.actorUri.href)}`);
+    remote.state.emoji = false;
+    expect(body.displayName).toBe('Bob :gato:');
+    expect(body.emojis).toMatchObject([{ shortcode: 'gato' }]);
+    expect(body.bioHtml).toContain('<img class="emoji"');
+  });
+});

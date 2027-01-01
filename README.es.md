@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.es.svg" alt="Versión 0.7.0">
+  <img src="docs/images/badges/version.es.svg" alt="Versión 0.7.1">
   <img src="docs/images/badges/license.es.svg" alt="Licencia AGPL-3.0">
   <img src="docs/images/badges/activitypub.es.svg" alt="Protocolo ActivityPub">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
@@ -35,7 +35,7 @@ Tiene además encuestas, marcadores, filtros por palabras y etiquetas, y notific
 el móvil o el ordenador aunque la web esté cerrada.
 
 También ofrece una [API compatible con la de Mastodon](docs/development.es.md), pensada para
-usar aplicaciones del móvil; todavía no se ha probado con ninguna.
+usar aplicaciones del móvil. Se ha empezado a probar con Tusky.
 
 ![Inicio, con publicaciones propias y de otras instancias](docs/images/inicio.png)
 

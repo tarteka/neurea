@@ -22,6 +22,8 @@ export interface RemotePost {
   /** HTML ya saneado. */
   contentHtml: string;
   contentWarning: string | null;
+  /** Los de su servidor, para el aviso y la encuesta. */
+  emojis: { shortcode: string; url: string }[];
   url: string;
   hasAttachments: boolean;
   sensitive: boolean;

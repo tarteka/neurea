@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** Con aviso de contenido, la publicación queda plegada bajo él. */
-export function Warned(props: { warning: string | null; children: ReactNode }) {
+export function Warned(props: { warning: ReactNode; children: ReactNode }) {
   if (!props.warning) return props.children;
   return (
     <details>

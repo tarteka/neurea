@@ -101,6 +101,7 @@ export function inboundUseCases(deps: {
       uri: note.uri,
       contentHtml: withRemoteEmojis(sanitize(note.contentHtml), note.emojis ?? []),
       contentWarning: note.contentWarning,
+      emojis: note.emojis ?? [],
       url: note.url && /^https?:\/\//i.test(note.url) ? note.url : note.uri,
       hasAttachments: note.hasAttachments,
       sensitive: note.sensitive,

@@ -1,3 +1,4 @@
+import { withRemoteEmojis } from '../../../shared/html/emojis.ts';
 /** ActivityStreams → datos del dominio. */
 import type { Context } from '@fedify/fedify';
 import {
@@ -81,13 +82,21 @@ export async function toAccountData(
     });
     if (fields.length === 8) break;
   }
+  const emojis = await customEmojis(ctx, actor);
+  for (const field of fields) {
+    field.valueHtml = withRemoteEmojis(field.valueHtml, emojis);
+  }
   return {
+    emojis,
     headerUrl: webUrl(image?.url),
     fields,
     actorUri: id.href,
     handle: `${username}@${id.host}`,
     displayName: htmlToText(String(actor.name ?? username)).slice(0, 200),
-    bioHtml: sanitizeRemoteHtml(String(actor.summary ?? '').slice(0, 20_000)),
+    bioHtml: withRemoteEmojis(
+      sanitizeRemoteHtml(String(actor.summary ?? '').slice(0, 20_000)),
+      emojis,
+    ),
     avatarUrl: webUrl(icon?.url),
     url: webUrl(actor.url) ?? id.href,
     inboxUri: inboxId.href,
@@ -148,9 +157,9 @@ async function hashtags(ctx: Context<void>, note: Published) {
   return [...found];
 }
 
-async function customEmojis(ctx: Context<void>, note: Published) {
+async function customEmojis(ctx: Context<void>, object: Published | Actor) {
   const found: { shortcode: string; url: string }[] = [];
-  for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
+  for await (const tag of object.getTags({ ...ctx, suppressError: true })) {
     if (!(tag instanceof Emoji)) continue;
     const shortcode = String(tag.name ?? '').replace(/^:|:$/g, '');
     const icon = await tag.getIcon({ ...ctx, suppressError: true });

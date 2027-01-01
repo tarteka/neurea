@@ -30,6 +30,8 @@ export interface AccountSource {
   acct: string;
   displayName: string;
   noteHtml: string;
+  /** Los que usa en el nombre o los campos, si vienen aparte. */
+  emojis?: { shortcode: string; url: string }[];
   url: string;
   uri: string;
   avatarUrl: string | null;
@@ -51,6 +53,21 @@ export interface Emoji {
 /** Las rutas propias salen de nuestra web: fuera necesitan el dominio. */
 export const absolute = (origin: string, url: string) =>
   url.startsWith('/') ? `${origin}${url}` : url;
+
+/** Junta los sacados del HTML con los que vienen aparte, sin repetir. */
+function withExtra(found: Emoji[], extra: { shortcode: string; url: string }[] = []) {
+  const known = new Set(found.map((emoji) => emoji.shortcode));
+  const added = extra.filter((emoji) => !known.has(emoji.shortcode));
+  return [
+    ...found,
+    ...added.map(({ shortcode, url }) => ({
+      shortcode,
+      url,
+      static_url: url,
+      visible_in_picker: false,
+    })),
+  ];
+}
 
 /**
  * Las aplicaciones quieren `:nombre:` en el texto y las imágenes aparte, y los
@@ -113,7 +130,13 @@ export function account(origin: string, source: AccountSource) {
       value: statusHtml(origin, field.valueHtml).content,
       verified_at: field.verifiedAt ?? null,
     })),
-    emojis,
+    emojis: withExtra(
+      [
+        ...emojis,
+        ...source.fields.flatMap((f) => statusHtml(origin, f.valueHtml).emojis),
+      ].filter((e, i, all) => all.findIndex((o) => o.shortcode === e.shortcode) === i),
+      source.emojis,
+    ),
   };
 }
 
@@ -187,6 +210,8 @@ export interface PostView {
     imageUrl: string | null;
   } | null;
   poll?: PollView | null | undefined;
+  /** Los de su servidor, para el aviso de contenido y la encuesta. */
+  emojis?: { shortcode: string; url: string }[];
   favourites?: number;
   boosts?: number;
   liked?: boolean;
@@ -226,7 +251,7 @@ export function status(origin: string, view: PostView, context: StatusContext) {
       name,
       url: `${origin}/etiquetas/${encodeURIComponent(name)}`,
     })),
-    emojis,
+    emojis: withExtra(emojis, view.emojis),
     reblogs_count: view.boosts ?? 0,
     favourites_count: view.favourites ?? 0,
     replies_count: 0,

@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -152,7 +153,12 @@ export function MentionTextarea({ ref, value, onChange, onKeyDown, ...rest }: Pr
                 name={account.displayName || account.handle}
               />
               <span>
-                <strong>{account.displayName || account.handle}</strong>
+                <strong>
+                  <Emojified
+                    text={account.displayName || account.handle}
+                    emojis={account.emojis ?? []}
+                  />
+                </strong>
                 <span className="muted">@{account.handle}</span>
               </span>
             </li>

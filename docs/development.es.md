@@ -176,9 +176,13 @@ el acceso está en [architecture.es.md](architecture.es.md).
 | `/api/v2/filters` (y `/api/v1/filters`, solo lectura) | Filtros |
 | `/api/v1/lists` y sus `accounts` | Crear, renombrar, borrar y llenar listas |
 | `/api/v1/push/subscription` (permiso `push`) | Avisos push |
+| `/api/v1/accounts/:id/followers`, `following` | Tus seguidores y seguidos |
+| `/api/v1/conversations` | Mensajes directos, agrupados por persona |
 
 Desde una aplicación aún no se puede: editar o programar publicaciones, bloquear ni silenciar,
-editar el perfil, ver la lista de favoritos ni las de seguidores y seguidos. No se admite marcar como favorita ni republicar una publicación propia, igual que en la
+editar el perfil, borrar conversaciones ni ver las listas de favoritos, bloqueados, silenciados o
+etiquetas seguidas. De las demás cuentas, las listas de seguidores y seguidos salen
+vacías. No se admite marcar como favorita ni republicar una publicación propia, igual que en la
 web, y no hay aviso cuando termina una encuesta. Los contadores de publicaciones y cuentas
 ajenas van a 0, y las respuestas no se cuentan.
 
@@ -194,7 +198,8 @@ Solo dicen quién ha hecho qué, nunca el texto de una publicación, y el títul
 dirección que da la aplicación debe ser pública y con HTTPS. Tusky necesita además un
 distribuidor de [UnifiedPush](https://unifiedpush.org), como ntfy, instalado en el móvil.
 
-No se ha verificado todavía con ninguna aplicación.
+Con Tusky se ha comprobado entrar, ver el inicio y publicar con emoticonos propios. El resto,
+incluidos los avisos push, no se ha verificado con ninguna aplicación.
 
 ## Copia de seguridad y restauración
 

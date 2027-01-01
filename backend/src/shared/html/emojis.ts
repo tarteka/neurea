@@ -43,3 +43,12 @@ export function withRemoteEmojis(
     )
     .join('');
 }
+
+export interface RemoteEmoji {
+  shortcode: string;
+  url: string;
+}
+
+/** Deja cada imagen como su `:nombre:`, para quien no admite archivos. */
+export const withoutEmojiImages = (html: string) =>
+  html.replace(/<img class="emoji"[^>]*alt="([^"]*)"[^>]*>/g, '$1');

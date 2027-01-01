@@ -5,6 +5,7 @@ import { InvalidInputError, NotFoundError } from '../../../shared/domain/errors.
 import { parseInput } from '../../../shared/http/parse.ts';
 import type { OAuthUseCases } from '../application/oauth.ts';
 import type { AppPush } from '../application/app-push.ts';
+import { conversationRoutes } from './conversation-routes.ts';
 import { pushRoutes } from './push-routes.ts';
 import { bearerAuth } from './auth.ts';
 import { type ClientActions, targetFinder, writeRoutes } from './write-routes.ts';
@@ -44,6 +45,8 @@ export interface ClientSource {
   tag(tag: string): Promise<Timeline>;
   list(id: string): Promise<Timeline>;
   accountTimeline(id: string): Promise<Timeline | null>;
+  /** Mensajes directos, enviados y recibidos. */
+  messages(): Promise<Timeline>;
   /** En el mismo orden que las entradas. */
   statuses(entries: Entry[]): Promise<Status[]>;
   status(id: string): Promise<Status | null>;
@@ -55,9 +58,15 @@ export interface ClientSource {
   }): Timeline;
   notificationViews(entries: Entry[]): Promise<object[]>;
   followRequests(): Promise<object[]>;
+  /** Ids de las cuentas de cada lista; null si no existe la cuenta. */
+  connections(id: string, kind: 'followers' | 'following'): Promise<string[] | null>;
   searchAccounts(text: string, limit: number, following: boolean): Promise<object[]>;
 }
 
+const connectionsSchema = z.object({
+  max_id: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(80).default(40),
+});
 const idSchema = z.object({ id: z.string().min(1).max(100) });
 const idsSchema = z.object({ ids: z.array(z.string().max(100)).max(MAX_LIMIT) });
 const uuid = (value: string) => {
@@ -116,6 +125,12 @@ export function mastodonClientRoutes(deps: {
     notificationRoutes(app, { ...shared, actions });
     libraryRoutes(app, { ...shared, actions, target });
     pushRoutes(app, { auth, push: deps.push });
+    conversationRoutes(app, { auth, source });
+
+    // No hay anuncios ni tendencias, pero las aplicaciones los piden.
+    for (const path of ['/api/v1/announcements', '/api/v1/trends/tags']) {
+      app.get(path, { onRequest: requires('profile') }, async () => []);
+    }
 
     // Lo público de la instancia.
     app.get('/api/v1/instance', async () => {
@@ -208,6 +223,26 @@ export function mastodonClientRoutes(deps: {
       const { id } = parseInput(idSchema, request.params);
       return found(await source.account(uuid(id)));
     });
+
+    for (const kind of ['followers', 'following'] as const) {
+      app.get(`/api/v1/accounts/:id/${kind}`, accounts, async (request, reply) => {
+        const { id } = parseInput(idSchema, request.params);
+        const { max_id, limit } = parseInput(connectionsSchema, request.query);
+        const ids = found(await source.connections(uuid(id), kind));
+        const start = max_id ? ids.indexOf(max_id) + 1 : 0;
+        // Si la cuenta de la que se partía ya no está, no se vuelve a empezar.
+        if (max_id && !start) return [];
+        const wanted = ids.slice(start, start + limit);
+        const last = wanted.at(-1);
+        if (last && start + limit < ids.length) {
+          const next = new URL(request.url, origin);
+          next.searchParams.set('max_id', last);
+          reply.header('link', `<${next.href}>; rel="next"`);
+        }
+        const shown = await Promise.all(wanted.map((item) => source.account(item)));
+        return shown.filter((account) => account !== null);
+      });
+    }
 
     const statuses = { onRequest: requires('read:statuses') };
     app.get('/api/v1/accounts/:id/statuses', statuses, async (request, reply) => {

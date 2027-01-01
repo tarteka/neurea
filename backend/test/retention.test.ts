@@ -37,6 +37,7 @@ describe('limpieza de lo remoto', () => {
         avatarUrl: null,
         headerUrl: null,
         fields: [],
+        emojis: [],
         url: `https://a.example/@${name}`,
       });
     const stranger = await account('extraña');
@@ -50,6 +51,7 @@ describe('limpieza de lo remoto', () => {
         url: uri,
         contentHtml: name,
         contentWarning: null,
+        emojis: [],
         hasAttachments: false,
         sensitive: false,
         attachments: [],

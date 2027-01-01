@@ -1,6 +1,8 @@
+import type { CustomEmoji } from '../../shared/emoji/context';
 import { request } from '../../shared/api/client';
 
 export interface Account {
+  emojis?: CustomEmoji[];
   id: string;
   handle: string;
   displayName: string;

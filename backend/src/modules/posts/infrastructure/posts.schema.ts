@@ -80,6 +80,10 @@ export const remotePost = pgTable(
     uri: text('uri').notNull().unique(),
     contentHtml: text('content_html').notNull(),
     contentWarning: text('content_warning'),
+    emojis: jsonb('emojis')
+      .$type<{ shortcode: string; url: string }[]>()
+      .notNull()
+      .default([]),
     url: text('url').notNull(),
     hasAttachments: boolean('has_attachments').notNull().default(false),
     /** La marca su autor. */

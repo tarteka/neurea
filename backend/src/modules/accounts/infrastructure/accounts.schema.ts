@@ -6,6 +6,10 @@ export const remoteAccount = pgTable('remote_account', {
   handle: text('handle').notNull(),
   displayName: text('display_name').notNull(),
   bioHtml: text('bio_html').notNull(),
+  emojis: jsonb('emojis')
+    .$type<{ shortcode: string; url: string }[]>()
+    .notNull()
+    .default([]),
   avatarUrl: text('avatar_url'),
   headerUrl: text('header_url'),
   fields: jsonb('fields')

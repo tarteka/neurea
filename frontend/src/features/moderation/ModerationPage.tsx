@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
@@ -47,10 +48,14 @@ function ModeratedRow(props: {
       <div className="row-name">
         {item.accountId ? (
           <Link to={`/cuentas/${item.accountId}`}>
-            <strong>{name}</strong>
+            <strong>
+              <Emojified text={name} emojis={item.emojis ?? []} />
+            </strong>
           </Link>
         ) : (
-          <strong>{name}</strong>
+          <strong>
+            <Emojified text={name} emojis={item.emojis ?? []} />
+          </strong>
         )}
         {name !== item.label && <span className="muted">{item.label}</span>}
         {item.reason && (

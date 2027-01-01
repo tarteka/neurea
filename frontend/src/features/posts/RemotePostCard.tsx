@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
@@ -30,6 +31,7 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
       {post.poll && (
         <PollView
           poll={post.poll}
+          emojis={post.emojis ?? []}
           {...(status === 'authenticated' && {
             onVote: (choices: number[]) => votePoll(post.postId, choices),
           })}
@@ -60,7 +62,10 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
       {post.boostedBy && (
         <p className="muted">
           <Link to={`/cuentas/${post.boostedBy.id}`}>
-            {post.boostedBy.displayName || post.boostedBy.handle}
+            <Emojified
+              text={post.boostedBy.displayName || post.boostedBy.handle}
+              emojis={post.boostedBy.emojis ?? []}
+            />
           </Link>{' '}
           {t('post.boosted')}
         </p>
@@ -72,7 +77,9 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
         </Link>
         <div>
           <Link to={`/cuentas/${author.id}`} className="name">
-            <strong>{name}</strong>
+            <strong>
+              <Emojified text={name} emojis={author.emojis ?? []} />
+            </strong>
           </Link>
           <span className="muted">
             {' · '}
@@ -92,7 +99,15 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
           </Link>
         </div>
       </header>
-      <Warned warning={post.contentWarning}>{content}</Warned>
+      <Warned
+        warning={
+          post.contentWarning && (
+            <Emojified text={post.contentWarning} emojis={post.emojis ?? []} />
+          )
+        }
+      >
+        {content}
+      </Warned>
       <div className="post-actions">
         <Reply postId={post.postId} visibility={post.visibility} />
         {/* Si cambia desde el servidor, los botones se rehacen con lo nuevo. */}

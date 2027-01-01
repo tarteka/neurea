@@ -5,6 +5,8 @@ export interface RemoteAccount {
   /** usuario@dominio */
   handle: string;
   displayName: string;
+  /** Los propios de su servidor que usa en el perfil. */
+  emojis: { shortcode: string; url: string }[];
   /** HTML ya saneado. */
   bioHtml: string;
   avatarUrl: string | null;

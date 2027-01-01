@@ -9,7 +9,8 @@ import {
   readableText,
 } from '../../moderation/domain/filter.ts';
 import type { BookmarkRepository } from '../../posts/domain/bookmark.ts';
-import { presentAccount } from '../../accounts/http/present.ts';
+import { withoutEmojiImages } from '../../../shared/html/emojis.ts';
+import { presentAccount, withoutFiles } from '../../accounts/http/present.ts';
 import {
   type LinkCardUseCases,
   presentCard,
@@ -77,7 +78,7 @@ export function remotePresenter(deps: {
       const found = accounts.get(id);
       if (!found) return found;
       const shown = presentAccount(found);
-      return of(id).rejectMedia ? { ...shown, avatarUrl: null, headerUrl: null } : shown;
+      return of(id).rejectMedia ? withoutFiles(shown) : shown;
     };
 
     return ({ post, entryId, boostedById }: RemoteRef) => ({
@@ -86,8 +87,9 @@ export function remotePresenter(deps: {
       postId: post.id,
       // De quien no se admiten archivos, el emoticono queda como texto.
       contentHtml: of(post.accountId).rejectMedia
-        ? post.contentHtml.replace(/<img class="emoji"[^>]*alt="([^"]*)"[^>]*>/g, '$1')
+        ? withoutEmojiImages(post.contentHtml)
         : post.contentHtml,
+      emojis: of(post.accountId).rejectMedia ? [] : post.emojis,
       card: presentCard(cards.get(link(post) ?? '')),
       contentWarning: post.contentWarning,
       url: post.url,

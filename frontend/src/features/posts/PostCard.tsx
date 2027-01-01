@@ -115,7 +115,7 @@ export function PostCard(props: PostCardProps) {
           onCancel={() => setEditing(false)}
         />
       )}
-      <Warned warning={post.contentWarning}>
+      <Warned warning={post.contentWarning && <Emojified text={post.contentWarning} />}>
         {!editing && <PostText html={post.contentHtml} />}
         {!editing && <LinkPreview card={post.card} />}
         {!editing && post.poll && <PollView poll={post.poll} />}

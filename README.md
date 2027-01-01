@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.svg" alt="Version 0.7.0">
+  <img src="docs/images/badges/version.svg" alt="Version 0.7.1">
   <img src="docs/images/badges/license.svg" alt="AGPL-3.0 licence">
   <img src="docs/images/badges/activitypub.svg" alt="ActivityPub protocol">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
@@ -34,8 +34,8 @@ Spanish, Basque and English, and [you can help translate it](CONTRIBUTING.md).
 It also has polls, bookmarks, word and tag filters, and notifications on your phone or
 computer even with the site closed.
 
-It also offers a [Mastodon-compatible API](docs/development.md), meant for mobile apps; it
-has not been tried with any app yet.
+It also offers a [Mastodon-compatible API](docs/development.md), meant for mobile apps.
+Testing with Tusky has started.
 
 ![Home, with your own posts and posts from other instances](docs/images/inicio.png)
 

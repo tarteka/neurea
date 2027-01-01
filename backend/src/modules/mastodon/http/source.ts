@@ -1,9 +1,10 @@
 /** Reúne de los demás módulos lo que pide la API de Mastodon. */
 import { decodeCursor } from '../../../shared/domain/cursor.ts';
+import { usedShortcodes } from '../../../shared/html/emojis.ts';
 import { NotFoundError } from '../../../shared/domain/errors.ts';
 import { postHtml } from '../../../shared/html/render.ts';
 import type { RemoteAccountRepository } from '../../accounts/domain/remote-account.ts';
-import type { presentAccount } from '../../accounts/http/present.ts';
+import { presentAccount, withoutFiles } from '../../accounts/http/present.ts';
 import { textToHtml } from '../../federation/domain/html.ts';
 import type {
   Notification,
@@ -28,6 +29,7 @@ import {
   type Status,
   statusId,
   status,
+  type Emoji,
 } from './entities.ts';
 
 type RemoteAuthor = ReturnType<typeof presentAccount>;
@@ -73,7 +75,7 @@ export interface MastodonSourceDependencies {
   ): Promise<(ref: { post: RemotePost; entryId: string }) => object>;
   timelines: Pick<
     ClientSource,
-    'home' | 'local' | 'federated' | 'tag' | 'accountTimeline'
+    'home' | 'local' | 'federated' | 'messages' | 'tag' | 'accountTimeline'
   > & { list(id: string): Promise<Timeline> };
   conversation(id: string): Promise<{
     items: { depth: number; id: string; post: object | null }[];
@@ -84,12 +86,32 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
   const { origin, accounts, posts, remotePosts } = deps;
   const host = new URL(origin).host;
 
+  const emojiView = (emoji: CustomEmoji, inPicker: boolean) => {
+    const url = absolute(origin, emojiPath(emoji));
+    return {
+      shortcode: emoji.shortcode,
+      url,
+      static_url: url,
+      visible_in_picker: inPicker,
+      ...(emoji.category && { category: emoji.category }),
+    };
+  };
+
+  /** Añade los emoticonos propios escritos en textos que van sin imagen. */
+  async function withEmojis(present: Emoji[], texts: string[]): Promise<Emoji[]> {
+    const codes = usedShortcodes(...texts);
+    for (const { shortcode } of present) codes.delete(shortcode);
+    if (!codes.size) return present;
+    const wanted = (await deps.emojis()).filter((e) => codes.has(e.shortcode));
+    return [...present, ...wanted.map((e) => emojiView(e, false))];
+  }
+
   async function owner(): Promise<Account | null> {
     const profile = await deps.profile();
     if (!profile) return null;
     const { id, username, avatarUpdatedAt, headerUpdatedAt } = profile;
     const accepted = (await deps.following.list()).filter((f) => f.state === 'accepted');
-    return account(origin, {
+    const shown = account(origin, {
       id,
       username,
       acct: username,
@@ -112,6 +134,9 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
         statuses: await posts.count(),
       },
     });
+    const texts = [shown.display_name, profile.bio];
+    for (const field of profile.fields) texts.push(field.name, field.value);
+    return { ...shown, emojis: await withEmojis(shown.emojis, texts) };
   }
 
   /** `usuario@dominio` a partir de lo que guardamos de otra cuenta. */
@@ -122,6 +147,7 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
       acct: found.handle,
       displayName: found.displayName,
       noteHtml: found.bioHtml,
+      emojis: found.emojis,
       url: found.url,
       uri: actorUri,
       avatarUrl: found.avatarUrl,
@@ -134,7 +160,7 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
     if (!found) return null;
     const hide = await deps.rejectsMedia(found.actorUri);
     return remote(
-      hide ? { ...found, avatarUrl: null, headerUrl: null } : found,
+      hide ? { ...found, ...withoutFiles(presentAccount(found)) } : found,
       found.actorUri,
     );
   }
@@ -196,8 +222,13 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
             mentions: mentions.filter((mention) => mention !== null),
             inReplyTo: await replied(parent, me.id),
           });
+          const emojis = await withEmojis(shown.emojis, [
+            shown.spoiler_text,
+            ...(shown.poll?.options.map((option) => option.title) ?? []),
+          ]);
           // En la propia no se vota: que la aplicación enseñe los resultados.
-          return shown.poll ? { ...shown, poll: { ...shown.poll, voted: true } } : shown;
+          const voted = shown.poll && { ...shown.poll, voted: true };
+          return { ...shown, emojis, poll: voted };
         }
         const post = theirs.get(view.postId);
         if (!post || !view.author) return null;
@@ -302,6 +333,21 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
         (item) => item !== null,
       );
     },
+    async connections(id, kind) {
+      // De las demás no sabemos a quién siguen: la lista sale vacía.
+      if ((await deps.profile())?.id !== id) {
+        return (await accounts.findById(id)) ? [] : null;
+      }
+      if (kind === 'following') {
+        return (await deps.following.list())
+          .filter((entry) => entry.state === 'accepted')
+          .map((entry) => entry.accountId);
+      }
+      const followers = await deps.followers.list('accepted');
+      const known = await accounts.findByActorUris(followers.map((f) => f.actorUri));
+      const ids = new Map(known.map((account) => [account.actorUri, account.id]));
+      return followers.flatMap((f) => ids.get(f.actorUri) ?? []);
+    },
     async searchAccounts(text, limit, following) {
       const wanted = text.replace(/^@/, '');
       // Entre las seguidas se filtra después: se pide de sobra.
@@ -385,16 +431,7 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
       };
     },
     async emojis() {
-      return (await deps.emojis()).map((emoji) => {
-        const url = absolute(origin, emojiPath(emoji));
-        return {
-          shortcode: emoji.shortcode,
-          url,
-          static_url: url,
-          visible_in_picker: true,
-          ...(emoji.category && { category: emoji.category }),
-        };
-      });
+      return (await deps.emojis()).map((emoji) => emojiView(emoji, true));
     },
     lists: () => deps.lists(),
     ...deps.timelines,

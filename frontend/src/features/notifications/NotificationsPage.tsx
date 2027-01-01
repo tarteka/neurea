@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
@@ -185,7 +186,12 @@ function NoticeText({ notice }: { notice: Notice }) {
         <Avatar url={account.avatarUrl} name={account.displayName || account.handle} />
         <p>
           <Link to={`/cuentas/${account.id}`}>
-            <strong>{account.displayName || account.handle}</strong>
+            <strong>
+              <Emojified
+                text={account.displayName || account.handle}
+                emojis={account.emojis ?? []}
+              />
+            </strong>
           </Link>{' '}
           {ACTIONS[notice.kind]}{' '}
           <span className="muted">· {formatDate(notice.createdAt)}</span>
@@ -198,7 +204,7 @@ function NoticeText({ notice }: { notice: Notice }) {
         ) : (
           <p className="card">
             <Link to={`/publicaciones/${post.id}`}>
-              {post.contentWarning ?? post.content}
+              <Emojified text={post.contentWarning ?? post.content} />
             </Link>
           </p>
         ))}

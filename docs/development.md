@@ -176,9 +176,12 @@ granted and removed is explained in [architecture.md](architecture.md).
 | `/api/v2/filters` (and `/api/v1/filters`, read only) | Filters |
 | `/api/v1/lists` and their `accounts` | Create, rename, delete and fill lists |
 | `/api/v1/push/subscription` (scope `push`) | Push notifications |
+| `/api/v1/accounts/:id/followers`, `following` | Your followers and the accounts you follow |
+| `/api/v1/conversations` | Direct messages, grouped by person |
 
 Not possible from an app yet: editing or scheduling posts, blocking and muting, editing the
-profile, the favourites list, follower and following lists. Favouriting
+profile, deleting conversations, or the favourites, blocked, muted and followed tag lists. For other accounts, the follower and following
+lists come back empty. Favouriting
 or boosting your own posts is not supported, as on the web, and there are no notifications when
 a poll ends. Counts of other people's posts and accounts are 0, and replies are not counted.
 
@@ -194,7 +197,8 @@ They only carry who did what, never the text of a post, and the title is in Span
 the app gives must be public and use HTTPS. Tusky also needs a
 [UnifiedPush](https://unifiedpush.org) distributor, such as ntfy, installed on the phone.
 
-No app has been verified yet.
+With Tusky, signing in, the home timeline and publishing with custom emoji have been checked.
+The rest, push notifications included, has not been verified with any app.
 
 ## Backup and restore
 

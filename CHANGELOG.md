@@ -2,6 +2,20 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.7.1 - 2027-01-01
+
+### Corregido
+
+- En las aplicaciones, las listas de seguidores y seguidos y los mensajes daban
+  «not_found».
+- Los emoticonos propios de cada cuenta se ven en nombres, biografías, campos del perfil, avisos
+  de contenido y encuestas, en la web y en las aplicaciones. En las cuentas ya conocidas,
+  aparecen cuando se vuelven a consultar, por ejemplo buscándolas por su dirección.
+
+### Al actualizar
+
+- Hay una migración nueva.
+
 ## 0.7.0 - 2027-01-01
 
 ### Añadido

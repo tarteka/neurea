@@ -871,3 +871,89 @@ describe('API: avisos push', () => {
     expect((await app.inject({ url: PATH, headers: auth })).statusCode).toBe(404);
   });
 });
+
+describe('API: emoticonos propios fuera del texto', () => {
+  it('acompañan al nombre y al aviso de contenido', async () => {
+    const { app, signIn } = await setup();
+    await db.execute(sql`truncate custom_emoji`);
+    await db.execute(sql`insert into custom_emoji (shortcode, image)
+      values ('ikurrina', decode('00', 'hex')), ('otro', decode('00', 'hex'))`);
+    await db.execute(sql`update local_account set display_name = 'Ana :ikurrina:'`);
+    const { token } = await signIn('read write');
+    const headers = { authorization: `Bearer ${token}` };
+    const made = await app.inject({
+      method: 'POST',
+      url: '/api/v1/statuses',
+      headers,
+      payload: { status: 'hola', spoiler_text: ':otro:' },
+    });
+    expect(made.json()).toMatchObject({
+      emojis: [{ shortcode: 'otro' }],
+      account: { emojis: [{ shortcode: 'ikurrina' }] },
+    });
+    await db.execute(sql`truncate custom_emoji`);
+  });
+});
+
+describe('API: seguidores y seguidos', () => {
+  it('lista los propios por páginas y deja vacíos los ajenos', async () => {
+    const { app, signIn } = await setup();
+    const { token } = await signIn('read');
+    const headers = { authorization: `Bearer ${token}` };
+    const get = (url: string) => app.inject({ url, headers });
+    for (const name of ['uno', 'dos']) {
+      const uri = `https://remoto.example/${name}`;
+      await db.execute(sql`
+        with account as (
+          insert into remote_account (actor_uri, handle, display_name, bio_html, url, inbox_uri)
+          values (${uri}, ${`${name}@remoto.example`}, ${name}, '', ${uri}, ${uri})
+          returning id
+        )
+        insert into following (account_id, follow_uri, state)
+        select id, ${uri}, 'accepted' from account`);
+      await db.execute(sql`
+        insert into follower (actor_uri, inbox_uri) values (${uri}, ${uri})`);
+    }
+    const me = (await get('/api/v1/accounts/verify_credentials')).json<{ id: string }>();
+    for (const kind of ['followers', 'following']) {
+      const first = await get(`/api/v1/accounts/${me.id}/${kind}?limit=1`);
+      expect(first.json()).toHaveLength(1);
+      const next = /<([^>]+)>; rel="next"/.exec(String(first.headers.link))![1]!;
+      const second = await get(next.replace(ORIGIN, ''));
+      expect(second.json()).toHaveLength(1);
+      expect(second.json()).not.toEqual(first.json());
+      expect(second.headers.link).toBeUndefined();
+    }
+    const [other] = first(await get(`/api/v1/accounts/${me.id}/following`));
+    expect((await get(`/api/v1/accounts/${other!.id}/followers`)).json()).toEqual([]);
+  });
+});
+const first = (response: { json<T>(): T }) => response.json<{ id: string }[]>();
+
+describe('API: mensajes y listas que piden las aplicaciones', () => {
+  it('agrupa los mensajes por persona y no deja rutas sin responder', async () => {
+    const { app, signIn } = await setup();
+    const { token } = await signIn('read write');
+    const headers = { authorization: `Bearer ${token}` };
+    const get = (url: string) => app.inject({ url, headers });
+    const uri = 'https://remoto.example/bob';
+    await db.execute(sql`
+      with account as (
+        insert into remote_account (actor_uri, handle, display_name, bio_html, url, inbox_uri)
+        values (${uri}, 'bob@remoto.example', 'Bob', '', ${uri}, ${uri}) returning id
+      )
+      insert into remote_post (account_id, uri, content_html, url, created_at, visibility)
+      select id, ${uri} || n, '<p>hola ' || n || '</p>', ${uri},
+        date_trunc('milliseconds', now()) - (3 - n) * interval '1 minute', 'direct'
+      from account, generate_series(1, 2) n`);
+    const list = (await get('/api/v1/conversations')).json<object[]>();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      accounts: [{ acct: 'bob@remoto.example' }],
+      last_status: { content: '<p>hola 2</p>', visibility: 'direct' },
+    });
+    for (const path of ['announcements', 'trends/tags', 'custom_emojis', 'markers']) {
+      expect((await get(`/api/v1/${path}`)).statusCode).toBe(200);
+    }
+  });
+});

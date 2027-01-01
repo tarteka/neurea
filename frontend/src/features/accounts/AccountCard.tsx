@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
@@ -93,12 +94,16 @@ export function AccountCard(props: AccountCardProps) {
         <div>
           {full ? (
             <div className="name-row">
-              <h1>{name}</h1>
+              <h1>
+                <Emojified text={name} emojis={account.emojis ?? []} />
+              </h1>
               {tags}
             </div>
           ) : (
             <Link to={`/cuentas/${account.id}`}>
-              <strong>{name}</strong>
+              <strong>
+                <Emojified text={name} emojis={account.emojis ?? []} />
+              </strong>
             </Link>
           )}
           <p className="muted">
@@ -134,7 +139,7 @@ export function AccountCard(props: AccountCardProps) {
       </div>
       {!full && tags}
       {full && <RemoteHtml html={account.bioHtml} />}
-      {full && <ProfileFields fields={account.fields} />}
+      {full && <ProfileFields fields={account.fields} emojis={account.emojis ?? []} />}
       {!full && followButton}
       {account.followRequest && (
         <div className="actions">

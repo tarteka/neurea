@@ -4,14 +4,18 @@ import { ErrorMessage } from '../../shared/components/Status';
 import { formatDate } from '../../shared/format';
 import { t } from '../../shared/i18n';
 import type { Poll } from './api';
+import { Emojified } from '../../shared/emoji/Emojified';
+import type { CustomEmoji } from '../../shared/emoji/context';
 
 interface PollViewProps {
   poll: Poll;
   /** Sin indicarlo solo se ven los resultados: la encuesta es propia. */
   onVote?: (choices: number[]) => Promise<void>;
+  /** Los de su servidor; sin ellos, los propios. */
+  emojis?: CustomEmoji[] | undefined;
 }
 
-export function PollView({ poll, onVote }: PollViewProps) {
+export function PollView({ poll, onVote, emojis }: PollViewProps) {
   const name = useId();
   const [voted, setVoted] = useState<number[] | null>(null);
   const [chosen, setChosen] = useState<number[]>([]);
@@ -68,7 +72,7 @@ export function PollView({ poll, onVote }: PollViewProps) {
                   checked={chosen.includes(i)}
                   onChange={(event) => choose(i, event.target.checked)}
                 />
-                {option.name}
+                <Emojified text={option.name} emojis={emojis} />
               </label>
             ) : (
               <span className="poll-result">
@@ -78,7 +82,7 @@ export function PollView({ poll, onVote }: PollViewProps) {
                 />
                 <strong>{percent(option.votes)} %</strong>
                 <span>
-                  {option.name}
+                  <Emojified text={option.name} emojis={emojis} />
                   {mine?.includes(i) && ` ✓ ${t('poll.yourVote')}`}
                 </span>
               </span>

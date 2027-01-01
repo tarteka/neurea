@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import { type SubmitEvent, useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
@@ -164,7 +165,10 @@ function Members({ id, initial, following, onChange }: MembersProps) {
             checked={members.has(account.id)}
             onChange={(event) => void toggle(account.id, event.target.checked)}
           />
-          {account.displayName || account.handle}{' '}
+          <Emojified
+            text={account.displayName || account.handle}
+            emojis={account.emojis ?? []}
+          />{' '}
           <span className="muted">@{account.handle}</span>
         </label>
       ))}

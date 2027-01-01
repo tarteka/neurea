@@ -1,3 +1,4 @@
+import type { CustomEmoji } from '../../shared/emoji/context';
 import { request } from '../../shared/api/client';
 
 export interface Author {
@@ -57,6 +58,7 @@ export interface Post {
 }
 
 export interface RemoteAuthor {
+  emojis?: CustomEmoji[];
   id: string;
   handle: string;
   displayName: string;
@@ -64,6 +66,7 @@ export interface RemoteAuthor {
 }
 
 export interface RemotePost {
+  emojis?: CustomEmoji[];
   visibility: Visibility;
   kind: 'remote';
   poll?: Poll | null;
