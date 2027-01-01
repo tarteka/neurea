@@ -1,5 +1,13 @@
 import { InProcessMessageQueue, MemoryKvStore } from '@fedify/fedify';
-import { Announce, Create, Follow, Like, Note, Undo } from '@fedify/vocab';
+import {
+  Announce,
+  Create,
+  Follow,
+  Like,
+  Note,
+  PUBLIC_COLLECTION,
+  Undo,
+} from '@fedify/vocab';
 import { createECDH } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -307,6 +315,41 @@ describe('favoritos y republicaciones', () => {
     ]);
     await deliver(instance, wrap(Undo, announce));
     expect(await instance.timeline()).toHaveLength(0);
+  });
+});
+
+describe('republicaciones', () => {
+  // La publicación de otro servidor que viene dentro del aviso no es de fiar.
+  const forged = () =>
+    new Note({
+      id: new URL(`${other.origin}/notes/f1`),
+      attribution: other.actorUri,
+      to: PUBLIC_COLLECTION,
+      content: '<p>inventado</p>',
+    });
+
+  it('usa la del servidor de su autor, no la que trae quien republica', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    const sent = forged();
+    other.note('f1', '<p>auténtico</p>');
+    await deliver(instance, wrap(Announce, sent));
+    expect(await instance.timeline()).toMatchObject([
+      { contentHtml: '<p>auténtico</p>' },
+    ]);
+  });
+
+  it('no guarda nada si su autor no la tiene', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    const sent = new Note({
+      id: new URL(`${other.origin}/notes/no-existe`),
+      attribution: other.actorUri,
+      to: PUBLIC_COLLECTION,
+      content: '<p>inventado</p>',
+    });
+    await deliver(instance, wrap(Announce, sent));
+    expect(await instance.timeline()).toEqual([]);
   });
 });
 
