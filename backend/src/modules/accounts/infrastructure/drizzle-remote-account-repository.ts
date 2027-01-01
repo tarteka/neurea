@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { asc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/client.ts';
 import type { RemoteAccountRepository } from '../domain/remote-account.ts';
 import { remoteAccount } from './accounts.schema.ts';
@@ -33,6 +33,19 @@ export function drizzleRemoteAccountRepository(db: Database): RemoteAccountRepos
         .where(sql`lower(${remoteAccount.handle}) = ${handle.toLowerCase()}`)
         .limit(1);
       return row ?? null;
+    },
+    search(text, limit) {
+      // Los comodines que escriba quien busca son texto.
+      const pattern = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+      return select()
+        .where(
+          or(
+            ilike(remoteAccount.handle, pattern),
+            ilike(remoteAccount.displayName, pattern),
+          ),
+        )
+        .orderBy(asc(remoteAccount.handle))
+        .limit(limit);
     },
     listActorUris: () =>
       db

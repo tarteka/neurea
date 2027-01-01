@@ -509,7 +509,9 @@
     "poll_closed": "The poll has already ended.",
     "poll_choice": "Choose a valid option.",
     "already_voted": "You have already voted in this poll.",
-    "too_many_devices": "Too many devices get notifications (maximum {{max}})."
+    "too_many_devices": "Too many devices get notifications (maximum {{max}}).",
+    "oauth_request": "The app’s request is not valid. Start again from the app.",
+    "invalid_scope": "The app asks for a permission that is not supported."
   },
   "filters": {
     "title": "Filters",
@@ -560,5 +562,27 @@
     "denied": "The browser is blocking notifications from this site.",
     "enable": "Turn on notifications",
     "disable": "Turn off"
+  },
+  "apps": {
+    "tab": "Apps",
+    "title": "Authorised apps",
+    "intro": "Those that can use your account through the Mastodon API. Changing your password removes access for all of them.",
+    "none": "You have not authorised any.",
+    "since": "Since",
+    "lastUsed": "last used",
+    "revoke": "Remove access",
+    "revokeQuestion": "Remove access?",
+    "authorizeTitle": "Authorise app",
+    "wants": "wants to access your account and will be able to:",
+    "authorize": "Authorise",
+    "returnsTo": "Afterwards it returns to",
+    "copyCode": "Copy this code into the app:",
+    "permission": {
+      "profile": "See your profile",
+      "read": "Read your account and timelines, private posts included",
+      "write": "Post and act on your behalf",
+      "push": "Receive your notifications"
+    },
+    "warning": "Authorise it only if you have just started signing in from the app yourself. The app picks its own name: if you do not recognise the return address, cancel."
   }
 }

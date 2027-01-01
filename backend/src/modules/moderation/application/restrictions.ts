@@ -88,6 +88,11 @@ export function restrictionUseCases(deps: {
       const reasons = await restrictions.reasons();
       const key = (r: { kind: string; value: string }) => `${r.kind} ${r.value}`;
       const targets = new Map([...blocks, ...rules].map((r) => [key(r), r]));
+      // Para enseñar las cuentas con su nombre y su imagen, como en el resto.
+      const ids = known
+        .filter((a) => targets.has(`account ${a.actorUri}`))
+        .map((a) => a.id);
+      const shown = new Map((await accounts.findByIds(ids)).map((a) => [a.actorUri, a]));
       const items = [...targets.values()].map(({ kind, value, label }) => {
         const rule = rules.find((r) => r.kind === kind && r.value === value);
         const { silenced, sensitive, rejectMedia } = rule ?? none;
@@ -95,6 +100,8 @@ export function restrictionUseCases(deps: {
           kind,
           label,
           accountId: known.find((a) => a.actorUri === value)?.id ?? null,
+          displayName: shown.get(value)?.displayName ?? '',
+          avatarUrl: shown.get(value)?.avatarUrl ?? null,
           blocked: blocks.some((b) => b.kind === kind && b.value === value),
           silenced,
           sensitive,

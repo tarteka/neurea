@@ -18,6 +18,9 @@ export interface Moderated extends Measures {
   kind: 'account' | 'domain';
   label: string;
   accountId: string | null;
+  /** Solo en las cuentas de las que se tienen datos. */
+  displayName?: string;
+  avatarUrl?: string | null;
   /** Solo en los dominios. Se publica en «Acerca de» si está activado. */
   reason: string;
 }

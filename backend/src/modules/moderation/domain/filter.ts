@@ -18,6 +18,7 @@ export interface FilterRepository {
   /** Si la frase ya estaba, cambia qué se hace con ella. */
   save(phrase: string, action: FilterAction): Promise<void>;
   remove(id: string): Promise<void>;
+  update(id: string, phrase: string, action: FilterAction): Promise<void>;
 }
 
 const ENTITIES: Record<string, string> = {

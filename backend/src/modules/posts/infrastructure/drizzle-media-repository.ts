@@ -12,6 +12,7 @@ export function drizzleMediaRepository(db: Database): MediaRepository {
     height: media.height,
     postId: media.postId,
     size: sql<number>`octet_length(${media.data})`,
+    description: media.description,
   };
   return {
     async insert(values) {
@@ -32,6 +33,14 @@ export function drizzleMediaRepository(db: Database): MediaRepository {
         .from(media)
         .where(eq(media.id, id));
       return row?.chunk ?? new Uint8Array();
+    },
+    async describe(id, accountId, description) {
+      await db
+        .update(media)
+        .set({ description })
+        .where(
+          and(eq(media.id, id), eq(media.accountId, accountId), isNull(media.postId)),
+        );
     },
     async attach(ids, postId) {
       if (!ids.length) return;

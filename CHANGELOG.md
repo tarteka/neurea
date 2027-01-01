@@ -2,6 +2,31 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.7.0 - 2027-01-01
+
+### Añadido
+
+- API compatible con Mastodon, para usar aplicaciones: autorización con OAuth; lectura de la
+  cuenta, las cronologías, los perfiles y las conversaciones; publicar, responder, borrar, subir
+  archivos, marcar favoritos, republicar y seguir; avisos, solicitudes de seguimiento, búsqueda,
+  marcadores, encuestas, filtros, listas y avisos push en el móvil. No se ha probado con ninguna
+  aplicación.
+- En Configuración → Seguridad → Aplicaciones se ven las autorizadas y se les quita el acceso.
+  Cambiar la contraseña las quita todas.
+
+### Cambiado
+
+- En Moderación → Cuentas, cada cuenta se ve con su imagen, nombre y dirección, como en
+  «Conexiones».
+
+### Corregido
+
+- Las listas de Moderación quedan separadas de la línea de arriba.
+
+### Al actualizar
+
+- Hay migraciones nuevas y cambia `deploy/Caddyfile` (rutas de OAuth y de subida de archivos).
+
 ## 0.6.1 - 2027-01-01
 
 ### Cambiado

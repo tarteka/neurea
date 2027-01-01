@@ -52,7 +52,10 @@ import { filterRoutes } from './modules/moderation/http/filter-routes.ts';
 import { drizzleFilterRepository } from './modules/moderation/infrastructure/drizzle-filter-repository.ts';
 import { moderationRoutes } from './modules/moderation/http/routes.ts';
 import { drizzleBlockRepository } from './modules/moderation/infrastructure/drizzle-block-repository.ts';
-import type { Notification } from './modules/notifications/domain/notification.ts';
+import type {
+  Notification,
+  NotificationData,
+} from './modules/notifications/domain/notification.ts';
 import { notificationRoutes } from './modules/notifications/http/routes.ts';
 import { pushUseCases } from './modules/notifications/application/push.ts';
 import { pushRoutes } from './modules/notifications/http/push-routes.ts';
@@ -82,6 +85,17 @@ import { drizzleBoostRepository } from './modules/posts/infrastructure/drizzle-b
 import { drizzleReactionRepository } from './modules/posts/infrastructure/drizzle-reaction-repository.ts';
 import { remotePresenter } from './modules/timeline/http/remote-entries.ts';
 import type { Database } from './shared/db/client.ts';
+import { oauthUseCases } from './modules/mastodon/application/oauth.ts';
+import { mastodonClientRoutes } from './modules/mastodon/http/client-routes.ts';
+import {
+  oauthPublicRoutes,
+  oauthSessionRoutes,
+} from './modules/mastodon/http/oauth-routes.ts';
+import { mastodonSource } from './modules/mastodon/http/source.ts';
+import { appPushUseCases } from './modules/mastodon/application/app-push.ts';
+import { drizzleAppPushRepository } from './modules/mastodon/infrastructure/drizzle-app-push-repository.ts';
+import { drizzleMarkerRepository } from './modules/mastodon/infrastructure/drizzle-marker-repository.ts';
+import { drizzleOAuthRepository } from './modules/mastodon/infrastructure/drizzle-oauth-repository.ts';
 import { restrictionUseCases } from './modules/moderation/application/restrictions.ts';
 import { drizzleRestrictionRepository } from './modules/moderation/infrastructure/drizzle-restriction-repository.ts';
 import { DEFAULTS } from './modules/instance/domain/settings.ts';
@@ -141,14 +155,18 @@ export function createApi(options: ApiOptions) {
   const boosts = drizzleBoostRepository(db);
   const reactions = drizzleReactionRepository(db);
   const notifications = drizzleNotificationRepository(db);
-  const push = pushUseCases({
-    subscriptions: drizzlePushRepository(db),
-    sender: webPushSender({
-      db,
-      encryptionKey: keyEncryptionKey,
-      origin,
-      ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
-    }),
+  const sender = webPushSender({
+    db,
+    encryptionKey: keyEncryptionKey,
+    origin,
+    ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
+  });
+  const push = pushUseCases({ subscriptions: drizzlePushRepository(db), sender });
+  const appPush = appPushUseCases({
+    subscriptions: drizzleAppPushRepository(db),
+    publicKey: () => sender.publicKey(),
+    send: ({ standard, ...subscription }, payload) =>
+      sender.send({ ...subscription, legacy: !standard }, payload),
   });
   const moderation = moderationUseCases({
     blocks: drizzleBlockRepository(db),
@@ -204,6 +222,26 @@ export function createApi(options: ApiOptions) {
       (await drizzleSettingsRepository(db).find())?.maxPostLength ??
       DEFAULTS.maxPostLength,
   });
+  /** Avisa a los navegadores suscritos y a las aplicaciones. */
+  async function notifyDevices({ kind, accountId }: NotificationData) {
+    const [from] = await accounts.findByIds([accountId]);
+    const name = from?.displayName || from?.handle || '';
+    const follower = from ? await followers.find(from.actorUri) : null;
+    const type =
+      kind === 'boost'
+        ? 'reblog'
+        : kind === 'follow' && follower?.state === 'pending'
+          ? 'follow_request'
+          : kind;
+    await Promise.all([
+      push.notify(kind, name),
+      appPush.notify(type, {
+        name,
+        followed: (await following.find(accountId))?.state === 'accepted',
+        follower: follower?.state === 'accepted',
+      }),
+    ]);
+  }
   const inbound = inboundUseCases({
     voted: (postId, actorUri, option) => polls.received(postId, actorUri, option),
     accounts,
@@ -220,16 +258,11 @@ export function createApi(options: ApiOptions) {
         const added = await notifications.add(data);
         // El aviso al móvil no retrasa ni hace fallar lo que llega.
         if (added) {
-          void accounts
-            .findByIds([data.accountId])
-            .then(([from]) =>
-              push.notify(data.kind, from?.displayName || from?.handle || ''),
-            )
-            .catch((error: unknown) => {
-              getLogger(['neurea', 'push']).error('No se pudo avisar: {error}', {
-                error,
-              });
+          void notifyDevices(data).catch((error: unknown) => {
+            getLogger(['neurea', 'push']).error('No se pudo avisar: {error}', {
+              error,
             });
+          });
         }
         return added;
       },
@@ -693,6 +726,100 @@ export function createApi(options: ApiOptions) {
     ]);
   }
 
+  const oauth = oauthUseCases({ repository: drizzleOAuthRepository(db) });
+  const settings = async () =>
+    (await drizzleSettingsRepository(db).find()) ?? { ...DEFAULTS, logo: null };
+  const uploads = mediaUseCases({
+    media,
+    process: (input) => toWebp(input, { width: 1920, height: 1920, fit: 'inside' }),
+    clean: options.cleanAudioVideo ?? cleanWithFfmpeg,
+  });
+  const clientSource = mastodonSource({
+    origin,
+    settings,
+    profile: () => identity.profile.find(),
+    accounts,
+    posts,
+    remotePosts,
+    followers,
+    following,
+    notifications,
+    isBlocked,
+    mutes: (id) => restrictions.mutes(id),
+    rejectsMedia: async (uri) => (await restrictions.lookup())(uri).rejectMedia,
+    hiddenAccountIds: hiddenEverywhere,
+    emojis: () => emojis.list(),
+    lists: () => lists.all(),
+    presentLocal,
+    presentRemote,
+    conversation,
+    timelines: {
+      home: homeTimeline,
+      local: async () => mergedTimeline([localSource({ publicOnly: true })]),
+      federated: federatedTimeline,
+      async tag(tag) {
+        const excludedAccountIds = await hiddenPublicly();
+        return mergedTimeline([
+          localSource({ publicOnly: true, tag }),
+          postSource([], { tags: [tag], excludedAccountIds }),
+        ]);
+      },
+      list: async (id) => listTimeline((await lists.get(id)).memberIds),
+      async accountTimeline(id) {
+        if ((await identity.profile.find())?.id === id) {
+          return mergedTimeline([localSource()]);
+        }
+        if (!(await accounts.findById(id))) return null;
+        const hidden = (await moderation.blockedAccountIds()).includes(id);
+        return mergedTimeline([postSource(hidden ? [] : [id])]);
+      },
+    },
+  });
+
+  /** OAuth y la API de Mastodon, fuera de `/api` de nuestra web. */
+  const clientRoutes: FastifyPluginAsync = async (app) => {
+    await app.register(
+      oauthPublicRoutes({ oauth, origin, vapidKey: () => sender.publicKey() }),
+    );
+    await app.register(
+      mastodonClientRoutes({
+        oauth,
+        source: clientSource,
+        push: appPush,
+        actions: {
+          posts,
+          remotePosts,
+          media,
+          upload: (accountId, data) => uploads.upload(accountId, data),
+          prepare: (post) => cards.prepare(cardLink(post)),
+          react: (id, kind, active) => reacting.set(id, kind, active),
+          follow: (id) => relationships.follow(id),
+          unfollow: (id) => relationships.unfollow(id),
+          notifications,
+          markers: drizzleMarkerRepository(db),
+          approveFollower: (id) => followerActions.approve(id),
+          removeFollower: (id) => followerActions.remove(id),
+          bookmark: (target, active) => bookmarking.set(target, active),
+          bookmarked: bookmarkedPosts,
+          searchPosts,
+          async resolveAccount(query) {
+            // Una búsqueda que no es una dirección, o que no responde, no es un error.
+            const handle = /^[^@/\s]+@[^@/\s]+$/.test(query) ? `@${query}` : query;
+            return search(handle).then(
+              (account) => account.id,
+              () => null,
+            );
+          },
+          vote: (postId, choices) => polls.vote(postId, choices),
+          filters,
+          lists,
+        },
+        origin,
+        version: SOFTWARE_VERSION,
+      }),
+    );
+  };
+
   const routes: FastifyPluginAsync = async (api) => {
     await api.register(cookiePlugin);
     api.decorateRequest('accountId', '');
@@ -749,6 +876,9 @@ export function createApi(options: ApiOptions) {
     );
     await api.register(identityRoutes({ ...identity, guard }));
     await api.register(
+      oauthSessionRoutes({ oauth, requireSession: guard.requireSession }),
+    );
+    await api.register(
       postRoutes({
         posts,
         requireSession: guard.requireSession,
@@ -759,16 +889,7 @@ export function createApi(options: ApiOptions) {
     );
     await api.register(emojiRoutes({ emojis, requireSession: guard.requireSession }));
     await api.register(linkCardRoutes({ cards, requireSession: guard.requireSession }));
-    await api.register(
-      mediaRoutes({
-        ...mediaUseCases({
-          media,
-          process: (input) => toWebp(input, { width: 1920, height: 1920, fit: 'inside' }),
-          clean: options.cleanAudioVideo ?? cleanWithFfmpeg,
-        }),
-        requireSession: guard.requireSession,
-      }),
-    );
+    await api.register(mediaRoutes({ ...uploads, requireSession: guard.requireSession }));
     await api.register(
       relationshipRoutes({
         ...relationships,
@@ -844,6 +965,7 @@ export function createApi(options: ApiOptions) {
       if (actor) await keys.getKeyPairs(actor.id);
     },
     routes,
+    clientRoutes,
     /** Envía los resultados de las encuestas propias que han cambiado. */
     async publishPollResults(now = new Date()): Promise<number> {
       const ids = await pollVotes.pending(now);

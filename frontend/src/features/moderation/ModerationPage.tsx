@@ -1,6 +1,7 @@
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
+import { Avatar } from '../../shared/components/Avatar';
 import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
 import { Tabs } from '../../shared/components/Tabs';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
@@ -34,16 +35,24 @@ function ModeratedRow(props: {
   const [open, setOpen] = useState(false);
   // De una cuenta bloqueada sin datos no hay nada que cambiar.
   const editable = item.kind === 'domain' || item.accountId !== null;
+  const name = item.displayName || item.label;
   return (
     <li>
+      {item.kind === 'account' && (
+        <Avatar
+          url={item.avatarUrl ?? null}
+          name={item.displayName || item.label.slice(1)}
+        />
+      )}
       <div className="row-name">
         {item.accountId ? (
           <Link to={`/cuentas/${item.accountId}`}>
-            <strong>{item.label}</strong>
+            <strong>{name}</strong>
           </Link>
         ) : (
-          <strong>{item.label}</strong>
+          <strong>{name}</strong>
         )}
+        {name !== item.label && <span className="muted">{item.label}</span>}
         {item.reason && (
           <span className="muted">
             {t('moderation.reasonShown', { reason: item.reason })}
@@ -115,9 +124,9 @@ export function ModerationPage() {
   const domains = overview?.items.filter((item) => item.kind === 'domain') ?? [];
   const accounts = overview?.items.filter((item) => item.kind === 'account') ?? [];
 
-  const rows = (items: Moderated[], label: string) =>
+  const rows = (items: Moderated[], label: string, className = 'rows') =>
     items.length > 0 && (
-      <ul className="rows" aria-label={label}>
+      <ul className={className} aria-label={label}>
         {items.map((item) => (
           <ModeratedRow
             key={`${item.kind} ${item.label}`}
@@ -195,7 +204,7 @@ export function ModerationPage() {
                 {overview && !accounts.length && (
                   <Empty icon="user">{t('moderation.noAccounts')}</Empty>
                 )}
-                {rows(accounts, t('moderation.accountsList'))}
+                {rows(accounts, t('moderation.accountsList'), 'rows plain')}
               </>
             ),
           },

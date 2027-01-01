@@ -18,6 +18,8 @@ export interface AppDependencies {
   /** Direcciones del proxy propio; solo de ellas se acepta X-Forwarded-For. */
   trustProxy?: string | undefined;
   apiRoutes?: FastifyPluginAsync;
+  /** OAuth y la API de Mastodon: usan token, no cookies, y no exigen `Origin`. */
+  clientRoutes?: FastifyPluginAsync;
   federationRoutes?: (app: FastifyInstance) => Promise<void>;
 }
 
@@ -80,6 +82,8 @@ export async function createApp(deps: AppDependencies) {
     logger.error('Error no controlado [{id}]: {error}', { id: request.id, error });
     return reply.code(500).send({ error: 'internal_error' });
   });
+
+  if (deps.clientRoutes) await app.register(deps.clientRoutes);
 
   // Todo lo que cuelga de /api hereda la comprobación de origen. Se aplica por
   // encapsulación y no comparando la URL, que puede venir codificada.

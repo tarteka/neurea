@@ -11,6 +11,7 @@ export interface ListRepository {
   find(id: string): Promise<AccountList | null>;
   create(title: string): Promise<AccountList>;
   remove(id: string): Promise<void>;
+  rename(id: string, title: string): Promise<void>;
   memberIds(id: string): Promise<string[]>;
   addMember(id: string, accountId: string): Promise<void>;
   removeMember(id: string, accountId: string): Promise<void>;

@@ -2,6 +2,7 @@ import { InstanceProvider } from '../features/instance/InstanceProvider';
 import { EmojiProvider } from '../shared/emoji/EmojiProvider';
 import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router';
 import { AboutPage } from '../features/about/AboutPage';
+import { AuthorizePage } from '../features/apps/AuthorizePage';
 import { AccountPage } from '../features/accounts/AccountPage';
 import { FederatedPage } from '../features/federated/FederatedPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
@@ -70,6 +71,8 @@ export function App() {
                 <Route path="cuentas/:id" element={<AccountPage />} />
                 <Route path="configuracion" element={<SettingsPage />} />
                 <Route path="acerca" element={<AboutPage />} />
+                {/* La dirección la fija OAuth: la piden las aplicaciones. */}
+                <Route path="oauth/authorize" element={<AuthorizePage />} />
                 <Route path="acceso" element={<Navigate to="/" replace />} />
                 <Route path="*" element={<NotFound />} />
               </Route>

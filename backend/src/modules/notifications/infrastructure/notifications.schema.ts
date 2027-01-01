@@ -32,6 +32,8 @@ export const notification = pgTable(
       .notNull()
       .defaultNow(),
     readAt: timestamp('read_at', { withTimezone: true }),
+    /** Descartado desde una aplicación. */
+    dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
   },
   (table) => [
     unique('notification_once')

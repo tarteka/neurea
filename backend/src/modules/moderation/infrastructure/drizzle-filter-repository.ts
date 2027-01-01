@@ -17,6 +17,12 @@ export function drizzleFilterRepository(db: Database): FilterRepository {
         .values({ phrase: value, action: chosen })
         .onConflictDoUpdate({ target: phrase, set: { action: chosen } });
     },
+    async update(filterId, value, chosen) {
+      await db
+        .update(contentFilter)
+        .set({ phrase: value, action: chosen })
+        .where(eq(id, filterId));
+    },
     async remove(filterId) {
       await db.delete(contentFilter).where(eq(id, filterId));
     },

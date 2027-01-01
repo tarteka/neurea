@@ -1454,6 +1454,10 @@ label.attach.disabled {
   border: 1px solid var(--border);
   border-radius: 0.75rem;
 }
+/* Suelta dentro de una sección, separada de la línea de arriba como lo demás. */
+.shell :is(main, .tab-panel) > .rows {
+  margin: 0.75rem 1rem 0;
+}
 .rows li {
   display: flex;
   flex-wrap: wrap;
@@ -1463,6 +1467,23 @@ label.attach.disabled {
 }
 .rows li + li {
   border-top: 1px solid var(--border);
+}
+/* Como las listas de cuentas: sin recuadro, una línea bajo cada fila. */
+.rows.plain {
+  border: 0;
+  border-radius: 0;
+}
+.rows.plain li {
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.rows.plain li + li {
+  border-top: 0;
+}
+.rows.plain .row-name {
+  flex-basis: 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .row-name {
   display: flex;
@@ -1842,4 +1863,13 @@ a.server-link > .icon {
   .notice > .card {
     margin-left: 0;
   }
+}
+
+.break {
+  overflow-wrap: anywhere;
+}
+
+.code-block {
+  overflow-wrap: anywhere;
+  user-select: all;
 }

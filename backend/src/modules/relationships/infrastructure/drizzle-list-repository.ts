@@ -22,6 +22,9 @@ export function drizzleListRepository(db: Database): ListRepository {
     async remove(id) {
       await db.delete(accountList).where(eq(accountList.id, id));
     },
+    async rename(id, title) {
+      await db.update(accountList).set({ title }).where(eq(accountList.id, id));
+    },
     async memberIds(id) {
       const rows = await db
         .select({ accountId: accountListMember.accountId })

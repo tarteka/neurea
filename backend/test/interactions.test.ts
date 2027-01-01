@@ -1,5 +1,8 @@
 import { InProcessMessageQueue, MemoryKvStore } from '@fedify/fedify';
 import { Announce, Create, Follow, Like, Note, Undo } from '@fedify/vocab';
+import { createECDH } from 'node:crypto';
+import { createServer, type IncomingHttpHeaders } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -28,7 +31,7 @@ afterAll(async () => {
 let stop: () => Promise<void>;
 beforeEach(async () => {
   await db.execute(
-    sql`truncate local_account, follower, remote_account, block, relay cascade`,
+    sql`truncate local_account, follower, remote_account, block, relay, oauth_app cascade`,
   );
   for (const server of [remote, other]) {
     server.received.length = 0;
@@ -188,6 +191,42 @@ describe('menciones', () => {
     ]);
     // No la seguimos: no entra en el inicio.
     expect(await instance.timeline()).toHaveLength(0);
+  });
+});
+
+describe('avisos push a una aplicación', () => {
+  it('avisa al móvil con el cifrado que espera', async () => {
+    const instance = await setup();
+    const received: IncomingHttpHeaders[] = [];
+    const distributor = createServer((request, response) => {
+      received.push(request.headers);
+      request.resume();
+      response.writeHead(201).end();
+    });
+    await new Promise<void>((resolve) => distributor.listen(0, '127.0.0.1', resolve));
+    const { port } = distributor.address() as AddressInfo;
+    const key = createECDH('prime256v1').generateKeys().toString('base64url');
+    await db.execute(sql`
+      with app as (
+        insert into oauth_app (name, client_id, client_secret_hash, redirect_uris, scopes)
+        values ('x', 'x', 'x', '[]'::jsonb, '["push"]'::jsonb) returning id
+      ), token as (
+        insert into oauth_token (token_hash, app_id, account_id, scopes)
+        select 'huella', app.id, local_account.id, '["push"]'::jsonb
+        from app, local_account returning token_hash
+      )
+      insert into app_push_subscription (token_hash, endpoint, p256dh, auth, alerts)
+      select token_hash, ${`http://127.0.0.1:${port}/aviso`}, ${key},
+        ${Buffer.alloc(16, 7).toString('base64url')}, '["mention"]'::jsonb
+      from token`);
+
+    const note = remote.note('p1', '<p>hola ana</p>', { mention: instance.me.actorId });
+    await deliver(instance, wrap(Create, note));
+    await until(() => received.length === 1);
+    distributor.close();
+    expect(received[0]).toMatchObject({ 'content-encoding': 'aesgcm' });
+    expect(received[0]!.authorization).toMatch(/^WebPush /);
+    expect(received[0]!['crypto-key']).toContain('p256ecdsa=');
   });
 });
 

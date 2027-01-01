@@ -42,11 +42,12 @@ export function webPushSender(options: {
 
   return {
     publicKey: async () => (await keys()).publicKey,
-    async send({ endpoint, p256dh, auth }, payload) {
+    async send({ endpoint, p256dh, auth, legacy = false }, payload) {
       let request;
       try {
         request = generateRequestDetails({ endpoint, keys: { p256dh, auth } }, payload, {
           TTL: 86_400,
+          contentEncoding: legacy ? 'aesgcm' : 'aes128gcm',
           vapidDetails: { subject, ...(await keys()) },
         });
       } catch {

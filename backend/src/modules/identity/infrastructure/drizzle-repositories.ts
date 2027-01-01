@@ -6,6 +6,7 @@ import type {
   SessionRepository,
   TwoFactorRepository,
 } from '../domain/ports.ts';
+import { oauthCode, oauthToken } from '../../mastodon/infrastructure/oauth.schema.ts';
 import { avatar, header, localAccount, session, twoFactor } from './identity.schema.ts';
 
 export function drizzleAccountRepository(db: Database): AccountRepository {
@@ -29,10 +30,15 @@ export function drizzleAccountRepository(db: Database): AccountRepository {
       return row ?? null;
     },
     async setPasswordHash(accountId, passwordHash) {
-      await db
-        .update(localAccount)
-        .set({ passwordHash, updatedAt: new Date() })
-        .where(eq(localAccount.id, accountId));
+      // Con la contraseña nueva, las aplicaciones autorizadas dejan de tener acceso.
+      await db.transaction(async (tx) => {
+        await tx
+          .update(localAccount)
+          .set({ passwordHash, updatedAt: new Date() })
+          .where(eq(localAccount.id, accountId));
+        await tx.delete(oauthCode).where(eq(oauthCode.accountId, accountId));
+        await tx.delete(oauthToken).where(eq(oauthToken.accountId, accountId));
+      });
     },
     async findProfile() {
       const [row] = await db

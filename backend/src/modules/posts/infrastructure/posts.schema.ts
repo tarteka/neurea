@@ -166,6 +166,8 @@ export const media = pgTable('media', {
   mediaType: text('media_type').notNull().default('image/webp'),
   width: integer('width').notNull(),
   height: integer('height').notNull(),
+  /** Texto alternativo puesto al subir, hasta que se publica. */
+  description: text('description').notNull().default(''),
   // Null mientras no se publica.
   postId: uuid('post_id').references(() => post.id, { onDelete: 'cascade' }),
   createdAt: instant('created_at').notNull().defaultNow(),

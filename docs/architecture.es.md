@@ -60,6 +60,7 @@ infraestructura. Cada módulo tiene solo las capas que necesita.
 | `notifications` | Avisos y Web Push |
 | `moderation` | Bloqueos, filtros y medidas sobre cuentas e instancias |
 | `federation` | Fedify y traducción entre ActivityStreams y el dominio |
+| `mastodon` | OAuth y la API compatible con Mastodon para aplicaciones |
 
 Los módulos se comunican por casos de uso o puertos. El dominio no conoce ActivityPub.
 
@@ -109,6 +110,28 @@ backend.
 Sin sesión, la web solo muestra la pantalla de acceso y «Acerca de». Los servidores
 moderados solo se publican si se activa, y nunca las cuentas concretas. La API responde además a la
 presentación de la instancia y a las imágenes, que otros servidores necesitan.
+
+### Aplicaciones (OAuth y API de Mastodon)
+
+Las aplicaciones nunca ven la contraseña: se registran, el dueño entra en la web (con el
+segundo factor, si lo tiene) y las autoriza en `/oauth/authorize`, que muestra qué piden y a
+dónde vuelven. A partir de ahí usan un token.
+
+- De los secretos de aplicación, códigos y tokens solo se guarda el SHA-256. Los códigos duran
+  10 minutos y sirven una vez; PKCE (S256) se comprueba si la aplicación lo envía.
+- Los tokens no caducan. Se quitan en Configuración → Seguridad → Aplicaciones, desde la propia
+  aplicación (`/oauth/revoke`), o al cambiar o restablecer la contraseña. Salir de la web no los
+  quita.
+- La API de Mastodon solo mira el token, nunca la cookie de sesión, así que otra web no puede
+  usarla a través del navegador. No envía cabeceras CORS: los clientes web de otros dominios no
+  funcionan.
+- El registro es público, como esperan las aplicaciones: como mucho 5 por minuto y por IP, 30 en total y 200
+  aplicaciones; las que nadie autoriza se borran al día, o antes para hacer sitio.
+- Los permisos se comprueban en cada ruta. Una aplicación con permiso de escritura publica, borra
+  tus publicaciones, sube archivos, marca favoritos, republica y sigue en tu nombre.
+- Las rutas de Mastodon llaman a los mismos casos de uso que la web: límites, privacidad y
+  federación son iguales. Los cuerpos grandes solo se admiten al subir archivos, tras comprobar
+  el token.
 
 ## Federación
 

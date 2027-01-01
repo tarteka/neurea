@@ -60,6 +60,7 @@ only the layers it needs.
 | `notifications` | Notifications and Web Push |
 | `moderation` | Blocks, filters and measures on accounts and instances |
 | `federation` | Fedify and translation between ActivityStreams and the domain |
+| `mastodon` | OAuth and the Mastodon-compatible API for apps |
 
 Modules talk to each other through use cases or ports. The domain knows nothing about
 ActivityPub.
@@ -110,6 +111,26 @@ only HTML inserted as such is the one sanitised by the backend.
 Without a session, the web only shows the sign-in screen and “About”. Moderated servers are
 only published if enabled, and individual accounts never are. The API also answers with the
 instance presentation and the images, which other servers need.
+
+### Apps (OAuth and Mastodon API)
+
+Apps never see the password: they register, the owner signs in on the web (with the second
+factor, if on) and authorises them on `/oauth/authorize`, which shows what they ask for and
+where they return. They then use a token.
+
+- Only SHA-256 hashes of client secrets, codes and tokens are stored. Codes last 10 minutes
+  and work once; PKCE (S256) is checked when the app sends it.
+- Tokens do not expire. They are removed in Settings → Security → Apps, by the app itself
+  (`/oauth/revoke`), or by changing or resetting the password. Signing out of the web does not
+  remove them.
+- The Mastodon API reads only the token, never the session cookie, so another site cannot use
+  it through the browser. It sends no CORS headers: web clients on other domains do not work.
+- Registration is public, as apps expect: at most 5 per minute per IP, 30 overall and 200 apps; those nobody
+  authorised are removed after a day, or earlier to make room.
+- Scopes are enforced per endpoint. An app with write permission publishes, deletes your posts,
+  uploads files, favourites, boosts and follows as you.
+- The Mastodon routes call the same use cases as the web, so limits, privacy and federation are
+  the same. Only large bodies are accepted on the upload routes, after checking the token.
 
 ## Federation
 
@@ -176,6 +197,6 @@ are handled.
 
 ## Production routing
 
-The proxy serves the frontend and sends `/api/*`, `/.well-known/*`, `/nodeinfo/*`,
-`/users/*` and `/inbox` to the backend, without modifying `Host`, `Accept`, `Content-Type`
+The proxy serves the frontend and sends `/api/*`, `/oauth/token`, `/oauth/revoke`,
+`/.well-known/*`, `/nodeinfo/*`, `/users/*` and `/inbox` to the backend, without modifying `Host`, `Accept`, `Content-Type`
 or the body.

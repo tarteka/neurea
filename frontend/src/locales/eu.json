@@ -509,7 +509,9 @@
     "poll_closed": "Inkesta amaitu da.",
     "poll_choice": "Aukeratu baliozko aukera bat.",
     "already_voted": "Inkesta honetan bozkatu duzu jada.",
-    "too_many_devices": "Gailu gehiegik jasotzen dituzte jakinarazpenak (gehienez {{max}})."
+    "too_many_devices": "Gailu gehiegik jasotzen dituzte jakinarazpenak (gehienez {{max}}).",
+    "oauth_request": "Aplikazioaren eskaera ez da baliozkoa. Hasi berriro aplikaziotik.",
+    "invalid_scope": "Aplikazioak onartzen ez den baimen bat eskatu du."
   },
   "filters": {
     "title": "Iragazkiak",
@@ -560,5 +562,27 @@
     "denied": "Nabigatzaileak gune honetako jakinarazpenak blokeatuta ditu.",
     "enable": "Aktibatu jakinarazpenak",
     "disable": "Desaktibatu"
+  },
+  "apps": {
+    "tab": "Aplikazioak",
+    "title": "Baimendutako aplikazioak",
+    "intro": "Mastodonen APIaren bidez zure kontuan sar daitezkeenak. Pasahitza aldatzean guztiek galtzen dute sarbidea.",
+    "none": "Ez duzu bakar bat ere baimendu.",
+    "since": "Noiztik:",
+    "lastUsed": "azken erabilera:",
+    "revoke": "Kendu sarbidea",
+    "revokeQuestion": "Sarbidea kendu?",
+    "authorizeTitle": "Baimendu aplikazioa",
+    "wants": "aplikazioak zure kontuan sartu nahi du, eta hau egin ahal izango du:",
+    "authorize": "Baimendu",
+    "returnsTo": "Ondoren hona itzuliko da:",
+    "copyCode": "Kopiatu kode hau aplikazioan:",
+    "permission": {
+      "profile": "Zure profila ikusi",
+      "read": "Zure kontua eta denbora-lerroak ikusi, pribatua ere bai",
+      "write": "Zure izenean argitaratu eta jardun",
+      "push": "Zure jakinarazpenak jaso"
+    },
+    "warning": "Baimendu soilik sarbidea zeuk hasi berri baduzu aplikaziotik. Izena berak aukeratzen du: itzulera-helbidea ezagutzen ez baduzu, utzi."
   }
 }

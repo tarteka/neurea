@@ -6,6 +6,7 @@ declare module 'web-push' {
     payload: string,
     options: {
       TTL: number;
+      contentEncoding?: 'aes128gcm' | 'aesgcm';
       vapidDetails: { subject: string; publicKey: string; privateKey: string };
     },
   ): { headers: Record<string, string | number>; body: Buffer | null };

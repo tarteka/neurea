@@ -509,7 +509,9 @@
     "poll_closed": "La encuesta ya ha terminado.",
     "poll_choice": "Elige una opción válida.",
     "already_voted": "Ya has votado en esta encuesta.",
-    "too_many_devices": "Hay demasiados dispositivos con notificaciones (máximo {{max}})."
+    "too_many_devices": "Hay demasiados dispositivos con notificaciones (máximo {{max}}).",
+    "oauth_request": "La petición de la aplicación no es válida. Vuelve a empezar desde ella.",
+    "invalid_scope": "La aplicación pide un permiso que no se admite."
   },
   "filters": {
     "title": "Filtros",
@@ -560,5 +562,27 @@
     "denied": "El navegador tiene bloqueadas las notificaciones de este sitio.",
     "enable": "Activar notificaciones",
     "disable": "Desactivar"
+  },
+  "apps": {
+    "tab": "Aplicaciones",
+    "title": "Aplicaciones autorizadas",
+    "intro": "Las que pueden entrar en tu cuenta con la API de Mastodon. Al cambiar la contraseña pierden todas el acceso.",
+    "none": "No has autorizado ninguna.",
+    "since": "Desde",
+    "lastUsed": "último uso",
+    "revoke": "Quitar acceso",
+    "revokeQuestion": "¿Quitar el acceso?",
+    "authorizeTitle": "Autorizar aplicación",
+    "wants": "quiere acceder a tu cuenta y podrá:",
+    "authorize": "Autorizar",
+    "returnsTo": "Después volverá a",
+    "copyCode": "Copia este código en la aplicación:",
+    "permission": {
+      "profile": "Ver tu perfil",
+      "read": "Ver tu cuenta y tus cronologías, también lo privado",
+      "write": "Publicar y actuar en tu nombre",
+      "push": "Recibir tus avisos"
+    },
+    "warning": "Autorízala solo si acabas de iniciar tú el acceso desde la aplicación. El nombre lo elige ella: si no reconoces la dirección de vuelta, cancela."
   }
 }

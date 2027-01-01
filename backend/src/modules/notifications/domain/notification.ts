@@ -29,6 +29,11 @@ export interface NotificationRepository {
     postIds: string[],
   ): Promise<{ postId: string; kind: NotificationKind; total: number }[]>;
   markAllRead(): Promise<void>;
+  markReadUntil(date: Date): Promise<void>;
+  find(id: string): Promise<Notification | null>;
+  /** Deja de mostrarse, sin dejar de contar como favorito o republicación. */
+  dismiss(id: string): Promise<void>;
+  dismissAll(): Promise<void>;
   accountIds(): Promise<string[]>;
   removeByAccounts(accountIds: string[]): Promise<void>;
 }

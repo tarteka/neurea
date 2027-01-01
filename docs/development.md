@@ -147,10 +147,54 @@ refuses to start in production; in development it only warns.
 | `POST /api/remote-posts/:id/vote` | Yes | Vote in a poll (`{ choices }`); your own are created with `poll` in `POST /api/posts` |
 | `GET /api/push/key`; `PUT`, `DELETE /api/push/subscription` | Yes | Browser notifications |
 
+| `GET`, `POST /api/oauth/authorize` | Yes | Check and approve what an app asks for |
+| `GET /api/oauth/apps`; `DELETE /api/oauth/apps/:id` | Yes | Authorised apps and removing their access |
+
 Modifying requests must send `Origin` equal to `APP_ORIGIN`.
 
-Browser notifications only work with the built web app, served over HTTPS or on `localhost`;
-not with the Vite development server.
+### Mastodon-compatible API
+
+For apps. It uses a bearer token, not the session, and does not require `Origin`. How access is
+granted and removed is explained in [architecture.md](architecture.md).
+
+| Path | Description |
+| --- | --- |
+| `POST /api/v1/apps`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-authorization-server` | OAuth |
+| `/api/v1/instance`, `/api/v2/instance`, `/api/v1/custom_emojis` | Instance, no token needed |
+| `/api/v1/accounts/verify_credentials`, `lookup`, `relationships`, `:id`, `:id/statuses` | Accounts and profiles |
+| `/api/v1/timelines/home`, `public`, `tag/:tag`, `list/:id`; `/api/v1/lists` | Timelines |
+| `/api/v1/statuses/:id`, `:id/context` | A post and its conversation |
+| `POST /api/v1/statuses`; `DELETE /api/v1/statuses/:id` | Publish or reply (with polls) and delete your own |
+| `POST /api/v1/media`, `/api/v2/media`; `GET`, `PUT /api/v1/media/:id` | Upload files and describe them |
+| `POST /api/v1/statuses/:id/favourite`, `reblog` and their `un…` | Favourite and boost other people's posts |
+| `POST /api/v1/accounts/:id/follow`, `unfollow` | Follow and unfollow |
+| `/api/v1/notifications` (list, dismiss, clear, unread count); `/api/v1/markers` | Notifications and read position |
+| `/api/v1/follow_requests` | Accept or reject follow requests |
+| `/api/v2/search`, `/api/v1/accounts/search` | Search accounts, posts and tags |
+| `/api/v1/bookmarks`; `…/statuses/:id/bookmark`, `unbookmark` | Bookmarks |
+| `/api/v1/polls/:id`, `:id/votes` | Polls |
+| `/api/v2/filters` (and `/api/v1/filters`, read only) | Filters |
+| `/api/v1/lists` and their `accounts` | Create, rename, delete and fill lists |
+| `/api/v1/push/subscription` (scope `push`) | Push notifications |
+
+Not possible from an app yet: editing or scheduling posts, blocking and muting, editing the
+profile, the favourites list, follower and following lists. Favouriting
+or boosting your own posts is not supported, as on the web, and there are no notifications when
+a poll ends. Counts of other people's posts and accounts are 0, and replies are not counted.
+
+Differences with Mastodon:
+
+- A filter holds one word or phrase, applies everywhere and does not expire: a filter with
+  several words becomes several filters.
+- Dismissing a notification hides it from the app and the web, without lowering the favourite
+  and boost counts.
+
+Push notifications use Web Push, with the current encryption or the older one, as each app asks.
+They only carry who did what, never the text of a post, and the title is in Spanish. The address
+the app gives must be public and use HTTPS. Tusky also needs a
+[UnifiedPush](https://unifiedpush.org) distributor, such as ntfy, installed on the phone.
+
+No app has been verified yet.
 
 ## Backup and restore
 

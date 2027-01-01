@@ -26,6 +26,8 @@ export interface RemoteAccountRepository {
   findByIds(ids: string[]): Promise<RemoteAccount[]>;
   /** Sin distinguir mayúsculas. */
   findByHandle(handle: string): Promise<RemoteAccount | null>;
+  /** Por parte del nombre o de `usuario@dominio`. */
+  search(text: string, limit: number): Promise<RemoteAccount[]>;
   listActorUris(): Promise<{ id: string; actorUri: string }[]>;
   /** Elimina también lo que colgaba de la cuenta. */
   remove(actorUri: string): Promise<void>;

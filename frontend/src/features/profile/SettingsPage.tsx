@@ -15,6 +15,7 @@ import {
   storedTheme,
   type Theme,
 } from '../../shared/theme';
+import { AppsList } from '../apps/AppsList';
 import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
 import { AboutForm } from '../about/AboutForm';
@@ -153,6 +154,7 @@ export function SettingsPage() {
                     label: t('settings.twoSteps'),
                     content: <TwoFactorForm />,
                   },
+                  { id: 'aplicaciones', label: t('apps.tab'), content: <AppsList /> },
                 ]}
               />
             ),

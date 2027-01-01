@@ -14,17 +14,26 @@ export function listUseCases(deps: {
     return found;
   }
 
+  function named(input: string) {
+    const title = input.trim();
+    if (!title || [...title].length > LIST_TITLE_MAX_LENGTH) {
+      throw new InvalidInputError(
+        `El nombre de la lista admite de 1 a ${LIST_TITLE_MAX_LENGTH} caracteres.`,
+        'list_name_length',
+        { max: LIST_TITLE_MAX_LENGTH },
+      );
+    }
+    return title;
+  }
+
   return {
     all: () => lists.all(),
+    async rename(id: string, input: string) {
+      await existing(id);
+      await lists.rename(id, named(input));
+    },
     async create(input: string) {
-      const title = input.trim();
-      if (!title || [...title].length > LIST_TITLE_MAX_LENGTH) {
-        throw new InvalidInputError(
-          `El nombre de la lista admite de 1 a ${LIST_TITLE_MAX_LENGTH} caracteres.`,
-          'list_name_length',
-          { max: LIST_TITLE_MAX_LENGTH },
-        );
-      }
+      const title = named(input);
       if ((await lists.all()).length >= MAX_LISTS) {
         throw new InvalidInputError(`Máximo ${MAX_LISTS} listas.`, 'too_many_lists', {
           max: MAX_LISTS,

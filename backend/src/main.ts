@@ -51,6 +51,7 @@ const app = await createApp({
   trustProxy: env.TRUSTED_PROXY,
   checkReadiness: () => db.execute(sql`select 1`),
   apiRoutes: api.routes,
+  clientRoutes: api.clientRoutes,
   federationRoutes: api.federationRoutes,
 });
 

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/client.ts';
 import type { NotificationRepository } from '../domain/notification.ts';
 import { notification } from './notifications.schema.ts';
@@ -29,9 +29,12 @@ export function drizzleNotificationRepository(db: Database): NotificationReposit
         .select()
         .from(notification)
         .where(
-          after
-            ? sql`(${notification.createdAt}, ${notification.id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`
-            : undefined,
+          and(
+            isNull(notification.dismissedAt),
+            after
+              ? sql`(${notification.createdAt}, ${notification.id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`
+              : undefined,
+          ),
         )
         .orderBy(desc(notification.createdAt), desc(notification.id))
         .limit(limit);
@@ -40,7 +43,7 @@ export function drizzleNotificationRepository(db: Database): NotificationReposit
       const [row] = await db
         .select({ value: count() })
         .from(notification)
-        .where(isNull(notification.readAt));
+        .where(and(isNull(notification.readAt), isNull(notification.dismissedAt)));
       return row?.value ?? 0;
     },
     async countByPost(ids) {
@@ -61,6 +64,28 @@ export function drizzleNotificationRepository(db: Database): NotificationReposit
         .update(notification)
         .set({ readAt: new Date() })
         .where(isNull(notification.readAt));
+    },
+    async markReadUntil(date) {
+      await db
+        .update(notification)
+        .set({ readAt: new Date() })
+        .where(and(isNull(notification.readAt), lte(notification.createdAt, date)));
+    },
+    async find(id) {
+      const [row] = await db.select().from(notification).where(eq(notification.id, id));
+      return row ?? null;
+    },
+    async dismiss(id) {
+      await db
+        .update(notification)
+        .set({ dismissedAt: new Date(), readAt: new Date() })
+        .where(eq(notification.id, id));
+    },
+    async dismissAll() {
+      await db
+        .update(notification)
+        .set({ dismissedAt: new Date(), readAt: new Date() })
+        .where(isNull(notification.dismissedAt));
     },
     async accountIds() {
       const rows = await db

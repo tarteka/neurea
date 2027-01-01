@@ -147,10 +147,54 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `POST /api/remote-posts/:id/vote` | Sí | Votar en una encuesta (`{ choices }`); las propias se crean con `poll` en `POST /api/posts` |
 | `GET /api/push/key`; `PUT`, `DELETE /api/push/subscription` | Sí | Notificaciones del navegador |
 
+| `GET`, `POST /api/oauth/authorize` | Sí | Comprobar y aprobar lo que pide una aplicación |
+| `GET /api/oauth/apps`; `DELETE /api/oauth/apps/:id` | Sí | Aplicaciones autorizadas y quitarles el acceso |
+
 Las peticiones que modifican deben enviar `Origin` igual a `APP_ORIGIN`.
 
-Las notificaciones del navegador solo funcionan con la web compilada, servida por HTTPS o en
-`localhost`; no con el servidor de desarrollo de Vite.
+### API compatible con Mastodon
+
+Para aplicaciones. Usa un token, no la sesión, y no exige `Origin`. Cómo se concede y se quita
+el acceso está en [architecture.es.md](architecture.es.md).
+
+| Ruta | Descripción |
+| --- | --- |
+| `POST /api/v1/apps`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-authorization-server` | OAuth |
+| `/api/v1/instance`, `/api/v2/instance`, `/api/v1/custom_emojis` | Instancia, sin token |
+| `/api/v1/accounts/verify_credentials`, `lookup`, `relationships`, `:id`, `:id/statuses` | Cuentas y perfiles |
+| `/api/v1/timelines/home`, `public`, `tag/:tag`, `list/:id`; `/api/v1/lists` | Cronologías |
+| `/api/v1/statuses/:id`, `:id/context` | Una publicación y su conversación |
+| `POST /api/v1/statuses`; `DELETE /api/v1/statuses/:id` | Publicar o responder (con encuestas) y borrar lo propio |
+| `POST /api/v1/media`, `/api/v2/media`; `GET`, `PUT /api/v1/media/:id` | Subir archivos y describirlos |
+| `POST /api/v1/statuses/:id/favourite`, `reblog` y sus `un…` | Favorito y republicar lo ajeno |
+| `POST /api/v1/accounts/:id/follow`, `unfollow` | Seguir y dejar de seguir |
+| `/api/v1/notifications` (lista, descartar, borrar, sin leer); `/api/v1/markers` | Avisos y posición de lectura |
+| `/api/v1/follow_requests` | Aceptar o rechazar solicitudes de seguimiento |
+| `/api/v2/search`, `/api/v1/accounts/search` | Buscar cuentas, publicaciones y etiquetas |
+| `/api/v1/bookmarks`; `…/statuses/:id/bookmark`, `unbookmark` | Marcadores |
+| `/api/v1/polls/:id`, `:id/votes` | Encuestas |
+| `/api/v2/filters` (y `/api/v1/filters`, solo lectura) | Filtros |
+| `/api/v1/lists` y sus `accounts` | Crear, renombrar, borrar y llenar listas |
+| `/api/v1/push/subscription` (permiso `push`) | Avisos push |
+
+Desde una aplicación aún no se puede: editar o programar publicaciones, bloquear ni silenciar,
+editar el perfil, ver la lista de favoritos ni las de seguidores y seguidos. No se admite marcar como favorita ni republicar una publicación propia, igual que en la
+web, y no hay aviso cuando termina una encuesta. Los contadores de publicaciones y cuentas
+ajenas van a 0, y las respuestas no se cuentan.
+
+Diferencias con Mastodon:
+
+- Un filtro es una sola palabra o frase, se aplica en todas partes y no caduca: un filtro con
+  varias palabras se convierte en varios filtros.
+- Descartar un aviso lo quita de la aplicación y de la web, sin bajar los contadores de
+  favoritos y republicaciones.
+
+Los avisos push usan Web Push, con el cifrado actual o el anterior, según pida cada aplicación.
+Solo dicen quién ha hecho qué, nunca el texto de una publicación, y el título va en castellano. La
+dirección que da la aplicación debe ser pública y con HTTPS. Tusky necesita además un
+distribuidor de [UnifiedPush](https://unifiedpush.org), como ntfy, instalado en el móvil.
+
+No se ha verificado todavía con ninguna aplicación.
 
 ## Copia de seguridad y restauración
 

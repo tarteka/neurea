@@ -23,6 +23,8 @@ export interface MediaInfo {
   height: number;
   postId: string | null;
   size: number;
+  /** La puesta al subirlo desde una aplicación, antes de publicar. */
+  description: string;
 }
 
 export interface MediaRepository {
@@ -37,6 +39,8 @@ export interface MediaRepository {
   find(id: string): Promise<MediaInfo | null>;
   /** `length` bytes a partir de `start`: no hace falta cargar el archivo entero. */
   read(id: string, start: number, length: number): Promise<Uint8Array>;
+  /** Solo mientras no esté publicado. */
+  describe(id: string, accountId: string, description: string): Promise<void>;
   attach(ids: string[], postId: string): Promise<void>;
   remove(ids: string[]): Promise<void>;
   removeByPost(postId: string): Promise<void>;

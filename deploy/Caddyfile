@@ -2,14 +2,14 @@
 	encode zstd gzip
 
 	# Lo que atiende el backend. No se tocan Host, Accept ni el cuerpo.
-	@backend path /api/* /.well-known/* /nodeinfo/* /users/* /inbox
+	@backend path /api/* /oauth/token /oauth/revoke /.well-known/* /nodeinfo/* /users/* /inbox
 	handle @backend {
 		# Solo la subida de audio y vídeo admite archivos grandes.
-		@upload path /api/media
+		@upload path /api/media /api/v1/media /api/v2/media
 		request_body @upload {
 			max_size 41MB
 		}
-		@other not path /api/media
+		@other not path /api/media /api/v1/media /api/v2/media
 		request_body @other {
 			max_size 6MB
 		}

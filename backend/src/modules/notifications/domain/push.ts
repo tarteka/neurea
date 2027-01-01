@@ -29,7 +29,10 @@ export interface PushSender {
   publicKey(): Promise<string>;
   /** `gone`: el navegador ya no existe y hay que olvidarlo. */
   send(
-    subscription: PushSubscription,
+    subscription: Pick<PushSubscription, 'endpoint' | 'p256dh' | 'auth'> & {
+      /** El cifrado anterior al estándar, para las aplicaciones que lo usan. */
+      legacy?: boolean;
+    },
     payload: string,
   ): Promise<'sent' | 'gone' | 'failed'>;
 }
