@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
 import { Icon } from '../../shared/components/Icon';
+import { type Choice, Picker } from '../../shared/components/Picker';
 import {
   changeLanguage,
   language,
@@ -9,69 +9,26 @@ import {
   t,
 } from '../../shared/i18n';
 
-interface Option {
-  code: Language | null;
-  name: string;
-  flag: string | null;
-}
+const flag = (src: string) => <img className="flag" src={src} alt="" />;
 
-/** Lista propia: la del navegador no puede mostrar imágenes en sus opciones. */
 export function LanguagePicker() {
-  const list = useId();
-  const [open, setOpen] = useState(false);
-  const chosen = storedLanguage();
-  const options: Option[] = [
-    { code: null, name: t('language.auto'), flag: null },
+  const choices: Choice<Language | null>[] = [
+    { value: null, name: t('language.auto'), mark: <Icon name="globe" /> },
     // Cada idioma, con su propio nombre.
-    ...Object.entries(LANGUAGES).map(([code, { name, flag }]) => ({
-      code: code as Language,
+    ...Object.entries(LANGUAGES).map(([code, { name, flag: src }]) => ({
+      value: code as Language,
       name,
-      flag,
+      mark: flag(src),
     })),
   ];
-  const mark = (flag: string | null) =>
-    flag ? <img className="flag" src={flag} alt="" /> : <Icon name="globe" />;
-
   return (
-    <div
-      className="language-picker"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setOpen(false);
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-    >
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={list}
-        onClick={() => setOpen(!open)}
-      >
-        {/* La bandera del idioma que se está viendo. */}
-        {mark(LANGUAGES[language].flag)}
-        <span className="sr-only">{t('settings.language')}: </span>
-        {options.find((option) => option.code === chosen)?.name}
-      </button>
-      {open && (
-        <ul id={list}>
-          {options.map(({ code, name, flag }) => (
-            <li key={code ?? 'auto'}>
-              <button
-                type="button"
-                aria-current={code === chosen}
-                onClick={() => {
-                  setOpen(false);
-                  if (code !== chosen) changeLanguage(code);
-                }}
-              >
-                {mark(flag)}
-                {name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Picker
+      label={t('settings.language')}
+      value={storedLanguage()}
+      choices={choices}
+      // La bandera del idioma que se está viendo.
+      mark={flag(LANGUAGES[language].flag)}
+      onPick={changeLanguage}
+    />
   );
 }

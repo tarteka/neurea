@@ -2,17 +2,19 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
-## Sin publicar
+## 0.5.0 - 2027-01-01
 
 ### Añadido
 
-- La web también en inglés. Usa el idioma del navegador y se puede cambiar en
+- README, guía de colaboración y documentación en inglés, además de en español.
+- La web también en euskera e inglés. Usa el idioma del navegador y se puede cambiar en
   Configuración → Apariencia → Idioma.
 - Guía para colaborar en las traducciones (`CONTRIBUTING.md`).
 
 ### Cambiado
 
 - En el perfil de otra cuenta, «Te sigue» va junto a su nombre.
+- En «Apariencia», el tema, el color y el idioma se eligen en listas desplegables.
 
 ### Corregido
 

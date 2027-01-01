@@ -1,5 +1,7 @@
 # Desarrollo
 
+[English](development.md) · **Español**
+
 ## Requisitos
 
 - Node.js 26 LTS

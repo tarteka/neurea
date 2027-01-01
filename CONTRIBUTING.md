@@ -1,34 +1,36 @@
-# Cómo colaborar
+# Contributing
 
-## Traducir Neurea
+**English** · [Español](CONTRIBUTING.es.md)
 
-Los textos de la web están en [`frontend/src/locales`](frontend/src/locales), un
-archivo por idioma. El español (`es.json`) es la referencia.
+## Translating Neurea
 
-### Corregir una traducción
+The web texts live in [`frontend/src/locales`](frontend/src/locales), one file per
+language. Spanish (`es.json`) is the reference.
 
-Cambia el texto en el archivo de tu idioma y envía una _pull request_.
+### Fixing a translation
 
-### Añadir un idioma
+Change the text in your language's file and send a pull request.
 
-1. Copia `es.json` con el código del idioma (`eu.json`, `fr.json`…).
-2. Traduce los valores. Las claves (lo que va antes de los dos puntos) no se cambian.
-3. Añádelo a `LANGUAGES`, en [`frontend/src/shared/i18n.ts`](frontend/src/shared/i18n.ts),
-   con su nombre en ese mismo idioma y su bandera (un SVG de 60×40 en `locales/flags`).
-4. Ejecuta `pnpm check`: avisa si falta o sobra alguna clave o algún hueco.
+### Adding a language
 
-### Reglas
+1. Copy `es.json` using the language code as its name (`ca.json`, `fr.json`…).
+2. Translate the values. Do not change the keys (what comes before the colon).
+3. Add it to `LANGUAGES`, in [`frontend/src/shared/i18n.ts`](frontend/src/shared/i18n.ts),
+   with its name in that same language and its flag (a 60×40 SVG in `locales/flags`).
+4. Run `pnpm check`: it reports any missing or extra key or placeholder.
 
-- Lo que va entre llaves, como `{{count}}`, se rellena solo: no lo traduzcas.
-- Las claves acabadas en `_one` y `_other` son el singular y el plural. Si tu idioma
-  tiene más formas, añade las que use
-  ([sufijos de i18next](https://www.i18next.com/translation-function/plurals)).
-- Nombres propios como Neurea, Fediverso (o su forma habitual en tu idioma) o
-  Markdown se respetan.
+### Rules
 
-### Al cambiar código
+- Anything in double braces, such as `{{count}}`, is filled in automatically: do not
+  translate it.
+- Keys ending in `_one` and `_other` are the singular and the plural. If your language has
+  more forms, add the ones it uses
+  ([i18next suffixes](https://www.i18next.com/translation-function/plurals)).
+- Keep proper names such as Neurea or Markdown, and use your language's usual word for
+  the fediverse.
 
-Ningún texto visible se escribe en los componentes: se añade su clave a **todos** los
-archivos de idioma y se usa con `t('grupo.clave')`. Los errores del servidor llevan
-un código (`InvalidInputError(mensaje, código, valores)`) y se traducen en
-`serverError.<código>`.
+### When changing code
+
+No visible text is written in the components: add its key to **every** language file and
+use it with `t('group.key')`. Server errors carry a code
+(`InvalidInputError(message, code, values)`) and are translated under `serverError.<code>`.

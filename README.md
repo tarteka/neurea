@@ -1,57 +1,61 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Neurea: tu instancia personal en el fediverso" width="720">
+  <img src="docs/images/banner.svg" alt="Neurea: your own instance in the fediverse" width="720">
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.svg" alt="Versión 0.4.4">
-  <img src="docs/images/badges/license.svg" alt="Licencia AGPL-3.0">
-  <img src="docs/images/badges/activitypub.svg" alt="Protocolo ActivityPub">
+  <img src="docs/images/badges/version.svg" alt="Version 0.5.0">
+  <img src="docs/images/badges/license.svg" alt="AGPL-3.0 licence">
+  <img src="docs/images/badges/activitypub.svg" alt="ActivityPub protocol">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
   <img src="docs/images/badges/postgres.svg" alt="PostgreSQL 18">
-  <img src="docs/images/badges/docker.svg" alt="Despliegue con Docker">
+  <img src="docs/images/badges/docker.svg" alt="Deployed with Docker">
 </p>
 
 <p align="center">
-  <a href="#instalación">Instalación</a> ·
-  <a href="#arquitectura">Arquitectura</a> ·
-  <a href="#desarrollo">Desarrollo</a> ·
-  <a href="#documentación">Documentación</a> ·
-  <a href="CHANGELOG.md">Cambios</a> ·
-  <a href="#licencia">Licencia</a>
+  <strong>English</strong> · <a href="README.es.md">Español</a>
 </p>
 
-**Neurea** («la mía», en euskera) es un servidor de microblogging autoalojado, conectado al
-fediverso mediante [ActivityPub](https://www.w3.org/TR/activitypub/).
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#development">Development</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#licence">Licence</a>
+</p>
 
-Escribe en texto plano o Markdown, con vista previa de enlaces y emoticonos propios, e
-instálala como aplicación en el móvil o el ordenador desde el navegador. La interfaz está
-en español e inglés, y [puedes ayudar a traducirla](CONTRIBUTING.md).
+**Neurea** (“mine”, in Basque) is a self-hosted, single-user microblogging server, connected
+to the fediverse through [ActivityPub](https://www.w3.org/TR/activitypub/).
 
-![Inicio, con publicaciones propias y de otras instancias](docs/images/inicio.png)
+Write in plain text or Markdown, with link previews and your own custom emoji, and install
+it as an app on your phone or computer from the browser. The interface is available in
+Spanish, Basque and English, and [you can help translate it](CONTRIBUTING.md).
 
-| Perfil | Acceso |
+![Home, with your own posts and posts from other instances](docs/images/inicio.png)
+
+| Profile | Sign in |
 | --- | --- |
-| ![Perfil con cabecera, campo verificado y contadores](docs/images/perfil.png) | ![Pantalla de acceso](docs/images/acceso.png) |
+| ![Profile with header, verified field and counters](docs/images/perfil.png) | ![Sign-in screen](docs/images/acceso.png) |
 
 
-## Instalación
+## Installation
 
-Necesitas un servidor con Docker y un dominio. La guía de
-[despliegue](docs/despliegue.md) explica los pasos, cómo crear tu cuenta y cómo
-[actualizar](docs/despliegue.md#actualizar-a-una-versión-nueva).
+You need a server with Docker and a domain. The [deployment](docs/deployment.md) guide
+covers the steps, how to create your account and how to
+[upgrade](docs/deployment.md#upgrading-to-a-new-version).
 
-## Arquitectura
+## Architecture
 
 ```mermaid
 flowchart LR
-  navegador([Navegador])
+  browser([Browser])
   caddy["Caddy (HTTPS)"]
   web["Frontend · React"]
   api["API · Fastify"]
-  ap["Federación · Fedify"]
+  ap["Federation · Fedify"]
   db[(PostgreSQL)]
 
-  navegador --> caddy
+  browser --> caddy
   caddy --> web
   caddy -->|/api| api
   caddy -->|ActivityPub| ap
@@ -60,13 +64,13 @@ flowchart LR
   ap --> db
 ```
 
-Un proceso backend, un PostgreSQL y un frontend estático. Más detalle en
+One backend process, one PostgreSQL and a static frontend. More in
 [docs/architecture.md](docs/architecture.md).
 
-## Desarrollo
+## Development
 
-Hecho con TypeScript, Node.js 26, Fastify, [Fedify](https://fedify.dev/), PostgreSQL,
-Drizzle, React y Vite.
+Built with TypeScript, Node.js 26, Fastify, [Fedify](https://fedify.dev/), PostgreSQL,
+Drizzle, React and Vite.
 
 ```
 pnpm install
@@ -77,18 +81,26 @@ pnpm account:create
 pnpm dev
 ```
 
-Requisitos, órdenes, variables y API en [docs/desarrollo.md](docs/desarrollo.md).
+Requirements, commands, variables and API in [docs/development.md](docs/development.md).
 
-## Documentación
+## Documentation
 
-- [Despliegue](docs/despliegue.md)
-- [Desarrollo](docs/desarrollo.md)
-- [Colaborar y traducir](CONTRIBUTING.md)
-- [Arquitectura y decisiones](docs/architecture.md)
-- [Reglas para agentes](AGENTS.md)
+- [Deployment](docs/deployment.md)
+- [Development](docs/development.md)
+- [Contributing and translating](CONTRIBUTING.md)
+- [Architecture and decisions](docs/architecture.md)
+- [Rules for agents](AGENTS.md) (in Spanish)
 
-## Licencia
+## Inspiration
 
-[GNU AGPL-3.0](LICENSE). Puedes usarlo, modificarlo y redistribuirlo. Si lo modificas y
-otras personas lo usan a través de la red, tienes que ofrecerles tu código: publícalo y
-pon su dirección en `SOURCE_URL`.
+The look and several ideas of the interface are inspired by
+[Mastodon](https://joinmastodon.org); the side menu, by
+[Nicolium](https://codeberg.org/nicolium/nicolium); and some details, such as the profile
+counters, by [Pleroma](https://pleroma.social). Neurea is an independent project, not
+affiliated with any of them.
+
+## Licence
+
+[GNU AGPL-3.0](LICENSE). You may use, modify and redistribute it. If you modify it and other
+people use it over a network, you must offer them your code: publish it and set its address
+in `SOURCE_URL`.

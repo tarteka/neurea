@@ -1,12 +1,9 @@
 # Despliegue
 
+[English](deployment.md) · **Español**
+
 `deploy/compose.yaml` levanta la instancia completa: PostgreSQL, migraciones, el
 backend y Caddy, que obtiene el certificado HTTPS y sirve el frontend.
-
-> Probado solo en local, con Docker Desktop y un certificado interno de Caddy
-> (último ensayo completo, 2027-01-01: arranque desde una copia limpia, cuenta,
-> subidas, copia, restauración sobre volúmenes vacíos y reconstrucción).
-> **Nunca se ha desplegado en un servidor ni con un dominio público.**
 
 ## Antes de empezar
 
@@ -75,7 +72,7 @@ desde un clon del repositorio:
 
 ```bash
 git fetch --tags
-git checkout v0.4.4
+git checkout v0.5.0
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
 ```
 

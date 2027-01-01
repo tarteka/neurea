@@ -1,12 +1,15 @@
 import i18next, { type ParseKeys } from 'i18next';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
+import eu from '../locales/eu.json';
 import enFlag from '../locales/flags/en.svg';
 import esFlag from '../locales/flags/es.svg';
+import euFlag from '../locales/flags/eu.svg';
 
 /** Para añadir un idioma: su archivo en `locales/` y una línea aquí. */
 export const LANGUAGES = {
   es: { name: 'Español', flag: esFlag, translation: es },
+  eu: { name: 'Euskara', flag: euFlag, translation: eu },
   en: { name: 'English', flag: enFlag, translation: en },
 };
 

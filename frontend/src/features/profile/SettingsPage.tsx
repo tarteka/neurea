@@ -37,6 +37,7 @@ import { useProfile } from './profile-context';
 
 import { t } from '../../shared/i18n';
 import { LanguagePicker } from './LanguagePicker';
+import { Picker } from '../../shared/components/Picker';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
@@ -445,28 +446,22 @@ function HeaderForm({ profile }: { profile: Profile }) {
 
 function ThemeForm() {
   const [theme, setTheme] = useState<Theme>(storedTheme);
-  const options: [Theme, string][] = [
-    ['system', t('theme.system')],
-    ['light', t('theme.light')],
-    ['dark', t('theme.dark')],
-  ];
   return (
-    <section className="card stack" role="radiogroup" aria-labelledby="theme-title">
+    <section className="card stack" aria-labelledby="theme-title">
       <h2 id="theme-title">{t('settings.theme')}</h2>
-      {options.map(([value, label]) => (
-        <label key={value} className="choice">
-          <input
-            type="radio"
-            name="theme"
-            checked={theme === value}
-            onChange={() => {
-              setTheme(value);
-              applyTheme(value);
-            }}
-          />
-          {label}
-        </label>
-      ))}
+      <Picker<Theme>
+        label={t('settings.theme')}
+        value={theme}
+        choices={[
+          { value: 'system', name: t('theme.system'), mark: <Icon name="monitor" /> },
+          { value: 'light', name: t('theme.light'), mark: <Icon name="sun" /> },
+          { value: 'dark', name: t('theme.dark'), mark: <Icon name="moon" /> },
+        ]}
+        onPick={(value) => {
+          setTheme(value);
+          applyTheme(value);
+        }}
+      />
     </section>
   );
 }
@@ -483,23 +478,21 @@ function LanguageForm() {
 function AccentForm() {
   const [accent, setAccent] = useState<Accent>(storedAccent);
   return (
-    <section className="card stack" role="radiogroup" aria-labelledby="accent-title">
+    <section className="card stack" aria-labelledby="accent-title">
       <h2 id="accent-title">{t('settings.color')}</h2>
-      {ACCENTS.map(({ id, label }) => (
-        <label key={id} className="choice">
-          <input
-            type="radio"
-            name="accent"
-            checked={accent === id}
-            onChange={() => {
-              setAccent(id);
-              applyAccent(id);
-            }}
-          />
-          <span className="swatch" data-accent={id} aria-hidden="true" />
-          {label}
-        </label>
-      ))}
+      <Picker
+        label={t('settings.color')}
+        value={accent}
+        choices={ACCENTS.map(({ id, label }) => ({
+          value: id,
+          name: label,
+          mark: <span className="swatch" data-accent={id} aria-hidden="true" />,
+        }))}
+        onPick={(value) => {
+          setAccent(value);
+          applyAccent(value);
+        }}
+      />
     </section>
   );
 }

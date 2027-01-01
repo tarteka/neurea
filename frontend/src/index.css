@@ -1219,20 +1219,20 @@ label.pill {
   height: 1.1rem;
   color: var(--muted);
 }
-.language-picker {
+.picker {
   position: relative;
   align-self: flex-start;
 }
-.language-picker button {
+.picker button {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
 }
-.language-picker > button {
+.picker > button {
   min-width: 13rem;
   justify-content: flex-start;
 }
-.language-picker ul {
+.picker ul {
   position: absolute;
   z-index: 2;
   top: calc(100% + 0.25rem);
@@ -1246,17 +1246,22 @@ label.pill {
   background: var(--surface);
   white-space: nowrap;
 }
-.language-picker li button {
+.picker li button {
   width: 100%;
   justify-content: flex-start;
   border: 0;
   background: none;
 }
-.language-picker li button:hover,
-.language-picker li button[aria-current='true'] {
+.picker li button:hover,
+.picker li button[aria-current='true'] {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
-.language-picker .flag {
+.picker .swatch {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.picker .flag {
   width: 1.4rem;
   border-radius: 2px;
 }

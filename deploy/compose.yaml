@@ -1,4 +1,4 @@
-# Instancia completa. Ver docs/despliegue.md.
+# Instancia completa. Ver docs/deployment.md.
 name: neurea
 
 x-app: &app

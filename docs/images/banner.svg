@@ -8,5 +8,5 @@
     <circle cx="47" cy="27" r="4.8" fill="#FFD48C"/>
   </g>
   <text x="240" y="108" font-family="system-ui, Segoe UI, sans-serif" font-size="66" font-weight="700" fill="#5fd3bc">Neurea</text>
-  <text x="242" y="146" font-family="system-ui, Segoe UI, sans-serif" font-size="21" textLength="390" fill="#e8eef2">Tu instancia personal en el fediverso</text>
+  <text x="242" y="146" font-family="system-ui, Segoe UI, sans-serif" font-size="21" textLength="390" fill="#e8eef2">Your own instance in the fediverse</text>
 </svg>
