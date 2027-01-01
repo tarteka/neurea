@@ -131,6 +131,9 @@ where they return. They then use a token.
   uploads files, favourites, boosts and follows as you.
 - The Mastodon routes call the same use cases as the web, so limits, privacy and federation are
   the same. Only large bodies are accepted on the upload routes, after checking the token.
+- An app with the `push` scope has one Web Push subscription per token, deleted along with it.
+  It is sent with the encryption the app asks for (RFC 8291 or the older `aesgcm`), only to
+  public HTTPS addresses, and says who did what, never the text of a post.
 
 ## Federation
 

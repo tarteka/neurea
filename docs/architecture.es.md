@@ -132,6 +132,9 @@ dónde vuelven. A partir de ahí usan un token.
 - Las rutas de Mastodon llaman a los mismos casos de uso que la web: límites, privacidad y
   federación son iguales. Los cuerpos grandes solo se admiten al subir archivos, tras comprobar
   el token.
+- Una aplicación con permiso `push` tiene una suscripción Web Push por token, que se borra con
+  él. Se envía cifrada como pida (RFC 8291 o el anterior, `aesgcm`), solo a direcciones HTTPS
+  públicas, y dice quién ha hecho qué, nunca el texto de la publicación.
 
 ## Federación
 
