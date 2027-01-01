@@ -27,9 +27,3 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Copias de seguridad (contienen datos privados)
-backups/
-
-# Notas propias de quien despliega
-notas-locales/
