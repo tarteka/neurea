@@ -53,6 +53,7 @@ interface Entry {
   boostedBy?: { handle: string };
 }
 interface Notice {
+  id: string;
   kind: string;
   read: boolean;
   account: { id: string; handle: string };
@@ -276,6 +277,20 @@ describe('favoritos y republicaciones', () => {
     await deliver(instance, wrap(Undo, like));
     await deliver(instance, wrap(Undo, announce));
     expect(await kinds()).toEqual([]);
+  });
+
+  it('borra avisos sin que dejen de contar', async () => {
+    const instance = await setup();
+    const id = await instance.publish('mía');
+    await deliver(instance, wrap(Like, noteUri(instance, id)));
+    await deliver(instance, wrap(Announce, noteUri(instance, id)));
+    const [first] = await instance.notices();
+
+    await instance.request('DELETE', `/api/notifications/${first!.id}`);
+    expect(await instance.notices()).toHaveLength(1);
+    await instance.request('DELETE', '/api/notifications');
+    expect(await instance.notices()).toEqual([]);
+    expect((await instance.timeline())[0]).toMatchObject({ favourites: 1, boosts: 1 });
   });
 
   it('muestra lo que republica alguien a quien seguimos', async () => {

@@ -5,7 +5,8 @@ import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
 import { Tabs } from '../../shared/components/Tabs';
-import type { IconName } from '../../shared/components/Icon';
+import { ConfirmButton } from '../../shared/components/ConfirmButton';
+import { Icon, type IconName } from '../../shared/components/Icon';
 import { formatDate } from '../../shared/format';
 import { Avatar } from '../../shared/components/Avatar';
 import { AccountCard } from '../accounts/AccountCard';
@@ -13,7 +14,13 @@ import { type Account, getAccount } from '../accounts/api';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { isRemote } from '../posts/api';
 import { RemotePostCard } from '../posts/RemotePostCard';
-import { listNotices, markRead, type Notice } from './api';
+import {
+  dismissAllNotices,
+  dismissNotice,
+  listNotices,
+  markRead,
+  type Notice,
+} from './api';
 import { t } from '../../shared/i18n';
 import { PushToggle } from './PushToggle';
 
@@ -109,8 +116,32 @@ function Notices() {
     void listNotices(cursor).then(receive, fail);
   }
 
+  async function dismiss(id: string) {
+    try {
+      await dismissNotice(id);
+      setItems((current) => current.filter((item) => item.id !== id));
+    } catch (cause) {
+      fail(cause);
+    }
+  }
+
+  async function dismissAll() {
+    await dismissAllNotices();
+    setItems([]);
+    setCursor(null);
+  }
+
   return (
     <>
+      {items.length > 0 && (
+        <div className="actions clear-notices">
+          <ConfirmButton
+            label={t('notifications.clear')}
+            question={t('notifications.clearQuestion')}
+            onConfirm={dismissAll}
+          />
+        </div>
+      )}
       <Tabs
         label={t('notifications.type')}
         tabs={FILTERS.map(({ id, label, icon, kinds, empty }) => {
@@ -122,7 +153,18 @@ function Notices() {
             content: (
               <>
                 {shown.map((notice) => (
-                  <NoticeItem key={notice.id} notice={notice} />
+                  <div key={notice.id} className="dismissable">
+                    <NoticeItem notice={notice} />
+                    <button
+                      type="button"
+                      className="dismiss"
+                      aria-label={t('notifications.dismiss')}
+                      title={t('notifications.dismiss')}
+                      onClick={() => void dismiss(notice.id)}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </div>
                 ))}
                 {!loading && !error && shown.length === 0 && (
                   <Empty icon={icon}>{empty}</Empty>

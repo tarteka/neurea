@@ -169,7 +169,10 @@
     "noInteractions": "No favourites or boosts.",
     "noNewFollowers": "No new followers.",
     "type": "Notification type",
-    "new": "new"
+    "new": "new",
+    "dismiss": "Delete notification",
+    "clear": "Delete all",
+    "clearQuestion": "Delete all notifications?"
   },
   "moderation": {
     "silenceOption": "Mute: stop seeing it, without them knowing",

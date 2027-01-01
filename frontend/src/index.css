@@ -237,12 +237,28 @@ textarea.rule {
   color: var(--on-accent);
   font-weight: 600;
 }
+/* El título de las listas, que además las pliega. */
 .sidebar .section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin: 0.75rem 0 0;
   padding: 0.75rem 0.85rem 0.25rem;
+  border: 0;
   border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
   color: var(--muted);
   font-size: 0.9rem;
+  font-weight: 400;
+}
+.sidebar .section[aria-expanded='true'] > .icon {
+  transform: rotate(180deg);
+}
+.sidebar-lists:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 .sidebar .logout {
   justify-content: flex-start;
@@ -2040,4 +2056,28 @@ button.avatar-zoom {
 .post-actions,
 .post .actions {
   column-gap: clamp(0.1rem, 5vw - 0.9rem, 1.5rem);
+}
+
+/* Avisos: borrar uno desde su esquina, o todos desde arriba. */
+.clear-notices {
+  justify-content: flex-end;
+  padding: 0.5rem 1rem;
+}
+.dismissable {
+  position: relative;
+}
+.dismissable > :first-child {
+  padding-right: 2.75rem;
+}
+.dismissable > .dismiss {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.dismissable > .dismiss:hover {
+  color: var(--text);
 }

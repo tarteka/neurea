@@ -2,6 +2,13 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.10.0 - 2027-01-01
+
+### Añadido
+
+- En el menú lateral, el apartado «Listas» se puede plegar.
+- Los avisos se pueden borrar, de uno en uno o todos a la vez.
+
 ## 0.9.0 - 2027-01-01
 
 ### Añadido

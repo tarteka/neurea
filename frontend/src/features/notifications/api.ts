@@ -17,4 +17,8 @@ export const listNotices = (cursor: string | null, signal?: AbortSignal) =>
   );
 export const unreadCount = (signal: AbortSignal) =>
   request<{ count: number }>('/notifications/unread', { signal });
+export const dismissNotice = (id: string) =>
+  request<void>(`/notifications/${id}`, { method: 'DELETE' });
+export const dismissAllNotices = () =>
+  request<void>('/notifications', { method: 'DELETE' });
 export const markRead = () => request<void>('/notifications/read', { method: 'POST' });

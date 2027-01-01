@@ -169,7 +169,10 @@
     "noInteractions": "No hay favoritos ni republicaciones.",
     "noNewFollowers": "No hay seguidores nuevos.",
     "type": "Tipo de aviso",
-    "new": "nuevo"
+    "new": "nuevo",
+    "dismiss": "Borrar aviso",
+    "clear": "Borrar todos",
+    "clearQuestion": "¿Borrar todos los avisos?"
   },
   "moderation": {
     "silenceOption": "Silenciar: dejar de verlo, sin que lo sepa",

@@ -169,7 +169,10 @@
     "noInteractions": "Ez dago gogokorik ez bultzadarik.",
     "noNewFollowers": "Ez dago jarraitzaile berririk.",
     "type": "Jakinarazpen mota",
-    "new": "berria"
+    "new": "berria",
+    "dismiss": "Ezabatu jakinarazpena",
+    "clear": "Ezabatu guztiak",
+    "clearQuestion": "Jakinarazpen guztiak ezabatu?"
   },
   "moderation": {
     "silenceOption": "Mututu: ikusteari utzi, berak jakin gabe",

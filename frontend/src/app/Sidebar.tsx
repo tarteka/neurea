@@ -19,6 +19,8 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/acerca', label: t('nav.about'), icon: 'info' },
 ];
 
+const FOLDED = 'lists-folded';
+
 interface SidebarProps {
   onCompose(): void;
   onLogout(): void;
@@ -33,6 +35,12 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   const close = () => setOpenAt(null);
+  // Plegado o no, se recuerda en este navegador.
+  const [folded, setFolded] = useState(() => localStorage.getItem(FOLDED) === '1');
+  function toggleLists() {
+    localStorage.setItem(FOLDED, folded ? '0' : '1');
+    setFolded(!folded);
+  }
 
   // Al cambiar de página, por si se ha creado o borrado alguna.
   useEffect(() => {
@@ -126,15 +134,29 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
               <Icon name={icon} /> {label}
             </NavLink>
           ))}
-          <p className="section">{t('nav.lists')}</p>
-          {lists.map((list) => (
-            <NavLink key={list.id} to={`/listas/${list.id}`}>
-              <Icon name="list" /> {list.title}
+          <button
+            type="button"
+            className="section"
+            aria-expanded={!folded}
+            aria-controls="sidebar-lists"
+            onClick={(event) => {
+              // Plegar no cierra el menú en pantallas estrechas.
+              event.stopPropagation();
+              toggleLists();
+            }}
+          >
+            {t('nav.lists')} <Icon name="down" />
+          </button>
+          <div id="sidebar-lists" className="sidebar-lists" hidden={folded}>
+            {lists.map((list) => (
+              <NavLink key={list.id} to={`/listas/${list.id}`}>
+                <Icon name="list" /> {list.title}
+              </NavLink>
+            ))}
+            <NavLink to="/listas" end>
+              <Icon name="plus" /> {t('nav.createList')}
             </NavLink>
-          ))}
-          <NavLink to="/listas" end>
-            <Icon name="plus" /> {t('nav.createList')}
-          </NavLink>
+          </div>
         </nav>
         <button type="button" className="logout" onClick={onLogout}>
           <Icon name="logout" /> {t('nav.logout')}

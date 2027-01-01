@@ -16,6 +16,8 @@ const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
+const paramsSchema = z.object({ id: z.uuid() });
+
 export function notificationRoutes(
   deps: NotificationRoutesDependencies,
 ): FastifyPluginAsync {
@@ -33,6 +35,18 @@ export function notificationRoutes(
     app.get('/notifications/unread', async () => ({
       count: await notifications.unreadCount(),
     }));
+
+    // Dejan de verse; los favoritos y republicaciones siguen contando.
+    app.delete('/notifications/:id', async (request, reply) => {
+      const { id } = parseInput(paramsSchema, request.params);
+      await notifications.dismiss(id);
+      return reply.code(204).send();
+    });
+
+    app.delete('/notifications', async (_request, reply) => {
+      await notifications.dismissAll();
+      return reply.code(204).send();
+    });
 
     app.post('/notifications/read', async (_request, reply) => {
       await notifications.markAllRead();

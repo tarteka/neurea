@@ -115,6 +115,7 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `PUT`, `DELETE /api/remote-posts/:id/like` y `/boost` | Sí | Favorito y republicación |
 | `GET /api/notifications`, `GET /api/notifications/unread` | Sí | Avisos |
 | `POST /api/notifications/read` | Sí | Marcarlos como leídos |
+| `DELETE /api/notifications`, `DELETE /api/notifications/:id` | Sí | Borrar todos los avisos o uno |
 | `GET`, `POST /api/blocks`; `DELETE /api/blocks/:id` | Sí | Bloqueos |
 | `GET /api/health/live`, `GET /api/health/ready` | No | Estado del proceso y de la base |
 | `GET /api/messages` | Sí | Mensajes directos enviados y recibidos |
