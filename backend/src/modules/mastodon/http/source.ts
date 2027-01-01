@@ -148,6 +148,7 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
       displayName: found.displayName,
       noteHtml: found.bioHtml,
       emojis: found.emojis,
+      bot: found.bot,
       url: found.url,
       uri: actorUri,
       avatarUrl: found.avatarUrl,

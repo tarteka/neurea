@@ -1,3 +1,4 @@
+import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { type SubmitEvent, useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -169,7 +170,7 @@ function Members({ id, initial, following, onChange }: MembersProps) {
             text={account.displayName || account.handle}
             emojis={account.emojis ?? []}
           />{' '}
-          <span className="muted">@{account.handle}</span>
+          <span className="muted">@{account.handle}</span> <BotTag bot={account.bot} />
         </label>
       ))}
       {error && <ErrorMessage message={error} />}

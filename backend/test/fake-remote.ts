@@ -12,6 +12,7 @@ import {
   Document,
   Emoji,
   Endpoints,
+  Flag,
   Follow,
   Hashtag,
   Image,
@@ -20,6 +21,7 @@ import {
   Note,
   Person,
   Reject,
+  Service,
   PUBLIC_COLLECTION,
   Question,
   Undo,
@@ -51,6 +53,7 @@ export async function startFakeRemote() {
     bio: '<p>Soy bob</p>',
     /** Con él, Bob usa un emoticono propio en el nombre y la biografía. */
     emoji: false,
+    bot: false,
     /** Una página web cualquiera, para verificar enlaces. */
     page: '',
     /** Lo que responde la API pública de etiquetas. */
@@ -76,7 +79,8 @@ export async function startFakeRemote() {
       }
       if (identifier !== 'bob' && identifier !== 'relay') return null;
       const [pair] = await ctx.getActorKeyPairs(identifier);
-      return new Person({
+      const Actor = state.bot ? Service : Person;
+      return new Actor({
         id: ctx.getActorUri(identifier),
         preferredUsername: identifier,
         inbox: ctx.getInboxUri(identifier),
@@ -108,6 +112,7 @@ export async function startFakeRemote() {
   };
   federation
     .setInboxListeners('/users/{identifier}/inbox', '/inbox')
+    .on(Flag, record)
     .on(Follow, async (ctx, follow) => {
       received.push(follow);
       if (!state.autoAccept) return;

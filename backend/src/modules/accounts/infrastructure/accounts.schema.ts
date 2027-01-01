@@ -1,4 +1,4 @@
-import { jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const remoteAccount = pgTable('remote_account', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -6,6 +6,7 @@ export const remoteAccount = pgTable('remote_account', {
   handle: text('handle').notNull(),
   displayName: text('display_name').notNull(),
   bioHtml: text('bio_html').notNull(),
+  bot: boolean('bot').notNull().default(false),
   emojis: jsonb('emojis')
     .$type<{ shortcode: string; url: string }[]>()
     .notNull()

@@ -55,6 +55,7 @@ export const DEFAULTS = {
   contactEmail: '',
   showModeration: false,
   maxPostLength: 500,
+  hideBots: false,
   retentionDays: 90,
   name: 'Neurea',
   description: 'Mi rincón en el Fediverso: una instancia personal y autoalojada.',
@@ -67,6 +68,8 @@ export interface InstanceSettings extends AboutSettings {
   retentionDays: number;
   /** Caracteres que admite una publicación propia. */
   maxPostLength: number;
+  /** Fuera de la cronología federada los bots que no se siguen. */
+  hideBots: boolean;
   /** Null mientras se use el logotipo que trae la aplicación. */
   logo: { data: Uint8Array; updatedAt: Date } | null;
 }

@@ -1,3 +1,4 @@
+import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -193,7 +194,7 @@ function NoticeText({ notice }: { notice: Notice }) {
               />
             </strong>
           </Link>{' '}
-          {ACTIONS[notice.kind]}{' '}
+          <BotTag bot={account.bot} /> {ACTIONS[notice.kind]}{' '}
           <span className="muted">· {formatDate(notice.createdAt)}</span>
           {!notice.read && <span className="muted"> · {t('notifications.new')}</span>}
         </p>

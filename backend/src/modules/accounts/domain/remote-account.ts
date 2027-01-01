@@ -5,6 +5,8 @@ export interface RemoteAccount {
   /** usuario@dominio */
   handle: string;
   displayName: string;
+  /** Su servidor la anuncia como automática. */
+  bot: boolean;
   /** Los propios de su servidor que usa en el perfil. */
   emojis: { shortcode: string; url: string }[];
   /** HTML ya saneado. */
@@ -31,6 +33,7 @@ export interface RemoteAccountRepository {
   /** Por parte del nombre o de `usuario@dominio`. */
   search(text: string, limit: number): Promise<RemoteAccount[]>;
   listActorUris(): Promise<{ id: string; actorUri: string }[]>;
+  listBotIds(): Promise<string[]>;
   /** Elimina también lo que colgaba de la cuenta. */
   remove(actorUri: string): Promise<void>;
 }

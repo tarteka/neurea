@@ -10,7 +10,7 @@ import { toTop } from '../shared/scroll';
 import { t } from '../shared/i18n';
 
 const LINKS: { to: string; label: string; icon: IconName }[] = [
-  { to: '/fediverso', label: t('nav.federated'), icon: 'globe' },
+  { to: '/buscar', label: t('nav.search'), icon: 'search' },
   { to: '/conexiones', label: t('nav.connections'), icon: 'users' },
   { to: '/etiquetas', label: t('nav.tags'), icon: 'hash' },
   { to: '/marcadores', label: t('nav.bookmarks'), icon: 'bookmark' },
@@ -86,8 +86,12 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
             <NavLink to="/" end aria-label={t('nav.home')} title={t('nav.home')}>
               <Icon name="home" />
             </NavLink>
-            <NavLink to="/buscar" aria-label={t('nav.search')} title={t('nav.search')}>
-              <Icon name="search" />
+            <NavLink
+              to="/fediverso"
+              aria-label={t('nav.federated')}
+              title={t('nav.federated')}
+            >
+              <Icon name="globe" />
             </NavLink>
             <NavLink
               to="/mensajes"

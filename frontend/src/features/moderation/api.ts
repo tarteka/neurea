@@ -16,6 +16,7 @@ export const NO_MEASURES: Measures = {
 };
 
 export interface Moderated extends Measures {
+  bot?: boolean;
   emojis?: CustomEmoji[];
   kind: 'account' | 'domain';
   label: string;
@@ -65,3 +66,6 @@ export const addFilter = (phrase: string, action: Filter['action']) =>
 
 export const removeFilter = (id: string) =>
   request<{ items: Filter[] }>(`/filters/${id}`, { method: 'DELETE' });
+
+export const reportAccount = (id: string, comment: string) =>
+  request<void>(`${account(id)}/report`, { method: 'POST', body: { comment } });

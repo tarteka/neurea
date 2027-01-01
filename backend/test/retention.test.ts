@@ -38,6 +38,7 @@ describe('limpieza de lo remoto', () => {
         headerUrl: null,
         fields: [],
         emojis: [],
+        bot: false,
         url: `https://a.example/@${name}`,
       });
     const stranger = await account('extraña');

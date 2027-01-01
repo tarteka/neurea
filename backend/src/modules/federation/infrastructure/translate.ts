@@ -12,6 +12,8 @@ import {
   PropertyValue,
   PUBLIC_COLLECTION,
   Question,
+  Application,
+  Service,
 } from '@fedify/vocab';
 import type { RemotePoll } from '../../posts/domain/poll.ts';
 import type { RemoteAttachment } from '../../posts/domain/remote-post.ts';
@@ -87,6 +89,8 @@ export async function toAccountData(
     field.valueHtml = withRemoteEmojis(field.valueHtml, emojis);
   }
   return {
+    // Como en Mastodon: un actor de servicio o de aplicación es un bot.
+    bot: actor instanceof Service || actor instanceof Application,
     emojis,
     headerUrl: webUrl(image?.url),
     fields,

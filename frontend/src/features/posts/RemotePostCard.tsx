@@ -1,3 +1,4 @@
+import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -67,7 +68,7 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
               emojis={post.boostedBy.emojis ?? []}
             />
           </Link>{' '}
-          {t('post.boosted')}
+          <BotTag bot={post.boostedBy.bot} /> {t('post.boosted')}
         </p>
       )}
       <header>
@@ -80,7 +81,8 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
             <strong>
               <Emojified text={name} emojis={author.emojis ?? []} />
             </strong>
-          </Link>
+          </Link>{' '}
+          <BotTag bot={author.bot} />
           <span className="muted">
             {' · '}
             <a

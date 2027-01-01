@@ -1,3 +1,4 @@
+import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -65,6 +66,7 @@ function ModeratedRow(props: {
         )}
         {!editable && <span className="muted">{t('moderation.noData')}</span>}
       </div>
+      <BotTag bot={item.bot} />
       {APPLIED.filter(([key]) => item[key]).map(([key, label]) => (
         <span key={key} className={`state-tag ${key}`}>
           {label}

@@ -19,6 +19,8 @@ const retentionSchema = z.strictObject({
   days: z.number().int().min(0).max(MAX_RETENTION_DAYS),
 });
 
+const botsSchema = z.strictObject({ hide: z.boolean() });
+
 const APP_ICONS = [
   { id: 'icon-192', size: 192, opaque: false },
   { id: 'icon-512', size: 512, opaque: false },
@@ -116,6 +118,15 @@ export function instanceRoutes(
 
     app.put('/instance/retention', authenticated, async (request, reply) => {
       await deps.setRetentionDays(parseInput(retentionSchema, request.body).days);
+      return reply.code(204).send();
+    });
+
+    app.get('/instance/bots', authenticated, async () => ({
+      hide: (await deps.get()).hideBots,
+    }));
+
+    app.put('/instance/bots', authenticated, async (request, reply) => {
+      await deps.setHideBots(parseInput(botsSchema, request.body).hide);
       return reply.code(204).send();
     });
 

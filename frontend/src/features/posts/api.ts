@@ -58,6 +58,7 @@ export interface Post {
 }
 
 export interface RemoteAuthor {
+  bot?: boolean;
   emojis?: CustomEmoji[];
   id: string;
   handle: string;

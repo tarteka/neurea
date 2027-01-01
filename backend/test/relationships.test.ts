@@ -1,5 +1,14 @@
 import { InProcessMessageQueue, MemoryKvStore } from '@fedify/fedify';
-import { Create, Delete, Follow, Reject, Tombstone, Undo, Update } from '@fedify/vocab';
+import {
+  Create,
+  Delete,
+  Flag,
+  Follow,
+  Reject,
+  Tombstone,
+  Undo,
+  Update,
+} from '@fedify/vocab';
 import { sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -327,5 +336,67 @@ describe('emoticonos de otras cuentas', () => {
     expect(body.displayName).toBe('Bob :gato:');
     expect(body.emojis).toMatchObject([{ shortcode: 'gato' }]);
     expect(body.bioHtml).toContain('<img class="emoji"');
+  });
+});
+
+describe('cuentas automáticas', () => {
+  it('marca como bot a la que se anuncia como servicio', async () => {
+    const instance = await setup();
+    remote.state.bot = true;
+    const { body } = await instance.request<{ bot: boolean }>(
+      'GET',
+      `/api/accounts/search?q=${encodeURIComponent(remote.actorUri.href)}`,
+    );
+    remote.state.bot = false;
+    expect(body.bot).toBe(true);
+  });
+});
+
+describe('denuncias', () => {
+  it('avisa al servidor de la cuenta con un Flag y el comentario', async () => {
+    const instance = await setup();
+    const found = await instance.request<{ id: string }>(
+      'GET',
+      `/api/accounts/search?q=${encodeURIComponent(remote.actorUri.href)}`,
+    );
+    const response = await instance.app.inject({
+      method: 'POST',
+      url: `/api/moderation/accounts/${found.body.id}/report`,
+      headers: { origin, cookie: instance.cookie },
+      payload: { comment: 'spam' },
+    });
+    expect(response.statusCode).toBe(204);
+    await until(() => remote.received.some((activity) => activity instanceof Flag));
+    const flag = remote.received.find((activity) => activity instanceof Flag)!;
+    expect(flag.objectId?.href).toBe(remote.actorUri.href);
+    expect(flag.actorId?.href).toBe(instance.me.actorId.href);
+    expect(String(flag.content)).toBe('spam');
+  });
+});
+
+describe('ocultar bots', () => {
+  it('saca de la cronología federada a los bots que no se siguen', async () => {
+    const instance = await setup();
+    await db.execute(sql`
+      with account as (
+        insert into remote_account (actor_uri, handle, display_name, bio_html, url, inbox_uri, bot)
+        values ('https://remoto.example/robot', 'robot@remoto.example', 'Robot', '',
+          'https://remoto.example/robot', 'https://remoto.example/inbox', true) returning id
+      )
+      insert into remote_post (account_id, uri, content_html, url, created_at, visibility)
+      select id, 'https://remoto.example/1', '<p>bip</p>', 'https://remoto.example/1',
+        now(), 'public' from account`);
+    const count = async () =>
+      (await instance.request<{ items: object[] }>('GET', '/api/timeline/federated')).body
+        .items.length;
+    expect(await count()).toBe(1);
+    await instance.app.inject({
+      method: 'PUT',
+      url: '/api/instance/bots',
+      headers: { origin, cookie: instance.cookie },
+      payload: { hide: true },
+    });
+    expect(await count()).toBe(0);
+    await db.execute(sql`truncate instance_settings`);
   });
 });

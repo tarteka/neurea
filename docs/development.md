@@ -132,6 +132,8 @@ refuses to start in production; in development it only warns.
 | `GET`, `PUT /api/instance/retention` | Yes | Days remote content is kept |
 | `GET /api/moderation` | Yes | Measures and known instances |
 | `GET`, `PUT /api/moderation/accounts/:id` | Yes | Measures on an account |
+| `POST /api/moderation/accounts/:id/report` | Yes | Report to the account's server (`Flag`), with a comment |
+| `GET`, `PUT /api/instance/bots` | Yes | Whether bots you do not follow are left out of the federated timeline |
 | `PUT /api/moderation/domains/:domain` | Yes | Measures on an instance |
 | `PUT`, `DELETE /api/profile/header` | Yes | Header image |
 | `GET /api/header` | No | Published header |

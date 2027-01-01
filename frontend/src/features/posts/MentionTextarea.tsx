@@ -1,3 +1,4 @@
+import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import {
   type ComponentProps,
@@ -160,6 +161,7 @@ export function MentionTextarea({ ref, value, onChange, onKeyDown, ...rest }: Pr
                   />
                 </strong>
                 <span className="muted">@{account.handle}</span>
+                <BotTag bot={account.bot} />
               </span>
             </li>
           ))}

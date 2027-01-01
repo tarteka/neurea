@@ -1,0 +1,1 @@
+ALTER TABLE "remote_account" ADD COLUMN "bot" boolean DEFAULT false NOT NULL;

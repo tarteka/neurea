@@ -51,6 +51,13 @@ export function drizzleRemoteAccountRepository(db: Database): RemoteAccountRepos
       db
         .select({ id: remoteAccount.id, actorUri: remoteAccount.actorUri })
         .from(remoteAccount),
+    async listBotIds() {
+      const rows = await db
+        .select({ id: remoteAccount.id })
+        .from(remoteAccount)
+        .where(eq(remoteAccount.bot, true));
+      return rows.map((row) => row.id);
+    },
     async remove(actorUri) {
       await db.delete(remoteAccount).where(eq(remoteAccount.actorUri, actorUri));
     },

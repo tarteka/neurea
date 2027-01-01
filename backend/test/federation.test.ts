@@ -165,6 +165,12 @@ describe('descubrimiento y lectura', () => {
     expect(finger.body).toMatchObject({
       links: expect.arrayContaining([
         expect.objectContaining({ rel: 'self', href: instance.actorId.href }),
+        expect.objectContaining({
+          rel: 'http://ostatus.org/schema/1.0/subscribe',
+          template: expect.stringContaining(
+            '/authorize_interaction?uri={uri}',
+          ) as unknown,
+        }),
       ]) as unknown,
     });
     const actor = await getJson(instance.actorId.pathname);

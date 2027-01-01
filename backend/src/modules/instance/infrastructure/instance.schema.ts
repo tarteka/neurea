@@ -34,6 +34,7 @@ export const instanceSettings = pgTable('instance_settings', {
   rules: jsonb('rules').$type<string[]>().notNull().default([]),
   contactEmail: text('contact_email').notNull().default(''),
   showModeration: boolean('show_moderation').notNull().default(false),
+  hideBots: boolean('hide_bots').notNull().default(false),
   logo: bytea('logo'),
   logoUpdatedAt: timestamp('logo_updated_at', { precision: 3, withTimezone: true }),
 });

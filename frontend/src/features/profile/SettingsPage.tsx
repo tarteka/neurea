@@ -19,6 +19,7 @@ import { AppsList } from '../apps/AppsList';
 import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
 import { AboutForm } from '../about/AboutForm';
+import { BotsForm } from '../instance/BotsForm';
 import { EmojiForm } from '../instance/EmojiForm';
 import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
 import { insertAt } from '../../shared/emoji/insert';
@@ -126,6 +127,7 @@ export function SettingsPage() {
                     label: t('settings.relays'),
                     content: <RelaySettings />,
                   },
+                  { id: 'bots', label: t('bots.title'), content: <BotsForm /> },
                   {
                     id: 'limpieza',
                     label: t('retention.title'),

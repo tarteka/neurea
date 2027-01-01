@@ -2,6 +2,29 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.8.0 - 2027-01-01
+
+### Añadido
+
+- En Configuración → Federación → Bots, se pueden ocultar de «Fediverso» los bots que no sigues.
+- Desde «Moderar», en el perfil de una cuenta, se puede denunciar ante los moderadores de su
+  servidor.
+- Las cuentas que se anuncian como automáticas llevan la etiqueta «Bot», en la web y en las
+  aplicaciones. Las ya conocidas, cuando se vuelven a consultar.
+
+### Cambiado
+
+- En el menú, «Fediverso» pasa a los iconos de arriba y «Buscar» a la lista.
+
+### Corregido
+
+- Al pulsar «Seguir» en otro servidor y dar la dirección de esta instancia salía «Página no
+  encontrada».
+
+### Al actualizar
+
+- Hay migraciones nuevas.
+
 ## 0.7.1 - 2027-01-01
 
 ### Corregido

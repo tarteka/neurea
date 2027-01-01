@@ -15,3 +15,8 @@ export const getRetention = (signal: AbortSignal) =>
   request<{ days: number }>('/instance/retention', { signal });
 export const setRetention = (days: number) =>
   request<void>('/instance/retention', { method: 'PUT', body: { days } });
+
+export const getHideBots = (signal: AbortSignal) =>
+  request<{ hide: boolean }>('/instance/bots', { signal });
+export const setHideBots = (hide: boolean) =>
+  request<void>('/instance/bots', { method: 'PUT', body: { hide } });

@@ -36,6 +36,7 @@ export function instanceUseCases(deps: {
     },
     setAbout: (about: AboutSettings) => settings.save(normalizeAbout(about)),
     removeLogo: () => settings.save({ logo: null }),
+    setHideBots: (hideBots: boolean) => settings.save({ hideBots }),
     setRetentionDays: (retentionDays: number) => settings.save({ retentionDays }),
   };
 }

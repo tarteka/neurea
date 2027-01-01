@@ -131,7 +131,8 @@
     "reject": "Baztertu",
     "blocked": "Kontua blokeatuta.",
     "moderateThis": "Moderatu kontu hau",
-    "requested": "Zain"
+    "requested": "Zain",
+    "bot": "Bot"
   },
   "search": {
     "what": "Zer bilatu",
@@ -584,5 +585,22 @@
       "push": "Zure jakinarazpenak jaso"
     },
     "warning": "Baimendu soilik sarbidea zeuk hasi berri baduzu aplikaziotik. Izena berak aukeratzen du: itzulera-helbidea ezagutzen ez baduzu, utzi."
+  },
+  "interaction": {
+    "title": "Jarraitu beste zerbitzari batetik",
+    "onlyAccounts": "Oraingoz kontuak bakarrik ireki daitezke, ez argitalpen solteak."
+  },
+  "report": {
+    "comment": "Salatu bere zerbitzarian: zer gertatu da?",
+    "hint": "{{domain}} zerbitzariko moderatzaileek kontua, testu hau eta salaketa zurea dela ikusiko dute.",
+    "send": "Salatu {{domain}} zerbitzarian",
+    "question": "Bidalitako salaketa ezin da atzera bota. Bidali?",
+    "sent": "Salaketa {{domain}} zerbitzarira bidali da. Ez dute hemen erabakiaren berri emango."
+  },
+  "bots": {
+    "title": "Botak",
+    "intro": "Beren zerbitzariak automatikotzat jotzen dituen kontuak.",
+    "hide": "Ezkutatu jarraitzen ez ditudan botak «Fedibertsoa» atalean",
+    "saved": "Gordeta."
   }
 }

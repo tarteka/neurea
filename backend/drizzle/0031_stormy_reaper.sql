@@ -1,0 +1,1 @@
+ALTER TABLE "instance_settings" ADD COLUMN "hide_bots" boolean DEFAULT false NOT NULL;

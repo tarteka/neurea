@@ -3,6 +3,7 @@ import { EmojiProvider } from '../shared/emoji/EmojiProvider';
 import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router';
 import { AboutPage } from '../features/about/AboutPage';
 import { AuthorizePage } from '../features/apps/AuthorizePage';
+import { InteractionPage } from '../features/accounts/InteractionPage';
 import { AccountPage } from '../features/accounts/AccountPage';
 import { FederatedPage } from '../features/federated/FederatedPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
@@ -69,6 +70,8 @@ export function App() {
                 <Route path="buscar" element={<SearchPage />} />
                 <Route path="conexiones" element={<ConnectionsPage />} />
                 <Route path="cuentas/:id" element={<AccountPage />} />
+                {/* La dirección la fija la costumbre: la usan otros servidores. */}
+                <Route path="authorize_interaction" element={<InteractionPage />} />
                 <Route path="configuracion" element={<SettingsPage />} />
                 <Route path="acerca" element={<AboutPage />} />
                 {/* La dirección la fija OAuth: la piden las aplicaciones. */}

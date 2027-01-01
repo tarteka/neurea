@@ -1,3 +1,4 @@
+import type { ReportPublisher } from '../../moderation/application/reports.ts';
 import {
   createFederation,
   type Context,
@@ -14,6 +15,7 @@ import {
   Document,
   Emoji,
   Endpoints,
+  Flag,
   Follow,
   Hashtag,
   Image,
@@ -67,7 +69,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.7.1';
+export const SOFTWARE_VERSION = '0.8.0';
 
 export interface FederationDependencies {
   origin: string;
@@ -540,6 +542,14 @@ export function createActivityPub(deps: FederationDependencies) {
       logger.error('Error al procesar una actividad entrante: {error}', { error });
     });
 
+  // Para que otros servidores sepan adónde mandar a quien quiere seguir desde aquí.
+  federation.setWebFingerLinksDispatcher(() => [
+    {
+      rel: 'http://ostatus.org/schema/1.0/subscribe',
+      template: `${deps.origin}/authorize_interaction?uri={uri}`,
+    },
+  ]);
+
   federation.setNodeInfoDispatcher('/nodeinfo/2.1', async () => ({
     software: {
       name: 'neurea',
@@ -777,6 +787,23 @@ export function createActivityPub(deps: FederationDependencies) {
     inboxId: new URL(account.inboxUri),
   });
 
+  const reportPublisher: ReportPublisher = {
+    async report(account, comment) {
+      const { ctx, identifier, actorUri } = await localContext();
+      // Sin destinatarios públicos ni seguidores: solo le llega a su servidor.
+      await ctx.sendActivity(
+        { identifier },
+        recipient(account),
+        new Flag({
+          id: new URL(`#reports/${randomUUID()}`, actorUri),
+          actor: actorUri,
+          object: new URL(account.actorUri),
+          content: comment,
+        }),
+      );
+    },
+  };
+
   const relayRecipient = (relay: { inboxUri: string; actorUri: string | null }) => ({
     id: new URL(relay.actorUri ?? relay.inboxUri),
     inboxId: new URL(relay.inboxUri),
@@ -952,5 +979,6 @@ export function createActivityPub(deps: FederationDependencies) {
     followPublisher,
     followerPublisher,
     reactionPublisher,
+    reportPublisher,
   };
 }

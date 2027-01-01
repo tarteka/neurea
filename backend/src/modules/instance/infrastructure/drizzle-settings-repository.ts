@@ -14,6 +14,7 @@ export function drizzleSettingsRepository(db: Database): SettingsRepository {
         description,
         retentionDays,
         maxPostLength,
+        hideBots: row.hideBots,
         about: row.about,
         rules: row.rules,
         contactEmail: row.contactEmail,

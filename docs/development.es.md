@@ -132,6 +132,8 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `GET`, `PUT /api/instance/retention` | Sí | Días que se guarda lo remoto |
 | `GET /api/moderation` | Sí | Medidas e instancias conocidas |
 | `GET`, `PUT /api/moderation/accounts/:id` | Sí | Medidas sobre una cuenta |
+| `POST /api/moderation/accounts/:id/report` | Sí | Denuncia ante el servidor de la cuenta (`Flag`), con un comentario |
+| `GET`, `PUT /api/instance/bots` | Sí | Si los bots que no sigues quedan fuera de la cronología federada |
 | `PUT /api/moderation/domains/:domain` | Sí | Medidas sobre una instancia |
 | `PUT`, `DELETE /api/profile/header` | Sí | Imagen de cabecera |
 | `GET /api/header` | No | Cabecera publicada |

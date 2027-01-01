@@ -103,6 +103,7 @@ export function restrictionUseCases(deps: {
           displayName: shown.get(value)?.displayName ?? '',
           avatarUrl: shown.get(value)?.avatarUrl ?? null,
           emojis: shown.get(value)?.emojis ?? [],
+          bot: shown.get(value)?.bot ?? false,
           blocked: blocks.some((b) => b.kind === kind && b.value === value),
           silenced,
           sensitive,

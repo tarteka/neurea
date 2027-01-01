@@ -30,6 +30,7 @@ export interface AccountSource {
   acct: string;
   displayName: string;
   noteHtml: string;
+  bot?: boolean;
   /** Los que usa en el nombre o los campos, si vienen aparte. */
   emojis?: { shortcode: string; url: string }[];
   url: string;
@@ -116,7 +117,7 @@ export function account(origin: string, source: AccountSource) {
     header,
     header_static: header,
     locked: source.locked ?? false,
-    bot: false,
+    bot: source.bot ?? false,
     group: false,
     discoverable: true,
     indexable: false,

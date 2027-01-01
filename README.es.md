@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.es.svg" alt="Versión 0.7.1">
+  <img src="docs/images/badges/version.es.svg" alt="Versión 0.8.0">
   <img src="docs/images/badges/license.es.svg" alt="Licencia AGPL-3.0">
   <img src="docs/images/badges/activitypub.es.svg" alt="Protocolo ActivityPub">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
@@ -32,7 +32,8 @@ instálala como aplicación en el móvil o el ordenador desde el navegador. La i
 en español, euskera e inglés, y [puedes ayudar a traducirla](CONTRIBUTING.es.md).
 
 Tiene además encuestas, marcadores, filtros por palabras y etiquetas, y notificaciones en
-el móvil o el ordenador aunque la web esté cerrada.
+el móvil o el ordenador aunque la web esté cerrada. Permite moderar cuentas y servidores,
+denunciar una cuenta ante su instancia y ocultar los bots que no sigues.
 
 También ofrece una [API compatible con la de Mastodon](docs/development.es.md), pensada para
 usar aplicaciones del móvil. Se ha empezado a probar con Tusky.

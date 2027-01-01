@@ -1,3 +1,4 @@
+import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -51,6 +52,7 @@ export function AccountCard(props: AccountCardProps) {
 
   const tags = (
     <>
+      <BotTag bot={account.bot} />
       {account.followsYou && <span className="state-tag">{t('account.followsYou')}</span>}
       {account.following === 'pending' && (
         <span className="state-tag" role="status" title={t('account.pending')}>
@@ -166,6 +168,7 @@ export function AccountCard(props: AccountCardProps) {
       {full && moderating && (
         <AccountModeration
           accountId={account.id}
+          domain={account.handle.split('@')[1] ?? ''}
           onSaved={({ blocked }) =>
             onChange({
               ...account,

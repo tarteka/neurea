@@ -131,7 +131,8 @@
     "reject": "Rechazar",
     "blocked": "Cuenta bloqueada.",
     "moderateThis": "Moderar esta cuenta",
-    "requested": "Pendiente"
+    "requested": "Pendiente",
+    "bot": "Bot"
   },
   "search": {
     "what": "Qué buscar",
@@ -584,5 +585,22 @@
       "push": "Recibir tus avisos"
     },
     "warning": "Autorízala solo si acabas de iniciar tú el acceso desde la aplicación. El nombre lo elige ella: si no reconoces la dirección de vuelta, cancela."
+  },
+  "interaction": {
+    "title": "Seguir desde otro servidor",
+    "onlyAccounts": "De momento solo se pueden abrir cuentas, no publicaciones sueltas."
+  },
+  "report": {
+    "comment": "Denunciar a su servidor: ¿qué ha pasado?",
+    "hint": "Los moderadores de {{domain}} verán la cuenta, este texto y que la denuncia es tuya.",
+    "send": "Denunciar ante {{domain}}",
+    "question": "Una denuncia enviada no se puede retirar. ¿Enviarla?",
+    "sent": "Denuncia enviada a {{domain}}. No avisarán aquí de lo que decidan."
+  },
+  "bots": {
+    "title": "Bots",
+    "intro": "Las cuentas que su servidor anuncia como automáticas.",
+    "hide": "Ocultar de «Fediverso» los bots que no sigo",
+    "saved": "Guardado."
   }
 }

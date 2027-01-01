@@ -131,7 +131,8 @@
     "reject": "Reject",
     "blocked": "Account blocked.",
     "moderateThis": "Moderate this account",
-    "requested": "Pending"
+    "requested": "Pending",
+    "bot": "Bot"
   },
   "search": {
     "what": "What to search for",
@@ -584,5 +585,22 @@
       "push": "Receive your notifications"
     },
     "warning": "Authorise it only if you have just started signing in from the app yourself. The app picks its own name: if you do not recognise the return address, cancel."
+  },
+  "interaction": {
+    "title": "Follow from another server",
+    "onlyAccounts": "For now only accounts can be opened, not individual posts."
+  },
+  "report": {
+    "comment": "Report to their server: what happened?",
+    "hint": "The moderators of {{domain}} will see the account, this text and that the report is yours.",
+    "send": "Report to {{domain}}",
+    "question": "A sent report cannot be withdrawn. Send it?",
+    "sent": "Report sent to {{domain}}. Their decision will not be reported back here."
+  },
+  "bots": {
+    "title": "Bots",
+    "intro": "Accounts that their server declares as automated.",
+    "hide": "Hide bots I do not follow from “Fediverse”",
+    "saved": "Saved."
   }
 }

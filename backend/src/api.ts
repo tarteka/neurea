@@ -96,6 +96,7 @@ import { appPushUseCases } from './modules/mastodon/application/app-push.ts';
 import { drizzleAppPushRepository } from './modules/mastodon/infrastructure/drizzle-app-push-repository.ts';
 import { drizzleMarkerRepository } from './modules/mastodon/infrastructure/drizzle-marker-repository.ts';
 import { drizzleOAuthRepository } from './modules/mastodon/infrastructure/drizzle-oauth-repository.ts';
+import { reportUseCases } from './modules/moderation/application/reports.ts';
 import { restrictionUseCases } from './modules/moderation/application/restrictions.ts';
 import { drizzleRestrictionRepository } from './modules/moderation/infrastructure/drizzle-restriction-repository.ts';
 import { DEFAULTS } from './modules/instance/domain/settings.ts';
@@ -694,8 +695,15 @@ export function createApi(options: ApiOptions) {
     ]);
   }
 
+  /** Los bots que no se siguen, si se ha pedido no verlos. */
+  async function unwantedBots() {
+    if (!(await drizzleSettingsRepository(db).find())?.hideBots) return [];
+    const followed = new Set((await following.list()).map((f) => f.accountId));
+    return (await accounts.listBotIds()).filter((id) => !followed.has(id));
+  }
+
   async function federatedTimeline() {
-    const hidden = await hiddenPublicly();
+    const hidden = [...(await hiddenPublicly()), ...(await unwantedBots())];
     return mergedTimeline<TimelineEntry>([
       localSource({ publicOnly: true }),
       async (limit, after) =>
@@ -948,6 +956,7 @@ export function createApi(options: ApiOptions) {
       moderationRoutes({
         ...moderation,
         restrictions,
+        reports: reportUseCases({ accounts, publisher: activityPub.reportPublisher }),
         requireSession: guard.requireSession,
       }),
     );
