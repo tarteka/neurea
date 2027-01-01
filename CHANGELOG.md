@@ -2,6 +2,17 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.4.4 - 2027-01-01
+
+### Añadido
+
+- Al escribir `@` en una publicación se sugiere a quien sigues y a quien te sigue.
+
+### Cambiado
+
+- En el perfil de otra cuenta, «Expulsar» va junto a «Dejar de seguir» y «Moderar».
+- «Te sigue» usa la misma etiqueta que los demás estados.
+
 ## 0.4.3 - 2027-01-01
 
 ### Corregido

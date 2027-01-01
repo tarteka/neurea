@@ -9,6 +9,7 @@ import { WarningField } from './ContentMarks';
 import { createPost, type Post, type Visibility } from './api';
 import { FormatButton } from './FormatButton';
 import { rememberFormat, savedFormat } from './format';
+import { MentionTextarea } from './MentionTextarea';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import { type PickedFile, releasePreviews } from './picked-file';
 import { VISIBILITY_LABELS } from './visibility';
@@ -111,13 +112,13 @@ export function PostComposer(props: PostComposerProps) {
       <label htmlFor={id} className="sr-only">
         {reply ? 'Tu respuesta' : '¿Qué estás pensando?'}
       </label>
-      <textarea
+      <MentionTextarea
         ref={textRef}
         id={id}
         rows={3}
         placeholder={reply ? 'Escribe tu respuesta' : '¿Qué estás pensando?'}
         value={content}
-        onChange={(event) => setContent(event.target.value)}
+        onChange={setContent}
         onKeyDown={shortcut}
         aria-describedby={counter}
       />

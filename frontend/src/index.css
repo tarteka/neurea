@@ -201,6 +201,34 @@ textarea.rule {
   field-sizing: content;
   min-height: 3.5rem;
 }
+/* Sugerencias de menciones: en el flujo, para no quedar cortadas en el diálogo. */
+.mentions-list {
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+.mentions-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.mentions-list li[aria-selected='true'],
+.mentions-list li:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.mentions-list li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
 .compose {
   justify-content: center;
   margin-bottom: 0.75rem;
@@ -920,12 +948,6 @@ button.to-top > .icon {
   flex-basis: 100%;
   margin: 0;
 }
-.chip {
-  border: 1px solid var(--border);
-  border-radius: 2rem;
-  padding: 0.1rem 0.6rem;
-  font-size: 0.8rem;
-}
 
 /* Pestañas */
 .shell > main > .tabs {
@@ -1500,6 +1522,12 @@ img.emoji {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-left: auto;
+}
+/* La pregunta de confirmación ocupa su propia línea. */
+.profile-actions > .actions {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
 }
 a.server-link {
   display: inline-flex;

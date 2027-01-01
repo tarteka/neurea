@@ -7,6 +7,7 @@ import { useInstance } from '../../shared/instance';
 import { WarningField } from './ContentMarks';
 import { editPost, type Post } from './api';
 import { FormatButton } from './FormatButton';
+import { MentionTextarea } from './MentionTextarea';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import type { PickedFile } from './picked-file';
 
@@ -63,12 +64,12 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
       <label htmlFor={id} className="sr-only">
         Editar publicación
       </label>
-      <textarea
+      <MentionTextarea
         ref={textRef}
         id={id}
         rows={3}
         value={content}
-        onChange={(event) => setContent(event.target.value)}
+        onChange={setContent}
       />
       <MediaPreviews
         files={files}

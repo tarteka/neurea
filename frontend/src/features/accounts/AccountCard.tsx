@@ -55,6 +55,14 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
     </button>
   );
 
+  const removeButton = account.followsYou && (
+    <ConfirmButton
+      label="Expulsar"
+      question="¿Que deje de seguirte?"
+      onConfirm={async () => onChange(await setFollower(account.id, false))}
+    />
+  );
+
   return (
     <article className={full ? 'card stack' : 'card account-row'}>
       {full && account.headerUrl && (
@@ -90,11 +98,12 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
               </a>
             )}
           </p>
-          {full && account.followsYou && <p className="muted">Te sigue</p>}
+          {full && account.followsYou && <span className="state-tag">Te sigue</span>}
         </div>
         {full && (
           <div className="profile-actions">
             {followButton}
+            {removeButton}
             <button
               type="button"
               aria-expanded={moderating}
@@ -105,7 +114,7 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
           </div>
         )}
       </div>
-      {!full && account.followsYou && <span className="chip muted">Te sigue</span>}
+      {!full && account.followsYou && <span className="state-tag">Te sigue</span>}
       {full && <RemoteHtml html={account.bioHtml} />}
       {full && <ProfileFields fields={account.fields} />}
       {account.following === 'pending' && (
@@ -132,13 +141,7 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
           </button>
         </div>
       )}
-      {account.followsYou && (
-        <ConfirmButton
-          label="Expulsar"
-          question="¿Que deje de seguirte?"
-          onConfirm={async () => onChange(await setFollower(account.id, false))}
-        />
-      )}
+      {!full && removeButton}
       {full && account.blocked && <p role="status">Cuenta bloqueada.</p>}
       {full && moderating && (
         <AccountModeration
