@@ -21,7 +21,7 @@ export function ConnectionsPage() {
   return (
     <>
       <h1>Conexiones</h1>
-      <p>
+      <p className="toolbar">
         <Link className="button" to="/buscar">
           <Icon name="search" />
           Buscar cuentas

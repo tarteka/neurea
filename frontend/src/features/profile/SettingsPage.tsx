@@ -6,7 +6,15 @@ import { ErrorMessage, Loading } from '../../shared/components/Status';
 import { Tabs } from '../../shared/components/Tabs';
 import { Icon } from '../../shared/components/Icon';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
-import { applyTheme, storedTheme, type Theme } from '../../shared/theme';
+import {
+  type Accent,
+  ACCENTS,
+  applyAccent,
+  applyTheme,
+  storedAccent,
+  storedTheme,
+  type Theme,
+} from '../../shared/theme';
 import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
 import { AboutForm } from '../about/AboutForm';
@@ -125,7 +133,16 @@ export function SettingsPage() {
             id: 'apariencia',
             label: 'Apariencia',
             icon: 'palette',
-            content: <ThemeForm />,
+            content: (
+              <Tabs
+                sub
+                label="Secciones de apariencia"
+                tabs={[
+                  { id: 'tema', label: 'Tema', content: <ThemeForm /> },
+                  { id: 'color', label: 'Color', content: <AccentForm /> },
+                ]}
+              />
+            ),
           },
         ]}
       />
@@ -402,8 +419,8 @@ function ThemeForm() {
     ['dark', 'Oscuro'],
   ];
   return (
-    <fieldset className="card">
-      <legend>Tema</legend>
+    <section className="card stack" role="radiogroup" aria-labelledby="theme-title">
+      <h2 id="theme-title">Tema</h2>
       {options.map(([value, label]) => (
         <label key={value} className="choice">
           <input
@@ -418,6 +435,31 @@ function ThemeForm() {
           {label}
         </label>
       ))}
-    </fieldset>
+    </section>
+  );
+}
+
+function AccentForm() {
+  const [accent, setAccent] = useState<Accent>(storedAccent);
+  return (
+    <section className="card stack" role="radiogroup" aria-labelledby="accent-title">
+      <h2 id="accent-title">Color</h2>
+      <p className="muted">Se guarda en este navegador, como el tema.</p>
+      {ACCENTS.map(({ id, label }) => (
+        <label key={id} className="choice">
+          <input
+            type="radio"
+            name="accent"
+            checked={accent === id}
+            onChange={() => {
+              setAccent(id);
+              applyAccent(id);
+            }}
+          />
+          <span className="swatch" data-accent={id} aria-hidden="true" />
+          {label}
+        </label>
+      ))}
+    </section>
   );
 }

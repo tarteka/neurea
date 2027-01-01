@@ -2,6 +2,17 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.4.2 - 2027-01-01
+
+### Añadido
+
+- Elección del color principal en Configuración → Apariencia.
+
+### Cambiado
+
+- Más espacio en el menú y en «Conexiones»; «Tema» tiene título como las demás
+  secciones.
+
 ## 0.4.1 - 2027-01-01
 
 ### Cambiado

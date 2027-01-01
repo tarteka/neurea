@@ -2,9 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import './index.css';
-import { applyTheme, storedTheme } from './shared/theme';
+import { applyAccent, applyTheme, storedAccent, storedTheme } from './shared/theme';
 
 applyTheme(storedTheme());
+applyAccent(storedAccent());
 
 // Solo compilada: en desarrollo guardaría archivos que cambian a cada momento.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
