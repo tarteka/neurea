@@ -18,6 +18,8 @@ export interface Moderated extends Measures {
   kind: 'account' | 'domain';
   label: string;
   accountId: string | null;
+  /** Solo en los dominios. Se publica en «Acerca de» si está activado. */
+  reason: string;
 }
 
 export interface Overview {
@@ -33,6 +35,11 @@ export const getAccountMeasures = (id: string, signal: AbortSignal) =>
   request<Measures>(account(id), { signal });
 export const setAccountMeasures = (id: string, measures: Measures) =>
   request<void>(account(id), { method: 'PUT', body: measures });
+export const setDomainReason = (domain: string, reason: string) =>
+  request<void>(`/moderation/domains/${encodeURIComponent(domain)}/reason`, {
+    method: 'PUT',
+    body: { reason },
+  });
 export const setDomainMeasures = (domain: string, measures: Measures) =>
   request<void>(`/moderation/domains/${encodeURIComponent(domain)}`, {
     method: 'PUT',

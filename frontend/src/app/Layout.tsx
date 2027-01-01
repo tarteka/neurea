@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { errorMessage } from '../shared/api/client';
 import { ErrorMessage } from '../shared/components/Status';
 import { useSession } from '../features/session/session-context';
@@ -8,6 +8,7 @@ import { ProfileProvider } from '../features/profile/ProfileProvider';
 import { ComposeDialog } from './ComposeDialog';
 import { Sidebar } from './Sidebar';
 import { Loading } from '../shared/components/Status';
+import { ToTopButton } from '../shared/components/ToTopButton';
 
 export function Layout() {
   const { status, logout } = useSession();
@@ -25,7 +26,26 @@ export function Layout() {
 
   // Sin sesión no se muestra nada más, sea cual sea la dirección.
   if (status === 'loading') return <Loading />;
-  if (status === 'anonymous') return <LoginPage />;
+  if (status === 'offline') {
+    return (
+      <main className="public-page">
+        <ErrorMessage
+          message="No se puede conectar con el servidor."
+          onRetry={() => window.location.reload()}
+        />
+      </main>
+    );
+  }
+  if (status === 'anonymous') {
+    // «Acerca de» es la única página que se ve sin sesión, además del acceso.
+    if (pathname !== '/acerca') return <LoginPage />;
+    return (
+      <main className="public-page">
+        <Link to="/">Volver al acceso</Link>
+        <Outlet />
+      </main>
+    );
+  }
 
   return (
     <ProfileProvider>
@@ -45,6 +65,7 @@ export function Layout() {
           <Outlet />
         </main>
       </div>
+      <ToTopButton />
       <ComposeDialog open={composing} onClose={() => setComposing(false)} />
     </ProfileProvider>
   );

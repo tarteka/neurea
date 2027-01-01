@@ -19,6 +19,10 @@ export interface Restriction extends Measures {
 }
 
 export interface RestrictionRepository {
+  /** Motivo público de cada dominio moderado. */
+  reasons(): Promise<Map<string, string>>;
+  /** Vacío lo borra. */
+  setReason(domain: string, reason: string): Promise<void>;
   list(): Promise<Restriction[]>;
   save(restriction: Omit<Restriction, 'id'>): Promise<void>;
   remove(kind: Restriction['kind'], value: string): Promise<void>;

@@ -7,11 +7,17 @@ export function drizzleSettingsRepository(db: Database): SettingsRepository {
     async find() {
       const [row] = await db.select().from(instanceSettings);
       if (!row) return null;
-      const { name, description, retentionDays, logo, logoUpdatedAt } = row;
+      const { name, description, retentionDays, maxPostLength, logo, logoUpdatedAt } =
+        row;
       return {
         name,
         description,
         retentionDays,
+        maxPostLength,
+        about: row.about,
+        rules: row.rules,
+        contactEmail: row.contactEmail,
+        showModeration: row.showModeration,
         logo: logo && logoUpdatedAt ? { data: logo, updatedAt: logoUpdatedAt } : null,
       };
     },

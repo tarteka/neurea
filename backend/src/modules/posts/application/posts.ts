@@ -16,6 +16,7 @@ import {
   normalizeWarning,
   type Post,
   type PostFilter,
+  type PostFormat,
   type PostPublisher,
   type PostRepository,
   type RemoteParent,
@@ -32,6 +33,7 @@ export interface Marks {
 
 export interface NewPostInput extends Marks {
   content: string;
+  format?: PostFormat | undefined;
   inReplyToId?: string | null | undefined;
   inReplyToRemoteId?: string | null | undefined;
   media?: MediaInput[] | undefined;
@@ -48,6 +50,8 @@ export function postUseCases(deps: {
   posts: PostRepository;
   media: MediaRepository;
   publisher?: PostPublisher;
+  /** Sin indicarlo, el límite de fábrica. */
+  maxLength?: () => Promise<number>;
   mentions?: MentionResolver;
   /** Falla si la publicación remota no existe o no se puede responder. */
   remoteParent?: (id: string) => Promise<RemoteParent & { visibility: Visibility }>;
@@ -118,7 +122,11 @@ export function postUseCases(deps: {
     async create(authorId: string, input: NewPostInput) {
       const { inReplyToId = null, inReplyToRemoteId = null } = input;
       const files = await attachments(authorId, input.media ?? []);
-      const content = normalizeContent(input.content, files.length > 0);
+      const content = normalizeContent(
+        input.content,
+        files.length > 0,
+        await deps.maxLength?.(),
+      );
       if (inReplyToId && inReplyToRemoteId) {
         throw new InvalidInputError('Solo se puede responder a una publicación.');
       }
@@ -145,6 +153,7 @@ export function postUseCases(deps: {
       const post = await posts.insert({
         authorId,
         content,
+        format: input.format ?? 'plain',
         inReplyToId,
         remoteParent,
         visibility,
@@ -169,7 +178,7 @@ export function postUseCases(deps: {
       id: string,
       input: string,
       media_?: MediaInput[],
-      marks: Marks = {},
+      marks: Marks & { format?: PostFormat | undefined } = {},
     ) {
       const current = await posts.findById(id);
       if (!current || current.deletedAt || current.authorId !== authorId) {
@@ -178,7 +187,7 @@ export function postUseCases(deps: {
       const files = media_
         ? await attachments(authorId, media_, id)
         : current.attachments;
-      const content = normalizeContent(input, files.length > 0);
+      const content = normalizeContent(input, files.length > 0, await deps.maxLength?.());
       const same = (a: Attachment[], b: Attachment[]) =>
         a.length === b.length &&
         a.every((x, i) => x.id === b[i]!.id && x.description === b[i]!.description);
@@ -188,8 +197,10 @@ export function postUseCases(deps: {
           ? current.contentWarning
           : normalizeWarning(marks.contentWarning);
       const sensitive = contentWarning !== null || (marks.sensitive ?? current.sensitive);
+      const format = marks.format ?? current.format;
       if (
         content === current.content &&
+        format === current.format &&
         same(files, current.attachments) &&
         contentWarning === current.contentWarning &&
         sensitive === current.sensitive
@@ -198,6 +209,7 @@ export function postUseCases(deps: {
       }
       const post = await posts.update(id, authorId, {
         content,
+        format,
         // En lo privado, editar no quita destinatarios: ya lo recibieron.
         mentions: await mentionsFor(
           content,

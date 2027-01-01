@@ -1,4 +1,4 @@
-import { type ChangeEvent, type SubmitEvent, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { Avatar } from '../../shared/components/Avatar';
@@ -9,6 +9,10 @@ import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { applyTheme, storedTheme, type Theme } from '../../shared/theme';
 import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
+import { AboutForm } from '../about/AboutForm';
+import { EmojiForm } from '../instance/EmojiForm';
+import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
+import { insertAt } from '../../shared/emoji/insert';
 import { RetentionForm } from '../instance/RetentionForm';
 import { PasswordForm } from '../session/PasswordForm';
 import { TwoFactorForm } from '../session/TwoFactorForm';
@@ -48,28 +52,58 @@ export function SettingsPage() {
             label: 'Perfil',
             icon: 'user',
             content: (
-              <>
-                <ProfileForm profile={profile} />
-                <AvatarForm profile={profile} />
-                <HeaderForm profile={profile} />
-              </>
+              <Tabs
+                sub
+                label="Secciones del perfil"
+                tabs={[
+                  {
+                    id: 'datos',
+                    label: 'Datos',
+                    content: <ProfileForm profile={profile} />,
+                  },
+                  {
+                    id: 'avatar',
+                    label: 'Avatar',
+                    content: <AvatarForm profile={profile} />,
+                  },
+                  {
+                    id: 'cabecera',
+                    label: 'Cabecera',
+                    content: <HeaderForm profile={profile} />,
+                  },
+                ]}
+              />
             ),
           },
           {
             id: 'instancia',
             label: 'Instancia',
             icon: 'server',
-            content: <InstanceForm />,
+            content: (
+              <Tabs
+                sub
+                label="Secciones de la instancia"
+                tabs={[
+                  { id: 'general', label: 'General', content: <InstanceForm /> },
+                  { id: 'acerca', label: 'Acerca de', content: <AboutForm /> },
+                  { id: 'emoticonos', label: 'Emoticonos', content: <EmojiForm /> },
+                ]}
+              />
+            ),
           },
           {
             id: 'federacion',
             label: 'Federación',
             icon: 'globe',
             content: (
-              <>
-                <RelaySettings />
-                <RetentionForm />
-              </>
+              <Tabs
+                sub
+                label="Secciones de la federación"
+                tabs={[
+                  { id: 'relays', label: 'Relays', content: <RelaySettings /> },
+                  { id: 'limpieza', label: 'Limpieza', content: <RetentionForm /> },
+                ]}
+              />
             ),
           },
           {
@@ -77,10 +111,14 @@ export function SettingsPage() {
             label: 'Seguridad',
             icon: 'shield',
             content: (
-              <>
-                <PasswordForm />
-                <TwoFactorForm />
-              </>
+              <Tabs
+                sub
+                label="Secciones de seguridad"
+                tabs={[
+                  { id: 'contrasena', label: 'Contraseña', content: <PasswordForm /> },
+                  { id: 'dos-pasos', label: 'Dos pasos', content: <TwoFactorForm /> },
+                ]}
+              />
             ),
           },
           {
@@ -110,6 +148,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const change = (at: number, key: 'name' | 'value', text: string) =>
     setFields((all) => all.map((f, i) => (i === at ? { ...f, [key]: text } : f)));
   const [error, setError] = useState('');
+  const nameRef = useRef<HTMLInputElement>(null);
+  const bioRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -133,23 +174,41 @@ function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="profile-title">
       <h2 id="profile-title">Perfil</h2>
-      <label>
-        Nombre
-        <input
-          value={displayName}
-          maxLength={50}
-          onChange={(event) => setDisplayName(event.target.value)}
-        />
-      </label>
-      <label>
-        Biografía
-        <textarea
-          rows={4}
-          value={bio}
-          maxLength={500}
-          onChange={(event) => setBio(event.target.value)}
-        />
-      </label>
+      <div className="field">
+        <label htmlFor="profile-name">Nombre</label>
+        <div className="emoji-field">
+          <input
+            id="profile-name"
+            ref={nameRef}
+            value={displayName}
+            maxLength={50}
+            onChange={(event) => setDisplayName(event.target.value)}
+          />
+          <EmojiPicker
+            target="el nombre"
+            onPick={(emoji) =>
+              setDisplayName(insertAt(nameRef.current, displayName, emoji))
+            }
+          />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="profile-bio">Biografía</label>
+        <div className="emoji-field">
+          <textarea
+            id="profile-bio"
+            ref={bioRef}
+            rows={4}
+            value={bio}
+            maxLength={500}
+            onChange={(event) => setBio(event.target.value)}
+          />
+          <EmojiPicker
+            target="la biografía"
+            onPick={(emoji) => setBio(insertAt(bioRef.current, bio, emoji))}
+          />
+        </div>
+      </div>
       <fieldset className="stack">
         <legend>Campos del perfil</legend>
         <p className="muted">
@@ -159,13 +218,28 @@ function ProfileForm({ profile }: { profile: Profile }) {
         </p>
         {fields.map((field, i) => (
           <div key={i} className="actions">
-            <input
-              aria-label={`Nombre del campo ${i + 1}`}
-              placeholder="Web"
-              maxLength={255}
-              value={field.name}
-              onChange={(event) => change(i, 'name', event.target.value)}
-            />
+            <div className="emoji-field">
+              <input
+                ref={(node) => {
+                  fieldRefs.current[i] = node;
+                }}
+                aria-label={`Nombre del campo ${i + 1}`}
+                placeholder="Web"
+                maxLength={255}
+                value={field.name}
+                onChange={(event) => change(i, 'name', event.target.value)}
+              />
+              <EmojiPicker
+                target={`el campo ${i + 1}`}
+                onPick={(emoji) =>
+                  change(
+                    i,
+                    'name',
+                    insertAt(fieldRefs.current[i] ?? null, field.name, emoji),
+                  )
+                }
+              />
+            </div>
             <input
               aria-label={`Valor del campo ${i + 1}`}
               placeholder="https://…"
@@ -233,10 +307,10 @@ function AvatarForm({ profile }: { profile: Profile }) {
         size="large"
       />
       <label>
-        Imagen nueva (JPEG, PNG o WebP, hasta 5 MB)
+        Imagen nueva (JPEG, PNG, WebP o GIF, hasta 5 MB)
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={choose}
           disabled={busy}
         />
@@ -296,7 +370,7 @@ function HeaderForm({ profile }: { profile: Profile }) {
         Imagen nueva (se recorta a 1500 × 500)
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={choose}
           disabled={busy}
         />

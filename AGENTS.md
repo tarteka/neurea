@@ -39,10 +39,6 @@ cambiar código.
 ## Honestidad
 
 No afirmes interoperabilidad con Mastodon, Pleroma u otros sin haberla probado.
-Anota lo probado y lo pendiente.
-
-Apunta en [docs/limitaciones.md](docs/limitaciones.md) cada limitación que
-encuentres, y quítala cuando se resuelva.
 
 ## Dependencias
 

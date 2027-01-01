@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.svg" alt="Versión 0.3.1">
+  <img src="docs/images/badges/version.svg" alt="Versión 0.4.0">
   <img src="docs/images/badges/license.svg" alt="Licencia AGPL-3.0">
   <img src="docs/images/badges/activitypub.svg" alt="Protocolo ActivityPub">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
@@ -21,8 +21,10 @@
 </p>
 
 **Neurea** («la mía», en euskera) es un servidor de microblogging autoalojado, conectado al
-fediverso mediante [ActivityPub](https://www.w3.org/TR/activitypub/). Tu dominio, tus datos
-y tus reglas. No es un cliente de Mastodon: es tu propia instancia.
+fediverso mediante [ActivityPub](https://www.w3.org/TR/activitypub/).
+
+Escribe en texto plano o Markdown, con vista previa de enlaces y emoticonos propios, e
+instálala como aplicación en el móvil o el ordenador desde el navegador.
 
 ![Inicio, con publicaciones propias y de otras instancias](docs/images/inicio.png)
 
@@ -81,9 +83,6 @@ Requisitos, órdenes, variables y API en [docs/desarrollo.md](docs/desarrollo.md
 - [Despliegue](docs/despliegue.md)
 - [Desarrollo](docs/desarrollo.md)
 - [Arquitectura y decisiones](docs/architecture.md)
-- [Revisión de seguridad](docs/seguridad.md)
-- [Interoperabilidad probada](docs/interoperabilidad.md)
-- [Limitaciones conocidas](docs/limitaciones.md)
 - [Reglas para agentes](AGENTS.md)
 
 ## Licencia

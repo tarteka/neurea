@@ -104,7 +104,8 @@ backend.
 | Peticiones salientes | Fuera de Fedify, siempre por `shared/net/safe-get.ts`: HTTPS, direcciones públicas, tamaño y tiempo limitados |
 | HTML remoto | Se sanea en el backend antes de guardarlo |
 
-Sin sesión, la web solo muestra la pantalla de acceso. La API responde además a la
+Sin sesión, la web solo muestra la pantalla de acceso y «Acerca de». Los servidores
+moderados solo se publican si se activa, y nunca las cuentas concretas. La API responde además a la
 presentación de la instancia y a las imágenes, que otros servidores necesitan.
 
 ## Federación
@@ -125,11 +126,18 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 
 ## Publicaciones y archivos
 
-- Texto plano de hasta 500 caracteres; los enlaces, menciones y etiquetas se resuelven
-  al publicar. Identificador UUIDv7.
+- Texto plano o Markdown, con un límite elegido en la configuración (500 de fábrica).
+  Los enlaces, menciones y etiquetas se resuelven al publicar. Identificador UUIDv7.
+- El HTML de lo propio lo genera el servidor, sin admitir HTML escrito a mano ni
+  imágenes en el Markdown.
+- El primer enlace lleva vista previa. La página la lee el servidor con `safe-get` y
+  guarda una miniatura, así que el navegador no contacta con ese sitio.
+- Los emoticonos propios se escriben `:así:` y viajan como etiquetas `Emoji`; los
+  ajenos se muestran enlazando la imagen de su servidor.
 - Visibilidad pública, sin listar, solo seguidores o directa. Las dos últimas solo se
   entregan a sus destinatarios.
 - El borrado vacía el texto y conserva la fila, para no romper los hilos.
+- En avatar, cabecera y emoticonos se conserva la animación.
 - Las imágenes se recodifican a WebP, y al audio y al vídeo se les quitan los metadatos
   con ffmpeg. Todo se guarda en PostgreSQL y entra en la copia de seguridad.
 - De los archivos remotos se guarda la dirección, no el archivo.

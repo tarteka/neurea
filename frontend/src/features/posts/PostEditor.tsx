@@ -1,11 +1,14 @@
-import { type SubmitEvent, useId, useState } from 'react';
+import { type SubmitEvent, useId, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
+import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
+import { insertAt } from '../../shared/emoji/insert';
+import { useInstance } from '../../shared/instance';
 import { WarningField } from './ContentMarks';
 import { editPost, type Post } from './api';
+import { FormatButton } from './FormatButton';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import type { PickedFile } from './picked-file';
-import { MAX_LENGTH } from './PostComposer';
 
 interface PostEditorProps {
   post: Post;
@@ -15,6 +18,8 @@ interface PostEditorProps {
 
 export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
   const id = useId();
+  const { maxPostLength } = useInstance();
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [content, setContent] = useState(post.content);
   const [files, setFiles] = useState<PickedFile[]>(() =>
     post.attachments.map((file, i) => ({
@@ -26,11 +31,12 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
     })),
   );
   const [busy, setBusy] = useState(false);
+  const [format, setFormat] = useState(post.format);
   const [warning, setWarning] = useState(post.contentWarning ?? '');
   const [sensitive, setSensitive] = useState(post.sensitive);
   const [error, setError] = useState('');
   const length = [...content.trim()].length;
-  const valid = (length > 0 || files.length > 0) && length <= MAX_LENGTH;
+  const valid = (length > 0 || files.length > 0) && length <= maxPostLength;
 
   async function attempt(action: () => Promise<void>) {
     setBusy(true);
@@ -47,7 +53,7 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
   async function save(event: SubmitEvent) {
     event.preventDefault();
     const media = files.map(({ id, description }) => ({ id, description }));
-    const marks = { contentWarning: warning.trim() || null, sensitive };
+    const marks = { contentWarning: warning.trim() || null, sensitive, format };
     await attempt(async () => onSaved(await editPost(post.id, content, media, marks)));
   }
 
@@ -58,6 +64,7 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
         Editar publicación
       </label>
       <textarea
+        ref={textRef}
         id={id}
         rows={3}
         value={content}
@@ -78,8 +85,12 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
           disabled={busy}
           run={attempt}
         />
-        <span className={length > MAX_LENGTH ? 'counter over' : 'counter'}>
-          {length}/{MAX_LENGTH}
+        <EmojiPicker
+          onPick={(emoji) => setContent(insertAt(textRef.current, content, emoji))}
+        />
+        <FormatButton value={format} onChange={setFormat} />
+        <span className={length > maxPostLength ? 'counter over' : 'counter'}>
+          {length}/{maxPostLength}
         </span>
         <button type="button" onClick={onCancel}>
           Cancelar

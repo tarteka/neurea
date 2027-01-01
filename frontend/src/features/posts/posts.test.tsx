@@ -6,15 +6,20 @@ import { SessionContext, type Session } from '../session/session-context';
 import type { Post } from './api';
 import { PostComposer } from './PostComposer';
 import { TimelinePage } from './TimelinePage';
+import { forgetTimelines } from './timeline-memory';
 
 afterEach(() => {
   cleanup();
+  forgetTimelines();
   vi.unstubAllGlobals();
 });
 
 const post = (id: string, content = `texto ${id}`): Post => ({
   id,
   content,
+  format: 'plain',
+  // Como lo entrega el servidor: escapado.
+  contentHtml: `<p>${content.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`,
   inReplyToId: null,
   contentWarning: null,
   sensitive: false,
@@ -73,11 +78,20 @@ describe('PostComposer', () => {
 
 describe('PostCard', () => {
   it('enlaza etiquetas y direcciones, y guarda una edición', async () => {
-    const original = post('1', 'ver #Uno en https://a.example');
+    const original = {
+      ...post('1', 'ver #Uno en https://a.example'),
+      contentHtml:
+        '<p>ver <a href="/etiquetas/uno">#Uno</a> en <a href="https://a.example">https://a.example</a></p>',
+    };
     vi.stubGlobal('fetch', (_url: string, init?: RequestInit) =>
       Promise.resolve(
         init?.method === 'PATCH'
-          ? json({ ...original, content: 'cambiado', editedAt: original.createdAt })
+          ? json({
+              ...original,
+              content: 'cambiado',
+              contentHtml: '<p>cambiado</p>',
+              editedAt: original.createdAt,
+            })
           : json({ items: [original], nextCursor: null }),
       ),
     );
@@ -112,7 +126,7 @@ describe('TimelinePage', () => {
     expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull();
   });
 
-  it('muestra el HTML como texto y pide confirmación al eliminar', async () => {
+  it('muestra lo escrito como texto y pide confirmación al eliminar', async () => {
     const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
       Promise.resolve(
         init?.method === 'DELETE'

@@ -60,6 +60,13 @@ export function restrictionUseCases(deps: {
       await set({ kind: 'domain', value: domain, label: domain }, measures, () =>
         moderation.blockDomain(domain),
       );
+      if (!Object.values(measures).some(Boolean)) {
+        await restrictions.setReason(domain, '');
+      }
+    },
+
+    async setReason(input: string, reason: string): Promise<void> {
+      await restrictions.setReason(parseDomain(input), reason.trim());
     },
 
     /** Lo puesto sobre esa cuenta en concreto. */
@@ -78,6 +85,7 @@ export function restrictionUseCases(deps: {
       const blocks = await moderation.list();
       const rules = await restrictions.list();
       const known = await accounts.listActorUris();
+      const reasons = await restrictions.reasons();
       const key = (r: { kind: string; value: string }) => `${r.kind} ${r.value}`;
       const targets = new Map([...blocks, ...rules].map((r) => [key(r), r]));
       const items = [...targets.values()].map(({ kind, value, label }) => {
@@ -91,6 +99,7 @@ export function restrictionUseCases(deps: {
           silenced,
           sensitive,
           rejectMedia,
+          reason: kind === 'domain' ? (reasons.get(label) ?? '') : '',
         };
       });
       const domains = new Map<string, number>();

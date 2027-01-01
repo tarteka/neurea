@@ -17,7 +17,7 @@ import { remoteAccount } from '../../accounts/infrastructure/accounts.schema.ts'
 import { localAccount } from '../../identity/infrastructure/identity.schema.ts';
 import type { Attachment } from '../domain/media.ts';
 import type { Mention } from '../domain/mention.ts';
-import type { RemoteParent } from '../domain/post.ts';
+import { POST_FORMATS, type RemoteParent } from '../domain/post.ts';
 import type { RemoteAttachment } from '../domain/remote-post.ts';
 import { VISIBILITIES } from '../domain/visibility.ts';
 
@@ -39,6 +39,7 @@ export const post = pgTable(
       .notNull()
       .references(() => localAccount.id, { onDelete: 'cascade' }),
     content: text('content').notNull(),
+    format: text('format', { enum: POST_FORMATS }).notNull().default('plain'),
     // Las filas no se borran (quedan como lápida), así que la referencia no se rompe.
     inReplyToId: uuid('in_reply_to_id').references((): AnyPgColumn => post.id),
     mentions: jsonb('mentions').$type<Mention[]>().notNull().default([]),
@@ -137,6 +138,16 @@ export const boost = pgTable(
     index('boost_timeline_idx').on(table.createdAt.desc(), table.id.desc()),
   ],
 );
+
+/** Vistas previas de enlaces. Se pueden borrar: se vuelven a pedir. */
+export const linkCard = pgTable('link_card', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  url: text('url').notNull().unique(),
+  title: text('title'),
+  description: text('description').notNull().default(''),
+  image: bytea('image'),
+  fetchedAt: instant('fetched_at').notNull().defaultNow(),
+});
 
 export const media = pgTable('media', {
   id: uuid('id').primaryKey().defaultRandom(),

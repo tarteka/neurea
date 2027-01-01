@@ -13,9 +13,11 @@ export interface ActorProfile {
 
 import type { Attachment } from '../../posts/domain/media.ts';
 import type { Mention } from '../../posts/domain/mention.ts';
+import type { PostFormat } from '../../posts/domain/post.ts';
 import type { Visibility } from '../../posts/domain/visibility.ts';
 
 export interface LocalPost {
+  format: PostFormat;
   visibility: Visibility;
   mentions: Mention[];
   tags: string[];

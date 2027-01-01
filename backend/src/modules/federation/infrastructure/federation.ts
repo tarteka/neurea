@@ -12,6 +12,7 @@ import {
   Create,
   Delete,
   Document,
+  Emoji,
   Endpoints,
   Follow,
   Hashtag,
@@ -47,6 +48,9 @@ import type { InboundUseCases } from '../application/inbound.ts';
 import type { RemoteNotes } from '../application/conversation.ts';
 import type { RelayPublisher, RelayRepository } from '../domain/relay.ts';
 import { toAccountData, toIncomingNote } from './translate.ts';
+import { emojiPath, type CustomEmoji } from '../../instance/domain/emoji.ts';
+import { usedShortcodes } from '../../../shared/html/emojis.ts';
+import { postHtml } from '../../../shared/html/render.ts';
 import { escapeHtml, textToHtml } from '../domain/html.ts';
 import type {
   ActorProfile,
@@ -58,7 +62,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.3.1';
+export const SOFTWARE_VERSION = '0.4.0';
 
 export interface FederationDependencies {
   origin: string;
@@ -67,6 +71,8 @@ export interface FederationDependencies {
   queue: MessageQueue;
   actors: ActorSource;
   posts: PostSource;
+  /** Emoticonos propios: lo que los usa dice dónde está cada imagen. */
+  emojis: () => Promise<CustomEmoji[]>;
   followers: FollowerRepository;
   accounts: RemoteAccountRepository;
   inbound: InboundUseCases;
@@ -120,7 +126,27 @@ export function createActivityPub(deps: FederationDependencies) {
     }
   }
 
-  function toNote(ctx: Context<void>, post: LocalPost): Note {
+  /** Las etiquetas `Emoji` de los que aparecen en esos textos. */
+  async function emojiTags(...texts: string[]): Promise<Emoji[]> {
+    const used = usedShortcodes(...texts);
+    if (!used.size) return [];
+    return (await deps.emojis())
+      .filter((emoji) => used.has(emoji.shortcode))
+      .map(
+        (emoji) =>
+          new Emoji({
+            id: new URL(`/api/emojis/${emoji.shortcode}`, deps.origin),
+            name: `:${emoji.shortcode}:`,
+            updated: instant(emoji.updatedAt),
+            icon: new Image({
+              url: new URL(emojiPath(emoji), deps.origin),
+              mediaType: 'image/webp',
+            }),
+          }),
+      );
+  }
+
+  async function toNote(ctx: Context<void>, post: LocalPost): Promise<Note> {
     const identifier = post.authorId;
     const replyTarget = post.remoteParent
       ? new URL(post.remoteParent.uri)
@@ -131,8 +157,12 @@ export function createActivityPub(deps: FederationDependencies) {
       id: noteUri(ctx, post),
       url: new URL(`/publicaciones/${post.id}`, deps.origin),
       attribution: ctx.getActorUri(identifier),
-      content: textToHtml(post.content, post.mentions, tagBase),
+      content: postHtml(post.content, post.format, {
+        mentions: post.mentions,
+        tagBase,
+      }),
       tags: [
+        ...(await emojiTags(post.content, post.contentWarning ?? '')),
         ...post.mentions.map(
           (mention) =>
             new Mention({
@@ -166,11 +196,11 @@ export function createActivityPub(deps: FederationDependencies) {
       ...audience(ctx, post),
     });
   }
-  function toCreate(ctx: Context<void>, post: LocalPost): Create {
+  async function toCreate(ctx: Context<void>, post: LocalPost): Promise<Create> {
     return new Create({
       id: new URL('#create', noteUri(ctx, post)),
       actor: ctx.getActorUri(post.authorId),
-      object: toNote(ctx, post),
+      object: await toNote(ctx, post),
       published: instant(post.createdAt),
       ...audience(ctx, post),
     });
@@ -192,6 +222,11 @@ export function createActivityPub(deps: FederationDependencies) {
       preferredUsername: actor.username,
       name: actor.displayName || actor.username,
       summary: textToHtml(actor.bio),
+      tags: await emojiTags(
+        actor.displayName,
+        actor.bio,
+        ...actor.fields.flatMap((field) => [field.name, field.value]),
+      ),
       url: new URL(`/@${actor.username}`, deps.origin),
       published: instant(actor.createdAt),
       ...(actor.avatarUpdatedAt && {
@@ -257,7 +292,7 @@ export function createActivityPub(deps: FederationDependencies) {
         if (!(await findActor(identifier))) return null;
         const page = await posts.list(OUTBOX_PAGE, cursor || undefined);
         return {
-          items: page.items.map((post) => toCreate(ctx, post)),
+          items: await Promise.all(page.items.map((post) => toCreate(ctx, post))),
           nextCursor: page.nextCursor,
         };
       },
@@ -559,7 +594,7 @@ export function createActivityPub(deps: FederationDependencies) {
           return new Update({
             id: new URL(`#updates/${post.editedAt?.getTime()}`, uri),
             actor: ctx.getActorUri(post.authorId),
-            object: toNote(ctx, post),
+            object: await toNote(ctx, post),
             ...audience(
               ctx,
               post,

@@ -11,14 +11,18 @@ import { type RemotePost, setReaction, type Visibility } from './api';
 import { VISIBILITY_LABELS } from './visibility';
 import { Attachments } from './Attachments';
 import { PostComposer } from './PostComposer';
+import { LinkPreview } from './LinkPreview';
+import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
 
 export function RemotePostCard({ post }: { post: RemotePost }) {
   const { author } = post;
   const name = author.displayName || author.handle;
+  const open = useOpenPost(post.postId);
   const content = (
     <>
       <RemoteHtml html={post.contentHtml} />
+      <LinkPreview card={post.card} />
       <Attachments items={post.attachments} sensitive={post.sensitive ?? false} />
       {post.hasAttachments && post.attachments.length === 0 && (
         <p className="muted">Tiene adjuntos: míralos en la publicación original.</p>
@@ -27,7 +31,7 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
   );
 
   return (
-    <article className="card post">
+    <article className="card post" onClick={open}>
       {post.boostedBy && (
         <p className="muted">
           <Link to={`/cuentas/${post.boostedBy.id}`}>
@@ -66,7 +70,8 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
       <Warned warning={post.contentWarning}>{content}</Warned>
       <div className="post-actions">
         <Reply postId={post.postId} visibility={post.visibility} />
-        <Reactions post={post} />
+        {/* Si cambia desde el servidor, los botones se rehacen con lo nuevo. */}
+        <Reactions key={`${post.liked} ${post.boosted}`} post={post} />
         <Link
           to={`/conversacion/${post.postId}`}
           className="action"

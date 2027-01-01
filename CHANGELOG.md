@@ -2,6 +2,38 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.4.0 - 2027-01-01
+
+Al actualizar se aplican migraciones nuevas de la base de datos.
+
+### Añadido
+
+- La web se puede instalar como aplicación (PWA), con el nombre y el logotipo de
+  la instancia. Guarda solo la aplicación, nunca datos.
+- Página «Acerca de», visible sin sesión: versión, código fuente, contacto, texto
+  propio, reglas y, si se activa, servidores moderados con su motivo.
+- Límite de caracteres por publicación configurable.
+- Publicaciones en texto plano o Markdown.
+- Vista previa del primer enlace.
+- Selector de emoticonos y emoticonos propios, que se federan.
+- Los GIF y WebP animados se mueven en emoticonos, avatar y cabecera.
+- Las imágenes se amplían sobre la página en vez de abrir otra pestaña.
+- Al pulsar una publicación se abre su conversación completa, con una flecha para
+  volver a la lista en el punto donde estaba.
+- Configuración divide cada pestaña en secciones, que se ven de una en una.
+- Botón para volver arriba; los enlaces del menú llevan al principio.
+
+### Cambiado
+
+- El listado de relays muestra el servidor y el estado de un vistazo.
+- En el perfil de otra cuenta, «Seguir», «Moderar» y el enlace a su servidor van junto
+  a su nombre.
+
+### Retirado
+
+- Documentos de limitaciones, interoperabilidad y revisión de seguridad, y restos de
+  la plantilla de Vite.
+
 ## 0.3.1 - 2027-01-01
 
 ### Cambiado

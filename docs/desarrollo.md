@@ -90,12 +90,19 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `GET /api/profile` | Sí | Perfil |
 | `PATCH /api/profile` | Sí | Nombre, biografía, campos y aprobación de seguidores |
 | `GET /api/avatar` | No | Imagen del avatar |
-| `PUT /api/profile/avatar` | Sí | Sube JPEG, PNG o WebP (máx. 5 MB) como cuerpo |
+| `PUT /api/profile/avatar` | Sí | Sube JPEG, PNG, WebP o GIF (máx. 5 MB) como cuerpo |
 | `DELETE /api/profile/avatar` | Sí | Quita el avatar |
 | `GET /api/posts?cursor=&limit=` | Sí | Publicaciones, de más reciente a más antigua |
-| `POST /api/posts` | Sí | Publica `{ content, media?, visibility?, contentWarning?, sensitive? }` y, al responder, `inReplyToId` o `inReplyToRemoteId` |
+| `POST /api/posts` | Sí | Publica `{ content, media?, visibility?, contentWarning?, sensitive?, format? }` y, al responder, `inReplyToId` o `inReplyToRemoteId` |
 | `PATCH /api/posts/:id` | Sí | Editar texto, adjuntos, aviso y marca de sensible |
 | `POST /api/media` | Sí | Subir imagen, audio o vídeo (cuerpo binario) |
+| `GET /api/emojis`, `GET /api/emojis/:nombre` | No | Emoticonos propios |
+| `PUT`, `DELETE /api/emojis/:nombre` | Sí | Añadir (imagen como cuerpo) o quitar |
+| `GET /api/link-cards/:id/image` | Sí | Miniatura de una vista previa |
+| `GET /api/instance/manifest`, `/api/instance/icons/:id` | No | Instalación como aplicación |
+| `GET /api/about` | No | Datos de la página «Acerca de» |
+| `GET`, `PUT /api/about/settings` | Sí | Texto, reglas, correo y publicación de la moderación |
+| `PUT /api/moderation/domains/:dominio/reason` | Sí | Motivo público de un servidor moderado |
 | `GET /api/media/:id` | No | Archivo ya publicado (admite `Range`) |
 | `GET /api/tags/:tag` | Sí | Publicaciones con una etiqueta |
 | `GET /api/timeline` | Sí | Inicio: lo propio y lo de quien sigues |
@@ -152,9 +159,6 @@ pnpm restore backups\fediverso-FECHA.dump
 
 La copia contiene tus publicaciones, el hash de la contraseña y las claves
 cifradas: trátala como un secreto.
-
-Las limitaciones y mejoras pendientes están en
-[docs/limitaciones.md](limitaciones.md).
 
 ## Problemas habituales
 

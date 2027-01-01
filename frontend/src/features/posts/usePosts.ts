@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
+import { refreshed, useTimelineMemory } from './timeline-memory';
 import { listPosts, type Entry, type Post, type PostPage } from './api';
 
 export const REFRESH_MS = 30_000;
 
 /** Lista paginada. `path` no cambia durante la vida del componente. */
 export function usePosts(path = '/posts') {
-  const [items, setItems] = useState<Entry[]>([]);
+  const { restored, save } = useTimelineMemory(path);
+  const [items, setItems] = useState<Entry[]>(restored?.items ?? []);
   const [fresh, setFresh] = useState<Entry[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState(restored?.nextCursor ?? null);
+  const [loading, setLoading] = useState(!restored);
   const [error, setError] = useState('');
   const busy = useRef(false);
 
@@ -31,11 +33,23 @@ export function usePosts(path = '/posts') {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    listPosts(path, null, controller.signal).then(append, (cause: unknown) => {
-      if (!controller.signal.aborted) fail(cause);
-    });
+    if (restored && attempt === 0) {
+      // Ya está en pantalla: solo se ponen al día los cambios.
+      listPosts(path, null, controller.signal).then(
+        (page) => setItems((current) => refreshed(current, page.items)),
+        () => {},
+      );
+    } else {
+      listPosts(path, null, controller.signal).then(append, (cause: unknown) => {
+        if (!controller.signal.aborted) fail(cause);
+      });
+    }
     return () => controller.abort();
-  }, [path, append, fail, attempt]);
+  }, [path, append, fail, attempt, restored]);
+
+  useEffect(() => {
+    save({ items, nextCursor });
+  }, [save, items, nextCursor]);
 
   // Lo nuevo no se cuela solo: se ofrece, para no mover lo que se está leyendo.
   useEffect(() => {

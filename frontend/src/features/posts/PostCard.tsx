@@ -5,10 +5,13 @@ import { formatAge, formatDate } from '../../shared/format';
 import { Avatar } from '../../shared/components/Avatar';
 import { Icon, type IconName } from '../../shared/components/Icon';
 import { ErrorMessage } from '../../shared/components/Status';
+import { Emojified } from '../../shared/emoji/Emojified';
 import { useSession } from '../session/session-context';
 import { deletePost, type Post } from './api';
 import { Attachments } from './Attachments';
+import { LinkPreview } from './LinkPreview';
 import { PostEditor } from './PostEditor';
+import { useOpenPost } from './useOpenPost';
 import { PostText } from './PostText';
 import { Warned } from './Warned';
 import { VISIBILITY_LABELS } from './visibility';
@@ -46,6 +49,7 @@ export function PostCard(props: PostCardProps) {
   const [error, setError] = useState('');
   const name = post.author.displayName || post.author.username;
   const url = `/publicaciones/${post.id}`;
+  const open = useOpenPost(post.id);
   const profileUrl = `/@${post.author.username}`;
 
   async function remove() {
@@ -61,7 +65,7 @@ export function PostCard(props: PostCardProps) {
   }
 
   return (
-    <article className={focused ? 'card post focused' : 'card post'}>
+    <article className={focused ? 'card post focused' : 'card post'} onClick={open}>
       <header>
         {/* Repite el enlace del nombre: fuera del tabulador y del lector de pantalla. */}
         <Link to={profileUrl} tabIndex={-1} aria-hidden="true">
@@ -69,7 +73,9 @@ export function PostCard(props: PostCardProps) {
         </Link>
         <div>
           <Link to={profileUrl} className="name">
-            <strong>{name}</strong>
+            <strong>
+              <Emojified text={name} />
+            </strong>
           </Link>
           <span className="muted">
             {' · '}
@@ -107,7 +113,8 @@ export function PostCard(props: PostCardProps) {
         />
       )}
       <Warned warning={post.contentWarning}>
-        {!editing && <PostText post={post} />}
+        {!editing && <PostText html={post.contentHtml} />}
+        {!editing && <LinkPreview card={post.card} />}
         <Attachments items={post.attachments} sensitive={post.sensitive} />
       </Warned>
       {status === 'authenticated' && (

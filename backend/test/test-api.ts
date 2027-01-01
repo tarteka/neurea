@@ -12,6 +12,8 @@ export function createTestApi(db: Database, overrides: Partial<ApiOptions> = {})
     kv: new MemoryKvStore(),
     queue: new InProcessMessageQueue(),
     keyEncryptionKey: TEST_ENCRYPTION_KEY,
+    // Las pruebas no salen a buscar páginas.
+    fetchLinkCard: () => Promise.resolve(null),
     cleanAudioVideo: (input) => Promise.resolve(input),
     ...overrides,
   });

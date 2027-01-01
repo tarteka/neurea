@@ -26,13 +26,15 @@ describe('enlaces y menciones', () => {
   });
 
   it('enlaza solo las menciones resueltas', () => {
-    const html = textToHtml('@ana@a.example y @nadie@b.example', [
-      {
-        handle: 'Ana@a.example',
-        actorUri: 'https://a.example/users/ana',
-        url: 'https://a.example/@ana',
-      },
-    ]);
+    const html = textToHtml('@ana@a.example y @nadie@b.example', {
+      mentions: [
+        {
+          handle: 'Ana@a.example',
+          actorUri: 'https://a.example/users/ana',
+          url: 'https://a.example/@ana',
+        },
+      ],
+    });
     expect(html).toContain(
       '<a href="https://a.example/@ana" class="u-url mention">@<span>ana</span></a>',
     );
@@ -42,13 +44,15 @@ describe('enlaces y menciones', () => {
 
 describe('etiquetas', () => {
   it('las enlaza a la página de la instancia', () => {
-    expect(textToHtml('#Canción', [], 'https://s.example/etiquetas/')).toContain(
+    expect(textToHtml('#Canción', { tagBase: 'https://s.example/etiquetas/' })).toContain(
       'href="https://s.example/etiquetas/canci%C3%B3n" class="mention hashtag" rel="tag">#<span>Canción</span></a>',
     );
   });
 
   it('no toca el ancla de una URL', () => {
-    const html = textToHtml('https://a.example/#x', [], 'https://s.example/etiquetas/');
+    const html = textToHtml('https://a.example/#x', {
+      tagBase: 'https://s.example/etiquetas/',
+    });
     expect(html).not.toContain('hashtag');
   });
 });

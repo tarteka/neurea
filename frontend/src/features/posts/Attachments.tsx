@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../../shared/components/Icon';
+import { ImageViewer } from './ImageViewer';
 
 interface Attachment {
   url: string;
@@ -45,6 +46,7 @@ export function Attachments({ items, sensitive = false }: AttachmentsProps) {
 function Media(props: Attachment & { hidden: boolean }) {
   const { url, description, mediaType = 'image/webp', hidden } = props;
   const [showAlt, setShowAlt] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
   const kind = mediaType.split('/')[0];
   if (kind === 'video' || kind === 'audio') {
     const Player = kind;
@@ -71,7 +73,17 @@ function Media(props: Attachment & { hidden: boolean }) {
   }
   return (
     <figure inert={hidden}>
-      <a href={url} target="_blank" rel="noopener noreferrer">
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(event) => {
+          // Con Ctrl o Mayús se sigue pudiendo abrir en otra pestaña.
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          setEnlarged(true);
+        }}
+      >
         <img
           src={url}
           alt={hidden ? '' : description || 'Imagen sin descripción'}
@@ -92,6 +104,13 @@ function Media(props: Attachment & { hidden: boolean }) {
           </button>
           {showAlt && <figcaption className="muted">{description}</figcaption>}
         </>
+      )}
+      {enlarged && (
+        <ImageViewer
+          url={url}
+          description={description}
+          onClose={() => setEnlarged(false)}
+        />
       )}
     </figure>
   );

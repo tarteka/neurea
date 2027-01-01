@@ -12,8 +12,92 @@ import {
   type Overview,
   setAccountMeasures,
   setDomainMeasures,
+  setDomainReason,
 } from './api';
 import { MeasuresForm } from './MeasuresForm';
+
+const APPLIED: [keyof Measures, string][] = [
+  ['blocked', 'Bloqueada'],
+  ['silenced', 'Silenciada'],
+  ['sensitive', 'Contenido sensible'],
+  ['rejectMedia', 'Sin multimedia'],
+];
+
+/** Quién, qué se le aplica y, al pedirlo, las casillas para cambiarlo. */
+function ModeratedRow(props: {
+  item: Moderated;
+  onSave(measures: Measures): Promise<void>;
+}) {
+  const { item } = props;
+  const [open, setOpen] = useState(false);
+  // De una cuenta bloqueada sin datos no hay nada que cambiar.
+  const editable = item.kind === 'domain' || item.accountId !== null;
+  return (
+    <li>
+      <div className="row-name">
+        {item.accountId ? (
+          <Link to={`/cuentas/${item.accountId}`}>
+            <strong>{item.label}</strong>
+          </Link>
+        ) : (
+          <strong>{item.label}</strong>
+        )}
+        {!editable && <span className="muted">Ya no quedan datos de la cuenta.</span>}
+      </div>
+      {APPLIED.filter(([key]) => item[key]).map(([key, label]) => (
+        <span key={key} className={`state-tag ${key}`}>
+          {label}
+        </span>
+      ))}
+      {editable && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          Moderar
+        </button>
+      )}
+      {open && (
+        <div className="row-detail">
+          <MeasuresForm initial={item} onSave={props.onSave} />
+          {item.kind === 'domain' && (
+            <ReasonForm domain={item.label} initial={item.reason} />
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function ReasonForm({ domain, initial }: { domain: string; initial: string }) {
+  const [reason, setReason] = useState(initial);
+  const [message, setMessage] = useState('');
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    try {
+      await setDomainReason(domain, reason);
+      setMessage('Motivo guardado.');
+    } catch (cause) {
+      setMessage(errorMessage(cause));
+    }
+  }
+
+  return (
+    <form className="stack" onSubmit={submit}>
+      <label>
+        Motivo público (opcional)
+        <input
+          value={reason}
+          maxLength={500}
+          onChange={(event) => {
+            setReason(event.target.value);
+            setMessage('');
+          }}
+        />
+      </label>
+      <button type="submit">Guardar motivo</button>
+      <p role="status">{message}</p>
+    </form>
+  );
+}
 
 export function ModerationPage() {
   useDocumentTitle('Moderación');
@@ -103,22 +187,17 @@ export function ModerationPage() {
                     No hay ninguna cuenta ni instancia moderada.
                   </Empty>
                 )}
-                {overview?.items.map((item) => (
-                  <section key={`${item.kind} ${item.label}`} className="card stack">
-                    {item.accountId ? (
-                      <Link to={`/cuentas/${item.accountId}`}>
-                        <strong>{item.label}</strong>
-                      </Link>
-                    ) : (
-                      <strong>{item.label}</strong>
-                    )}
-                    {item.kind === 'account' && !item.accountId ? (
-                      <p className="muted">Bloqueada; ya no quedan datos de la cuenta.</p>
-                    ) : (
-                      <MeasuresForm initial={item} onSave={(m) => save(item, m)} />
-                    )}
-                  </section>
-                ))}
+                {overview && overview.items.length > 0 && (
+                  <ul className="rows" aria-label="Con medidas">
+                    {overview.items.map((item) => (
+                      <ModeratedRow
+                        key={`${item.kind} ${item.label}`}
+                        item={item}
+                        onSave={(measures) => save(item, measures)}
+                      />
+                    ))}
+                  </ul>
+                )}
               </>
             ),
           },
@@ -132,26 +211,32 @@ export function ModerationPage() {
                 {overview?.instances.length === 0 && (
                   <Empty icon="server">Todavía no conoce ninguna.</Empty>
                 )}
-                {overview?.instances.map(({ domain, accounts }) => (
-                  <div key={domain} className="card relay">
-                    <span>{domain}</span>
-                    <span className="muted">
-                      {accounts} {accounts === 1 ? 'cuenta' : 'cuentas'}
-                    </span>
-                    {!moderated.has(domain) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAdding(domain);
-                          setParams({});
-                          window.scrollTo({ top: 0 });
-                        }}
-                      >
-                        Moderar
-                      </button>
-                    )}
-                  </div>
-                ))}
+                {overview && overview.instances.length > 0 && (
+                  <ul className="rows" aria-label="Instancias conocidas">
+                    {overview.instances.map(({ domain, accounts }) => (
+                      <li key={domain}>
+                        <div className="row-name">
+                          <strong>{domain}</strong>
+                          <span className="muted">
+                            {accounts} {accounts === 1 ? 'cuenta' : 'cuentas'}
+                          </span>
+                        </div>
+                        {!moderated.has(domain) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAdding(domain);
+                              setParams({});
+                              window.scrollTo({ top: 0 });
+                            }}
+                          >
+                            Moderar
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             ),
           },

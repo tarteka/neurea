@@ -10,6 +10,9 @@ const STATES = {
   rejected: 'Rechazado',
 } as const;
 
+/** El nombre del servidor, que es lo que se reconoce de un vistazo. */
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
+
 /** La respuesta del relay llega después: se consulta mientras haya alguno pendiente. */
 const POLL_MS = 5000;
 
@@ -63,17 +66,24 @@ export function RelaySettings() {
         Al conectarte, <strong>tus publicaciones públicas se envían también a él</strong>.
         Uno activo puede traer mucho tráfico y ocupar disco.
       </p>
-      {relays.map((relay) => (
-        <div key={relay.id} className="relay">
-          <span>{relay.inboxUrl}</span>
-          <span className="muted">{STATES[relay.state]}</span>
-          <ConfirmButton
-            label="Quitar"
-            question="¿Dejar de recibir de este relay?"
-            onConfirm={() => change(() => removeRelay(relay.id))}
-          />
-        </div>
-      ))}
+      {relays.length > 0 && (
+        <ul className="rows" aria-label="Relays conectados">
+          {relays.map((relay) => (
+            <li key={relay.id}>
+              <div className="row-name">
+                <strong>{hostOf(relay.inboxUrl)}</strong>
+                <span className="muted">{relay.inboxUrl}</span>
+              </div>
+              <span className={`state-tag ${relay.state}`}>{STATES[relay.state]}</span>
+              <ConfirmButton
+                label="Quitar"
+                question="¿Dejar de recibir de este relay?"
+                onConfirm={() => change(() => removeRelay(relay.id))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <form className="stack" onSubmit={submit}>
         <label>
           Dirección de la bandeja del relay

@@ -60,6 +60,8 @@ const publicLookup: LookupFunction = (hostname, options, callback) => {
 export interface SafeGetOptions {
   accept: string;
   maxBytes: number;
+  /** En vez de descartar lo que pasa del máximo, se queda con el principio. */
+  truncate?: boolean;
   /** Solo pruebas: permite HTTP y direcciones privadas. */
   allowPrivateAddress?: boolean;
 }
@@ -67,8 +69,15 @@ export interface SafeGetOptions {
 export async function safeGet(
   url: string,
   options: SafeGetOptions,
-  redirects = 0,
 ): Promise<string | null> {
+  return (await safeGetBytes(url, options))?.toString() ?? null;
+}
+
+export async function safeGetBytes(
+  url: string,
+  options: SafeGetOptions,
+  redirects = 0,
+): Promise<Buffer | null> {
   if (!URL.canParse(url)) return null;
   const target = new URL(url);
   const insecure = options.allowPrivateAddress === true;
@@ -80,7 +89,7 @@ export async function safeGet(
   const host = target.hostname.replace(/^\[|\]$/g, '');
   if (!insecure && isIP(host) && !isPublicAddress(host)) return null;
 
-  const response = await new Promise<{ location?: string; body?: string } | null>(
+  const response = await new Promise<{ location?: string; body?: Buffer } | null>(
     (resolve) => {
       const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
       const request = send(
@@ -106,11 +115,11 @@ export async function safeGet(
             size += chunk.length;
             chunks.push(chunk);
             if (size > options.maxBytes) {
+              resolve(options.truncate ? { body: Buffer.concat(chunks) } : null);
               incoming.destroy();
-              resolve(null);
             }
           });
-          incoming.on('end', () => resolve({ body: Buffer.concat(chunks).toString() }));
+          incoming.on('end', () => resolve({ body: Buffer.concat(chunks) }));
           incoming.on('error', () => resolve(null));
         },
       );
@@ -120,7 +129,8 @@ export async function safeGet(
   );
   if (response?.location) {
     if (redirects >= MAX_REDIRECTS) return null;
-    return safeGet(new URL(response.location, target).href, options, redirects + 1);
+    const next = new URL(response.location, target).href;
+    return safeGetBytes(next, options, redirects + 1);
   }
   return response?.body ?? null;
 }

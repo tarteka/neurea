@@ -63,8 +63,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml run --rm app node d
 - `https://tu-dominio.example/api/health/ready` responde.
 - Puedes entrar, publicar y subir una foto y un audio o vídeo.
 - Desde una cuenta de Mastodon: buscarte, seguirte, contestar y mandar un mensaje
-  directo. Es la primera prueba real; anota el resultado en
-  [interoperabilidad.md](interoperabilidad.md).
+  directo.
 
 Para actualizar, trae el código nuevo y repite la segunda orden; las migraciones se
 aplican solas. Haz antes una copia.
@@ -76,7 +75,7 @@ desde un clon del repositorio:
 
 ```bash
 git fetch --tags
-git checkout v0.2.0
+git checkout v0.4.0
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
 ```
 

@@ -1,4 +1,5 @@
 /** Reglas sobre lo que llega de otros servidores, ya traducido desde ActivityStreams. */
+import { withRemoteEmojis } from '../../../shared/html/emojis.ts';
 import type {
   RemoteAccount,
   RemoteAccountData,
@@ -35,6 +36,8 @@ export interface IncomingNote {
   replyToPostId: string | null;
   inReplyToUri: string | null;
   tags: string[];
+  /** Emoticonos propios de su servidor. */
+  emojis?: { shortcode: string; url: string }[];
   /** Nos menciona o responde a una publicación nuestra. */
   mentionsUs: boolean;
 }
@@ -90,7 +93,7 @@ export function inboundUseCases(deps: {
     return {
       accountId,
       uri: note.uri,
-      contentHtml: sanitize(note.contentHtml),
+      contentHtml: withRemoteEmojis(sanitize(note.contentHtml), note.emojis ?? []),
       contentWarning: note.contentWarning,
       url: note.url && /^https?:\/\//i.test(note.url) ? note.url : note.uri,
       hasAttachments: note.hasAttachments,

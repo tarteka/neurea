@@ -25,8 +25,7 @@ export function AccountModeration({ accountId, onSaved }: AccountModerationProps
   }, [accountId]);
 
   return (
-    <details>
-      <summary>Moderar esta cuenta</summary>
+    <section className="moderation-panel" aria-label="Moderar esta cuenta">
       {measures && (
         <MeasuresForm
           initial={measures}
@@ -37,6 +36,6 @@ export function AccountModeration({ accountId, onSaved }: AccountModerationProps
         />
       )}
       {error && <ErrorMessage message={error} />}
-    </details>
+    </section>
   );
 }

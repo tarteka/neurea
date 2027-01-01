@@ -3,6 +3,7 @@ import type { Context } from '@fedify/fedify';
 import {
   type Actor,
   Document,
+  Emoji,
   Hashtag,
   Link,
   Mention,
@@ -106,6 +107,19 @@ async function hashtags(ctx: Context<void>, note: Note) {
   return [...found];
 }
 
+async function customEmojis(ctx: Context<void>, note: Note) {
+  const found: { shortcode: string; url: string }[] = [];
+  for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
+    if (!(tag instanceof Emoji)) continue;
+    const shortcode = String(tag.name ?? '').replace(/^:|:$/g, '');
+    const icon = await tag.getIcon({ ...ctx, suppressError: true });
+    const url = webUrl(icon?.url ?? null);
+    if (url && /^[A-Za-z0-9_]{2,32}$/.test(shortcode)) found.push({ shortcode, url });
+    if (found.length === 50) break;
+  }
+  return found;
+}
+
 /** Según a quién va dirigida, con las convenciones de Mastodon. */
 function visibilityOf(note: Note): Visibility {
   const to = note.toIds.map((uri) => uri.href);
@@ -140,6 +154,7 @@ export async function toIncomingNote(
     replyToPostId,
     inReplyToUri: note.replyTargetId?.href ?? null,
     tags: await hashtags(ctx, note),
+    emojis: await customEmojis(ctx, note),
     mentionsUs:
       localId !== null &&
       (replyToPostId !== null || (await mentions(ctx, note, localId))),

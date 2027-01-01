@@ -119,7 +119,9 @@ const account = async (instance: Instance, id: string) =>
 const timeline = async (instance: Instance, query = '') =>
   (await instance.request<Page>('GET', `/api/timeline${query}`)).body;
 const texts = async (instance: Instance) =>
-  (await timeline(instance)).items.map((i) => i.contentHtml ?? i.content);
+  (await timeline(instance)).items.map((i) =>
+    i.kind === 'local' ? i.content : i.contentHtml,
+  );
 
 async function followBob(instance: Instance) {
   const { body } = await find(instance);

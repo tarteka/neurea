@@ -9,7 +9,12 @@ const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 export function InstanceForm() {
   const instance = useInstance();
   // Sin editar se muestra lo guardado, aunque llegue después.
-  const [draft, setDraft] = useState<{ name?: string; description?: string }>({});
+  const [draft, setDraft] = useState<{
+    name?: string;
+    description?: string;
+    maxPostLength?: string;
+  }>({});
+  const maxPostLength = draft.maxPostLength ?? String(instance.maxPostLength);
   const name = draft.name ?? instance.name;
   const description = draft.description ?? instance.description;
   const [busy, setBusy] = useState(false);
@@ -32,7 +37,10 @@ export function InstanceForm() {
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    void run(() => updateInstance({ name, description }), 'Instancia guardada.');
+    void run(
+      () => updateInstance({ name, description, maxPostLength: Number(maxPostLength) }),
+      'Instancia guardada.',
+    );
   }
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -88,6 +96,17 @@ export function InstanceForm() {
           value={description}
           maxLength={500}
           onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+        />
+      </label>
+      <label>
+        Caracteres por publicación (de 100 a 10000)
+        <input
+          type="number"
+          min={100}
+          max={10000}
+          required
+          value={maxPostLength}
+          onChange={(event) => setDraft({ ...draft, maxPostLength: event.target.value })}
         />
       </label>
       {error && <ErrorMessage message={error} />}

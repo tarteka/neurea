@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { Icon } from '../../shared/components/Icon';
 import { ErrorMessage, Loading } from '../../shared/components/Status';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { isRemote } from '../posts/api';
@@ -10,6 +11,25 @@ import { useLoad } from './useLoad';
 
 /** Más allá, la sangría dejaría las tarjetas sin sitio. */
 const MAX_INDENT = 4;
+
+/** A la lista de la que se venía; si se entró por la dirección, al inicio. */
+function BackButton() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="action back"
+      aria-label="Volver"
+      title="Volver"
+      onClick={() => {
+        const { idx } = (window.history.state ?? {}) as { idx?: number };
+        void (idx ? navigate(-1) : navigate('/'));
+      }}
+    >
+      <Icon name="back" />
+    </button>
+  );
+}
 
 export function ConversationPage() {
   const { id = '' } = useParams();
@@ -34,7 +54,10 @@ function Thread({ id }: { id: string }) {
 
   return (
     <>
-      <h1>Conversación completa</h1>
+      <h1>
+        <BackButton />
+        Conversación completa
+      </h1>
       {error && <ErrorMessage message={error} />}
       {!data && !error && <Loading />}
       {data?.partial && (

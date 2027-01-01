@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoginPage } from './LoginPage';
 import { SessionContext, type Session } from './session-context';
@@ -27,9 +28,11 @@ describe('LoginPage', () => {
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
     render(
-      <SessionProvider>
-        <LoginPage />
-      </SessionProvider>,
+      <MemoryRouter>
+        <SessionProvider>
+          <LoginPage />
+        </SessionProvider>
+      </MemoryRouter>,
     );
 
     await user.type(screen.getByLabelText('Usuario'), 'ana');

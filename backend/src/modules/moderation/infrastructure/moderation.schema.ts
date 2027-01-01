@@ -12,6 +12,12 @@ export const block = pgTable(
   (table) => [unique('block_kind_value').on(table.kind, table.value)],
 );
 
+/** Por qué se modera un dominio, para publicarlo. */
+export const domainReason = pgTable('domain_reason', {
+  domain: text('domain').primaryKey(),
+  reason: text('reason').notNull(),
+});
+
 export const restriction = pgTable(
   'restriction',
   {

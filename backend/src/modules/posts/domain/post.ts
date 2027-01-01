@@ -15,10 +15,15 @@ export interface RemoteParent {
   authorUrl: string;
 }
 
+export const POST_FORMATS = ['plain', 'markdown'] as const;
+export type PostFormat = (typeof POST_FORMATS)[number];
+
 export interface Post {
   id: string;
   authorId: string;
-  /** Texto plano. Vacío si la publicación se eliminó o solo tiene imágenes. */
+  /** Cómo se interpreta el texto. */
+  format: PostFormat;
+  /** Tal como se escribió. Vacío si la publicación se eliminó o solo tiene imágenes. */
   content: string;
   inReplyToId: string | null;
   visibility: Visibility;
@@ -35,6 +40,7 @@ export interface Post {
   deletedAt: Date | null;
 }
 
+/** Límite de fábrica; el de cada instancia se elige en la configuración. */
 export const POST_MAX_LENGTH = 500;
 export const WARNING_MAX_LENGTH = 200;
 
@@ -53,13 +59,17 @@ export function normalizeWarning(input: string | null | undefined): string | nul
 }
 
 /** Normaliza el texto y comprueba que se puede publicar. */
-export function normalizeContent(input: string, allowEmpty = false): string {
+export function normalizeContent(
+  input: string,
+  allowEmpty = false,
+  maxLength = POST_MAX_LENGTH,
+): string {
   const content = input.replace(/\r\n?/g, '\n').normalize('NFC').trim();
   if (!content && !allowEmpty) {
     throw new InvalidInputError('La publicación está vacía.');
   }
-  if ([...content].length > POST_MAX_LENGTH) {
-    throw new InvalidInputError(`Máximo ${POST_MAX_LENGTH} caracteres.`);
+  if ([...content].length > maxLength) {
+    throw new InvalidInputError(`Máximo ${maxLength} caracteres.`);
   }
   // Caracteres de control, salvo salto de línea y tabulador.
   if (/[^\P{Cc}\n\t]/u.test(content)) {
@@ -80,6 +90,7 @@ export type NewPost = Pick<
   Post,
   | 'authorId'
   | 'content'
+  | 'format'
   | 'inReplyToId'
   | 'visibility'
   | 'remoteParent'
@@ -118,6 +129,7 @@ export interface PostRepository {
     changes: Pick<
       Post,
       | 'content'
+      | 'format'
       | 'mentions'
       | 'tags'
       | 'attachments'

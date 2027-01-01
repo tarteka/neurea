@@ -1,14 +1,17 @@
-import { type KeyboardEvent, type SubmitEvent, useId, useState } from 'react';
+import { type KeyboardEvent, type SubmitEvent, useId, useRef, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
 import { Icon, type IconName } from '../../shared/components/Icon';
 import { ErrorMessage } from '../../shared/components/Status';
+import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
+import { insertAt } from '../../shared/emoji/insert';
+import { useInstance } from '../../shared/instance';
 import { WarningField } from './ContentMarks';
 import { createPost, type Post, type Visibility } from './api';
+import { FormatButton } from './FormatButton';
+import { rememberFormat, savedFormat } from './format';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import { type PickedFile, releasePreviews } from './picked-file';
 import { VISIBILITY_LABELS } from './visibility';
-
-export const MAX_LENGTH = 500;
 
 const VISIBILITY_ICONS: Record<Visibility, IconName> = {
   public: 'globe',
@@ -29,10 +32,13 @@ export function PostComposer(props: PostComposerProps) {
   const reply = Boolean(inReplyToId ?? inReplyToRemoteId);
   const initial = props.defaultVisibility ?? 'public';
   const id = useId();
+  const { maxPostLength } = useInstance();
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [content, setContent] = useState('');
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [visibility, setVisibility] = useState<Visibility>(initial);
   const [busy, setBusy] = useState(false);
+  const [format, setFormat] = useState(savedFormat);
   const [warning, setWarning] = useState('');
   const [sensitive, setSensitive] = useState(false);
   // Reinicia el aviso de contenido al publicar.
@@ -40,7 +46,7 @@ export function PostComposer(props: PostComposerProps) {
   const [error, setError] = useState('');
   // Igual que el servidor: caracteres, no unidades UTF-16.
   const length = [...content.trim()].length;
-  const canPublish = (length > 0 || files.length > 0) && length <= MAX_LENGTH && !busy;
+  const canPublish = (length > 0 || files.length > 0) && length <= maxPostLength && !busy;
 
   async function attempt(action: () => Promise<void>) {
     setBusy(true);
@@ -62,6 +68,7 @@ export function PostComposer(props: PostComposerProps) {
       onPublished(
         await createPost({
           content,
+          format,
           inReplyToId,
           inReplyToRemoteId,
           visibility,
@@ -105,6 +112,7 @@ export function PostComposer(props: PostComposerProps) {
         {reply ? 'Tu respuesta' : '¿Qué estás pensando?'}
       </label>
       <textarea
+        ref={textRef}
         id={id}
         rows={3}
         placeholder={reply ? 'Escribe tu respuesta' : '¿Qué estás pensando?'}
@@ -135,8 +143,21 @@ export function PostComposer(props: PostComposerProps) {
           disabled={busy}
           run={attempt}
         />
-        <span id={counter} className={length > MAX_LENGTH ? 'counter over' : 'counter'}>
-          {length}/{MAX_LENGTH}
+        <EmojiPicker
+          onPick={(emoji) => setContent(insertAt(textRef.current, content, emoji))}
+        />
+        <FormatButton
+          value={format}
+          onChange={(next) => {
+            setFormat(next);
+            rememberFormat(next);
+          }}
+        />
+        <span
+          id={counter}
+          className={length > maxPostLength ? 'counter over' : 'counter'}
+        >
+          {length}/{maxPostLength}
         </span>
         <button className="primary" type="submit" disabled={!canPublish}>
           {reply ? 'Responder' : 'Publicar'}

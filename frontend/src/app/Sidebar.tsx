@@ -6,6 +6,7 @@ import { useProfile } from '../features/profile/profile-context';
 import { Avatar } from '../shared/components/Avatar';
 import { Brand } from '../shared/components/Brand';
 import { Icon, type IconName } from '../shared/components/Icon';
+import { toTop } from '../shared/scroll';
 
 const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/fediverso', label: 'Fediverso', icon: 'globe' },
@@ -13,6 +14,7 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/etiquetas', label: 'Etiquetas', icon: 'hash' },
   { to: '/moderacion', label: 'Moderación', icon: 'shield' },
   { to: '/configuracion', label: 'Configuración', icon: 'settings' },
+  { to: '/acerca', label: 'Acerca de', icon: 'info' },
 ];
 
 interface SidebarProps {
@@ -50,7 +52,14 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
       }}
     >
       <div className="sidebar-top">
-        <Link to="/" className="brand" onClick={close}>
+        <Link
+          to="/"
+          className="brand"
+          onClick={() => {
+            close();
+            toTop();
+          }}
+        >
           <Brand />
         </Link>
         <button
@@ -64,7 +73,13 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
         </button>
       </div>
       <div id="menu" className="sidebar-menu">
-        <nav aria-label="Principal" onClick={close}>
+        <nav
+          aria-label="Principal"
+          onClick={(event) => {
+            close();
+            if ((event.target as Element).closest('a')) toTop();
+          }}
+        >
           <div className="quick">
             <NavLink to="/" end aria-label="Inicio" title="Inicio">
               <Icon name="home" />

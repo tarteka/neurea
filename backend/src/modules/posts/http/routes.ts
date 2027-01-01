@@ -2,7 +2,10 @@ import type { FastifyPluginAsync, onRequestAsyncHookHandler } from 'fastify';
 import { z } from 'zod';
 import { parseInput } from '../../../shared/http/parse.ts';
 import type { PostUseCases } from '../application/posts.ts';
-import type { Post } from '../domain/post.ts';
+import { postHtml } from '../../../shared/html/render.ts';
+import type { CardView } from '../application/link-cards.ts';
+import { firstLink } from '../domain/link-card.ts';
+import { POST_FORMATS, type Post } from '../domain/post.ts';
 import { VISIBILITIES } from '../domain/visibility.ts';
 
 export interface PostAuthor {
@@ -28,6 +31,8 @@ export interface PostRoutesDependencies {
   present: (posts: Post[]) => Promise<object[]>;
   remoteThread: (post: Post) => Promise<RemoteThread>;
   requireSession: onRequestAsyncHookHandler;
+  /** Se completa antes de devolver lo recién escrito. */
+  prepare?: (post: Post) => Promise<void>;
 }
 
 const listSchema = z.object({
@@ -38,8 +43,11 @@ const mediaSchema = z
   .array(z.strictObject({ id: z.uuid(), description: z.string().max(5000) }))
   .max(10)
   .optional();
+// Holgado: el límite de verdad lo pone la instancia.
+const contentSchema = z.string().max(40_000);
 const createSchema = z.strictObject({
-  content: z.string().max(5000),
+  content: contentSchema,
+  format: z.enum(POST_FORMATS).optional(),
   inReplyToId: z.uuid().nullish(),
   inReplyToRemoteId: z.uuid().nullish(),
   media: mediaSchema,
@@ -48,7 +56,8 @@ const createSchema = z.strictObject({
   sensitive: z.boolean().optional(),
 });
 const editSchema = z.strictObject({
-  content: z.string().max(5000),
+  content: contentSchema,
+  format: z.enum(POST_FORMATS).optional(),
   media: mediaSchema,
   contentWarning: z.string().max(1000).nullish(),
   sensitive: z.boolean().optional(),
@@ -56,13 +65,31 @@ const editSchema = z.strictObject({
 const paramsSchema = z.object({ id: z.uuid() });
 const tagSchema = z.object({ tag: z.string().min(1).max(100) });
 
+/** Como se ve en nuestra web. */
+const webHtml = (post: Post, emojis?: Map<string, string>) =>
+  postHtml(post.content, post.format, {
+    mentions: post.mentions,
+    tagBase: '/etiquetas/',
+    fullMentions: true,
+    ...(emojis && { emojis }),
+  });
+
+/** El enlace que lleva vista previa; con archivos adjuntos no la hay. */
+export const cardLink = (post: Post) =>
+  post.attachments.length ? null : firstLink(webHtml(post));
+
 export const presentPost = (
   post: Post,
   author: PostAuthor | null,
   counts: PostCounts,
+  card: CardView = null,
+  emojis?: Map<string, string>,
 ) => ({
   id: post.id,
   content: post.content,
+  format: post.format,
+  contentHtml: webHtml(post, emojis),
+  card,
   inReplyToId: post.inReplyToId,
   visibility: post.visibility,
   replyingTo: post.remoteParent && {
@@ -105,6 +132,7 @@ export function postRoutes(deps: PostRoutesDependencies): FastifyPluginAsync {
     app.post('/posts', authenticated, async (request, reply) => {
       const body = parseInput(createSchema, request.body);
       const post = await posts.create(request.accountId, body);
+      await deps.prepare?.(post);
       reply.code(201);
       return one(post);
     });
@@ -112,7 +140,9 @@ export function postRoutes(deps: PostRoutesDependencies): FastifyPluginAsync {
     app.patch('/posts/:id', authenticated, async (request) => {
       const { id } = parseInput(paramsSchema, request.params);
       const { content, media, ...marks } = parseInput(editSchema, request.body);
-      return one(await posts.edit(request.accountId, id, content, media, marks));
+      const post = await posts.edit(request.accountId, id, content, media, marks);
+      await deps.prepare?.(post);
+      return one(post);
     });
 
     app.get('/posts/:id', authenticated, async (request) => {

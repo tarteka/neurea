@@ -1,5 +1,7 @@
 import { InstanceProvider } from '../features/instance/InstanceProvider';
+import { EmojiProvider } from '../shared/emoji/EmojiProvider';
 import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router';
+import { AboutPage } from '../features/about/AboutPage';
 import { AccountPage } from '../features/accounts/AccountPage';
 import { FederatedPage } from '../features/federated/FederatedPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
@@ -43,32 +45,35 @@ function OwnProfile() {
 export function App() {
   return (
     <InstanceProvider>
-      <BrowserRouter>
-        <SessionProvider>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<TimelinePage />} />
-              <Route path="fediverso" element={<FederatedPage />} />
-              <Route path="moderacion" element={<ModerationPage />} />
-              <Route path=":handle" element={<OwnProfile />} />
-              <Route path="publicaciones/:id" element={<PostPage />} />
-              <Route path="conversacion/:id" element={<ConversationPage />} />
-              <Route path="listas" element={<ListsPage />} />
-              <Route path="listas/:id" element={<ListPage />} />
-              <Route path="etiquetas" element={<FollowedTagsPage />} />
-              <Route path="etiquetas/:tag" element={<TagPage />} />
-              <Route path="mensajes" element={<MessagesPage />} />
-              <Route path="avisos" element={<NotificationsPage />} />
-              <Route path="buscar" element={<SearchPage />} />
-              <Route path="conexiones" element={<ConnectionsPage />} />
-              <Route path="cuentas/:id" element={<AccountPage />} />
-              <Route path="configuracion" element={<SettingsPage />} />
-              <Route path="acceso" element={<Navigate to="/" replace />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
-        </SessionProvider>
-      </BrowserRouter>
+      <EmojiProvider>
+        <BrowserRouter>
+          <SessionProvider>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={<TimelinePage />} />
+                <Route path="fediverso" element={<FederatedPage />} />
+                <Route path="moderacion" element={<ModerationPage />} />
+                <Route path=":handle" element={<OwnProfile />} />
+                <Route path="publicaciones/:id" element={<PostPage />} />
+                <Route path="conversacion/:id" element={<ConversationPage />} />
+                <Route path="listas" element={<ListsPage />} />
+                <Route path="listas/:id" element={<ListPage />} />
+                <Route path="etiquetas" element={<FollowedTagsPage />} />
+                <Route path="etiquetas/:tag" element={<TagPage />} />
+                <Route path="mensajes" element={<MessagesPage />} />
+                <Route path="avisos" element={<NotificationsPage />} />
+                <Route path="buscar" element={<SearchPage />} />
+                <Route path="conexiones" element={<ConnectionsPage />} />
+                <Route path="cuentas/:id" element={<AccountPage />} />
+                <Route path="configuracion" element={<SettingsPage />} />
+                <Route path="acerca" element={<AboutPage />} />
+                <Route path="acceso" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </SessionProvider>
+        </BrowserRouter>
+      </EmojiProvider>
     </InstanceProvider>
   );
 }

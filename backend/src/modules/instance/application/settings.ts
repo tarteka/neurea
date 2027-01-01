@@ -1,5 +1,7 @@
 import {
+  type AboutSettings,
   DEFAULTS,
+  normalizeAbout,
   type InstanceSettings,
   normalizeDescription,
   normalizeName,
@@ -16,8 +18,14 @@ export function instanceUseCases(deps: {
 
   return {
     get,
-    update(changes: { name: string; description: string }) {
+    update(changes: {
+      name: string;
+      description: string;
+      maxPostLength?: number | undefined;
+    }) {
+      const { maxPostLength } = changes;
       return settings.save({
+        ...(maxPostLength !== undefined && { maxPostLength }),
         name: normalizeName(changes.name),
         description: normalizeDescription(changes.description),
       });
@@ -26,6 +34,7 @@ export function instanceUseCases(deps: {
       const data = await deps.processLogo(input);
       await settings.save({ logo: { data, updatedAt: new Date() } });
     },
+    setAbout: (about: AboutSettings) => settings.save(normalizeAbout(about)),
     removeLogo: () => settings.save({ logo: null }),
     setRetentionDays: (retentionDays: number) => settings.save({ retentionDays }),
   };

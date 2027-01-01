@@ -3,7 +3,18 @@ import {
   generateCryptoKeyPair,
   signRequest,
 } from '@fedify/fedify';
-import { Accept, Create, Delete, Follow, Note, Undo, Update } from '@fedify/vocab';
+import {
+  Accept,
+  Create,
+  Delete,
+  Emoji,
+  Follow,
+  Image,
+  Mention,
+  Note,
+  Undo,
+  Update,
+} from '@fedify/vocab';
 import { PostgresKvStore, PostgresMessageQueue } from '@fedify/postgres';
 import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
@@ -409,5 +420,40 @@ describe('seguridad del inbox', () => {
       duplex: 'half',
     });
     expect(chunked.status).toBe(411);
+  });
+});
+
+describe('emoticonos de otros servidores', () => {
+  it('se ven como imagen en lo recibido', async () => {
+    const instance = await setup();
+    await remote.send(
+      target(instance),
+      new Create({
+        id: new URL(`${remote.origin}/creates/emoji`),
+        actor: remote.actorUri,
+        object: new Note({
+          id: new URL(`${remote.origin}/notes/emoji`),
+          attribution: remote.actorUri,
+          content: '<p>hola :blob:</p>',
+          to: instance.actorId,
+          // Sin seguirla, solo interesa lo que nos menciona.
+          tags: [
+            new Mention({ href: instance.actorId, name: '@ana' }),
+            new Emoji({
+              id: new URL(`${remote.origin}/emojis/blob`),
+              name: ':blob:',
+              icon: new Image({ url: new URL(`${remote.origin}/blob.png`) }),
+            }),
+          ],
+        }),
+      }),
+    );
+    let html = '';
+    await until(async () => {
+      const rows = await db.execute(sql`select content_html from remote_post`);
+      html = (rows[0]?.['content_html'] as string | undefined) ?? '';
+      return html !== '';
+    });
+    expect(html).toContain(`src="${remote.origin}/blob.png"`);
   });
 });

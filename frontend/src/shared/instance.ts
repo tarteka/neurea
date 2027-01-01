@@ -5,6 +5,7 @@ export interface Instance {
   description: string;
   handle: string | null;
   logoUrl: string | null;
+  maxPostLength: number;
 }
 
 export interface InstanceState extends Instance {
@@ -17,6 +18,7 @@ export const InstanceContext = createContext<InstanceState>({
   description: '',
   handle: null,
   logoUrl: null,
+  maxPostLength: 500,
   update: () => {},
 });
 

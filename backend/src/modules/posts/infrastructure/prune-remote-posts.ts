@@ -1,8 +1,8 @@
-import { and, eq, exists, isNull, ne, not, sql } from 'drizzle-orm';
+import { and, eq, exists, isNull, lt, ne, not, sql } from 'drizzle-orm';
 import { notification } from '../../notifications/infrastructure/notifications.schema.ts';
 import { following } from '../../relationships/infrastructure/relationships.schema.ts';
 import type { Database } from '../../../shared/db/client.ts';
-import { boost, post, reaction, remotePost } from './posts.schema.ts';
+import { boost, linkCard, post, reaction, remotePost } from './posts.schema.ts';
 
 /**
  * Borra lo remoto recibido antes de `before` que no tenga que ver con la cuenta
@@ -10,6 +10,8 @@ import { boost, post, reaction, remotePost } from './posts.schema.ts';
  * publicación: algo viejo traído hoy no se borra mañana.
  */
 export async function pruneRemotePosts(db: Database, before: Date): Promise<number> {
+  // Las vistas previas antiguas también: si hacen falta, se vuelven a pedir.
+  await db.delete(linkCard).where(lt(linkCard.fetchedAt, before));
   const rows = await db
     .delete(remotePost)
     .where(

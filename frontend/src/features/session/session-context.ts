@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 export interface Session {
-  status: 'loading' | 'anonymous' | 'authenticated';
+  status: 'loading' | 'offline' | 'anonymous' | 'authenticated';
   login(username: string, password: string, code?: string): Promise<void>;
   logout(): Promise<void>;
 }

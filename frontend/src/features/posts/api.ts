@@ -8,10 +8,23 @@ export interface Author {
 
 export type Visibility = 'public' | 'unlisted' | 'followers' | 'direct';
 
+export type PostFormat = 'plain' | 'markdown';
+
+export interface LinkCard {
+  url: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+}
+
 export interface Post {
+  card?: LinkCard | null;
   visibility: Visibility;
   id: string;
   content: string;
+  format: PostFormat;
+  /** HTML generado por nuestro servidor a partir de `content`. */
+  contentHtml: string;
   inReplyToId: string | null;
   replyingTo: { handle: string; url: string } | null;
   mentions: { handle: string; url: string }[];
@@ -35,6 +48,7 @@ export interface RemoteAuthor {
 export interface RemotePost {
   visibility: Visibility;
   kind: 'remote';
+  card?: LinkCard | null;
   /** Id de la entrada en el timeline. */
   id: string;
   postId: string;
@@ -55,7 +69,7 @@ export interface RemotePost {
 
 export type Entry = Post | RemotePost;
 
-export const isRemote = (entry: Entry): entry is RemotePost => 'contentHtml' in entry;
+export const isRemote = (entry: Entry): entry is RemotePost => 'postId' in entry;
 
 export interface PostPage {
   items: Entry[];
@@ -81,6 +95,7 @@ export interface NewPost {
   contentWarning?: string;
   sensitive?: boolean;
   content: string;
+  format?: PostFormat;
   inReplyToId?: string | undefined;
   inReplyToRemoteId?: string | undefined;
   media?: { id: string; description: string }[];
@@ -93,7 +108,7 @@ export const editPost = (
   id: string,
   content: string,
   media: { id: string; description: string }[],
-  marks: { contentWarning: string | null; sensitive: boolean },
+  marks: { contentWarning: string | null; sensitive: boolean; format: PostFormat },
 ) =>
   request<Post>(`/posts/${encodeURIComponent(id)}`, {
     method: 'PATCH',

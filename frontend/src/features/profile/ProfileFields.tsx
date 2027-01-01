@@ -1,3 +1,4 @@
+import { Emojified } from '../../shared/emoji/Emojified';
 import { RemoteHtml } from '../../shared/components/RemoteHtml';
 
 interface Field {
@@ -14,7 +15,9 @@ export function ProfileFields({ fields }: { fields: Field[] }) {
     <dl className="fields">
       {fields.map((field, i) => (
         <div key={i}>
-          <dt>{field.name}</dt>
+          <dt>
+            {field.valueHtml === undefined ? <Emojified text={field.name} /> : field.name}
+          </dt>
           <dd className={field.verifiedAt ? 'verified' : undefined}>
             {field.valueHtml !== undefined ? (
               <RemoteHtml html={field.valueHtml} />
@@ -23,7 +26,7 @@ export function ProfileFields({ fields }: { fields: Field[] }) {
                 {field.value}
               </a>
             ) : (
-              field.value
+              <Emojified text={field.value ?? ''} />
             )}
             {field.verifiedAt && (
               <span title="Esta página enlaza a tu perfil"> ✓ verificado</span>

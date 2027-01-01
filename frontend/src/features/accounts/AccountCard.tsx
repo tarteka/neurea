@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
+import { Icon } from '../../shared/components/Icon';
 import { Avatar } from '../../shared/components/Avatar';
 import { RemoteHtml } from '../../shared/components/RemoteHtml';
 import { ErrorMessage } from '../../shared/components/Status';
@@ -25,6 +26,7 @@ interface AccountCardProps {
 export function AccountCard({ account, onChange, full = false }: AccountCardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [moderating, setModerating] = useState(false);
   const name = account.displayName || account.handle;
 
   const toggle = () =>
@@ -41,6 +43,17 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
       setBusy(false);
     }
   }
+
+  const followButton = !account.blocked && (
+    <button
+      type="button"
+      className={account.following === 'none' ? 'primary' : ''}
+      disabled={busy}
+      onClick={() => void toggle()}
+    >
+      {LABELS[account.following]}
+    </button>
+  );
 
   return (
     <article className={full ? 'card stack' : 'card account-row'}>
@@ -62,33 +75,43 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
               <strong>{name}</strong>
             </Link>
           )}
-          <p className="muted">@{account.handle}</p>
+          <p className="muted">
+            @{account.handle}
+            {full && (
+              <a
+                className="action server-link"
+                href={account.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Ver en su servidor"
+                title="Ver en su servidor"
+              >
+                <Icon name="external" />
+              </a>
+            )}
+          </p>
           {full && account.followsYou && <p className="muted">Te sigue</p>}
         </div>
+        {full && (
+          <div className="profile-actions">
+            {followButton}
+            <button
+              type="button"
+              aria-expanded={moderating}
+              onClick={() => setModerating(!moderating)}
+            >
+              Moderar
+            </button>
+          </div>
+        )}
       </div>
       {!full && account.followsYou && <span className="chip muted">Te sigue</span>}
       {full && <RemoteHtml html={account.bioHtml} />}
       {full && <ProfileFields fields={account.fields} />}
-      {full && (
-        <p>
-          <a href={account.url} target="_blank" rel="noopener noreferrer">
-            Ver en su servidor
-          </a>
-        </p>
-      )}
       {account.following === 'pending' && (
         <p role="status">Solicitud enviada, pendiente de respuesta.</p>
       )}
-      {!account.blocked && (
-        <button
-          type="button"
-          className={account.following === 'none' ? 'primary' : ''}
-          disabled={busy}
-          onClick={() => void toggle()}
-        >
-          {LABELS[account.following]}
-        </button>
-      )}
+      {!full && followButton}
       {account.followRequest && (
         <div className="actions">
           <span>Quiere seguirte.</span>
@@ -117,7 +140,7 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
         />
       )}
       {full && account.blocked && <p role="status">Cuenta bloqueada.</p>}
-      {full && (
+      {full && moderating && (
         <AccountModeration
           accountId={account.id}
           onSaved={({ blocked }) =>

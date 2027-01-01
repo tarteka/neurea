@@ -10,6 +10,7 @@ const bodySchema = z.union([
 ]);
 const paramsSchema = z.object({ id: z.uuid() });
 const domainSchema = z.object({ domain: z.string().min(1).max(253) });
+const reasonSchema = z.strictObject({ reason: z.string().max(500) });
 const measuresSchema = z.strictObject({
   blocked: z.boolean(),
   silenced: z.boolean(),
@@ -38,6 +39,13 @@ export function moderationRoutes(
     app.put('/moderation/domains/:domain', async (request, reply) => {
       const { domain } = parseInput(domainSchema, request.params);
       await deps.restrictions.setDomain(domain, parseInput(measuresSchema, request.body));
+      return reply.code(204).send();
+    });
+
+    app.put('/moderation/domains/:domain/reason', async (request, reply) => {
+      const { domain } = parseInput(domainSchema, request.params);
+      const { reason } = parseInput(reasonSchema, request.body);
+      await deps.restrictions.setReason(domain, reason);
       return reply.code(204).send();
     });
 

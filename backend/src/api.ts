@@ -12,8 +12,24 @@ import { identityRoutes } from './modules/identity/http/routes.ts';
 import { sessionGuard } from './modules/identity/http/session-guard.ts';
 import { linkVerifier } from './modules/identity/infrastructure/link-verifier.ts';
 import { createIdentityServices } from './modules/identity/infrastructure/identity-services.ts';
+import {
+  ICON_BACKGROUND,
+  renderIcon,
+} from './modules/instance/infrastructure/sharp-icons.ts';
+import { aboutRoutes } from './modules/instance/http/about-routes.ts';
+import { SOFTWARE_VERSION } from './modules/federation/infrastructure/federation.ts';
+import { postHtml } from './shared/html/render.ts';
+import { emojiUseCases } from './modules/instance/application/emojis.ts';
+import { emojiPath, MAX_EMOJI_BYTES } from './modules/instance/domain/emoji.ts';
+import { emojiRoutes } from './modules/instance/http/emoji-routes.ts';
+import { drizzleEmojiRepository } from './modules/instance/infrastructure/drizzle-emoji-repository.ts';
 import { postUseCases, REPLIES_LIMIT } from './modules/posts/application/posts.ts';
-import { postRoutes, presentPost } from './modules/posts/http/routes.ts';
+import type { FetchedCard } from './modules/posts/domain/link-card.ts';
+import { linkCardUseCases, presentCard } from './modules/posts/application/link-cards.ts';
+import { drizzleLinkCardRepository } from './modules/posts/infrastructure/drizzle-link-card-repository.ts';
+import { linkCardFetcher } from './modules/posts/infrastructure/fetch-link-card.ts';
+import { linkCardRoutes } from './modules/posts/http/link-card-routes.ts';
+import { cardLink, postRoutes, presentPost } from './modules/posts/http/routes.ts';
 import { drizzleRemotePostRepository } from './modules/posts/infrastructure/drizzle-remote-post-repository.ts';
 import { drizzlePostRepository } from './modules/posts/infrastructure/drizzle-post-repository.ts';
 import { drizzleFollowerRepository } from './modules/relationships/infrastructure/drizzle-follower-repository.ts';
@@ -67,6 +83,8 @@ export interface ApiOptions {
   db: Database;
   /** Las pruebas lo sustituyen para no depender de ffmpeg. */
   cleanAudioVideo?: AvCleaner;
+  /** Las pruebas lo sustituyen para no salir a la red. */
+  fetchLinkCard?: (url: string) => Promise<FetchedCard | null>;
   origin: string;
   kv: KvStore;
   queue: MessageQueue;
@@ -125,6 +143,26 @@ export function createApi(options: ApiOptions) {
     following,
   });
   const media = drizzleMediaRepository(db);
+  const emojis = emojiUseCases({
+    emojis: drizzleEmojiRepository(db),
+    processImage: async (input) =>
+      (
+        await toWebp(
+          input,
+          { width: 128, height: 128, fit: 'inside' },
+          // Se cargan allí donde aparecen: mucho más pequeños que una foto.
+          { animated: true, maxBytes: MAX_EMOJI_BYTES },
+        )
+      ).data,
+  });
+  const cards = linkCardUseCases({
+    cards: drizzleLinkCardRepository(db),
+    fetch:
+      options.fetchLinkCard ??
+      linkCardFetcher({
+        ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
+      }),
+  });
   const relayRepository = drizzleRelayRepository(db);
   const posts = postUseCases({
     posts: postRepository,
@@ -136,6 +174,9 @@ export function createApi(options: ApiOptions) {
       postDeleted: (post) => activityPub.publisher.postDeleted(post),
     },
     mentions: { resolve: resolveMentions },
+    maxLength: async () =>
+      (await drizzleSettingsRepository(db).find())?.maxPostLength ??
+      DEFAULTS.maxPostLength,
   });
   const inbound = inboundUseCases({
     accounts,
@@ -166,6 +207,7 @@ export function createApi(options: ApiOptions) {
     kv,
     queue,
     actors: { find: () => identity.profile.find() },
+    emojis: () => emojis.list(),
     posts: {
       findById: (id) => posts.findById(id),
       // Solo se publica en el outbox lo que puede leer cualquiera.
@@ -271,11 +313,22 @@ export function createApi(options: ApiOptions) {
     const totals = await notifications.countByPost(items.map((post) => post.id));
     const total = (postId: string, kind: string) =>
       totals.find((t) => t.postId === postId && t.kind === kind)?.total ?? 0;
+    const links = new Map(items.map((post) => [post.id, cardLink(post)]));
+    const found = await cards.forUrls([...links.values()].filter((url) => url !== null));
+    const images = new Map(
+      (await emojis.list()).map((emoji) => [emoji.shortcode, emojiPath(emoji)]),
+    );
     return items.map((post) =>
-      presentPost(post, author, {
-        favourites: total(post.id, 'favourite'),
-        boosts: total(post.id, 'boost'),
-      }),
+      presentPost(
+        post,
+        author,
+        {
+          favourites: total(post.id, 'favourite'),
+          boosts: total(post.id, 'boost'),
+        },
+        presentCard(found.get(links.get(post.id) ?? '')),
+        images,
+      ),
     );
   }
 
@@ -343,6 +396,7 @@ export function createApi(options: ApiOptions) {
     isBlocked,
   });
   const presentRemote = remotePresenter({
+    cards,
     accounts,
     reactions,
     measures: () => restrictions.lookup(),
@@ -537,19 +591,55 @@ export function createApi(options: ApiOptions) {
   const routes: FastifyPluginAsync = async (api) => {
     await api.register(cookiePlugin);
     api.decorateRequest('accountId', '');
+    const instance = instanceUseCases({
+      settings: drizzleSettingsRepository(db),
+      processLogo: async (input) =>
+        (await toWebp(input, { width: 512, height: 512, fit: 'inside' })).data,
+    });
     await api.register(
       instanceRoutes({
-        ...instanceUseCases({
-          settings: drizzleSettingsRepository(db),
-          processLogo: async (input) =>
-            (await toWebp(input, { width: 512, height: 512, fit: 'inside' })).data,
-        }),
+        ...instance,
+        renderIcon,
+        iconBackground: ICON_BACKGROUND,
         requireSession: guard.requireSession,
         sourceUrl: options.sourceUrl ?? null,
         handle: async () => {
           const owner = await identity.profile.getPublic();
           return owner && `@${owner.username}@${new URL(origin).host}`;
         },
+      }),
+    );
+    await api.register(
+      aboutRoutes({
+        ...instance,
+        requireSession: guard.requireSession,
+        version: SOFTWARE_VERSION,
+        sourceUrl: options.sourceUrl ?? null,
+        async contact() {
+          const owner = await identity.profile.getPublic();
+          if (!owner) return null;
+          const { username, displayName, avatarUrl } = owner;
+          const handle = `@${username}@${new URL(origin).host}`;
+          return { username, displayName, avatarUrl, handle };
+        },
+        // Solo dominios: lo puesto a cuentas concretas no se publica.
+        servers: async () =>
+          (await restrictions.overview()).items
+            .filter((item) => item.kind === 'domain')
+            .map(({ label, blocked, silenced, sensitive, rejectMedia, reason }) => ({
+              domain: label,
+              blocked,
+              silenced,
+              sensitive,
+              rejectMedia,
+              reason,
+            })),
+        html: async (markdown) =>
+          postHtml(markdown, 'markdown', {
+            emojis: new Map(
+              (await emojis.list()).map((e) => [e.shortcode, emojiPath(e)]),
+            ),
+          }),
       }),
     );
     await api.register(identityRoutes({ ...identity, guard }));
@@ -559,8 +649,11 @@ export function createApi(options: ApiOptions) {
         requireSession: guard.requireSession,
         present: presentLocal,
         remoteThread,
+        prepare: (post) => cards.prepare(cardLink(post)),
       }),
     );
+    await api.register(emojiRoutes({ emojis, requireSession: guard.requireSession }));
+    await api.register(linkCardRoutes({ cards, requireSession: guard.requireSession }));
     await api.register(
       mediaRoutes({
         ...mediaUseCases({
