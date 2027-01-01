@@ -23,6 +23,7 @@ export function federationPlugin(
   federation: Federation<void>,
   origin: string,
   isBlocked: IsBlocked,
+  profilePath: () => Promise<string | null>,
 ) {
   return async (app: FastifyInstance): Promise<void> => {
     // Antes de que Fedify pida la clave del firmante: a lo bloqueado no sale nada.
@@ -39,9 +40,9 @@ export function federationPlugin(
       contextDataFactory: () => undefined,
       errorHandlers: {
         // Un navegador que abre una URL federada va a la página equivalente.
-        onNotAcceptable: (request: Request) => {
+        onNotAcceptable: async (request: Request) => {
           const post = NOTE_PATH.exec(new URL(request.url).pathname)?.[1];
-          const page = post ? `/publicaciones/${post}` : '/perfil';
+          const page = post ? `/publicaciones/${post}` : ((await profilePath()) ?? '/');
           return Response.redirect(new URL(page, origin), 302);
         },
       },

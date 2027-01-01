@@ -19,7 +19,7 @@ export function linksBack(html: string, profileUrls: string[]): boolean {
 }
 
 export function linkVerifier(options: {
-  profileUrls: string[];
+  profileUrls: () => Promise<string[]>;
   allowPrivateAddress?: boolean;
 }): LinkVerifier {
   return async (url) => {
@@ -28,6 +28,6 @@ export function linkVerifier(options: {
       maxBytes: MAX_PAGE_BYTES,
       ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
     });
-    return html !== null && linksBack(html, options.profileUrls);
+    return html !== null && linksBack(html, await options.profileUrls());
   };
 }

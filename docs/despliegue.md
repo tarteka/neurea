@@ -51,6 +51,13 @@ el nombre, la descripción y el logotipo se cambian después en **Configuración
 Guarda `KEY_ENCRYPTION_KEY` (en `deploy/.env`) fuera del servidor. Con el contenedor,
 el archivo queda a nombre de root.
 
+Si activas la verificación en dos pasos y pierdes el móvil y los códigos de
+recuperación, se desactiva desde el servidor:
+
+```powershell
+docker compose --env-file deploy/.env -f deploy/compose.yaml run --rm app node dist/modules/identity/cli/account.js disable-2fa
+```
+
 ## Comprobar
 
 - `https://tu-dominio.example/api/health/ready` responde.

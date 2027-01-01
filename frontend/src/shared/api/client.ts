@@ -1,9 +1,12 @@
 export class ApiError extends Error {
   override name = 'ApiError';
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Identificador del error que da el servidor, si lo da. */
+  readonly code: string | undefined;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -51,12 +54,14 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 
   if (!response.ok) {
     const detail = (await response.json().catch(() => null)) as {
+      error?: string;
       message?: string;
     } | null;
     if (response.status === 401) unauthorizedListener?.();
     throw new ApiError(
       response.status,
       detail?.message ?? MESSAGES[response.status] ?? 'Algo ha fallado en el servidor.',
+      detail?.error,
     );
   }
   return (response.status === 204 ? undefined : await response.json()) as T;

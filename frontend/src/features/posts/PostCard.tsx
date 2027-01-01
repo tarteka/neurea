@@ -46,6 +46,7 @@ export function PostCard(props: PostCardProps) {
   const [error, setError] = useState('');
   const name = post.author.displayName || post.author.username;
   const url = `/publicaciones/${post.id}`;
+  const profileUrl = `/@${post.author.username}`;
 
   async function remove() {
     setBusy(true);
@@ -62,9 +63,14 @@ export function PostCard(props: PostCardProps) {
   return (
     <article className={focused ? 'card post focused' : 'card post'}>
       <header>
-        <Avatar url={post.author.avatarUrl} name={name} />
+        {/* Repite el enlace del nombre: fuera del tabulador y del lector de pantalla. */}
+        <Link to={profileUrl} tabIndex={-1} aria-hidden="true">
+          <Avatar url={post.author.avatarUrl} name={name} />
+        </Link>
         <div>
-          <strong>{name}</strong>
+          <Link to={profileUrl} className="name">
+            <strong>{name}</strong>
+          </Link>
           <span className="muted">
             {' · '}
             <Link to={url} className="muted" title={formatDate(post.createdAt)}>
@@ -73,7 +79,9 @@ export function PostCard(props: PostCardProps) {
             {post.editedAt && ' · editada'}
             {post.visibility !== 'public' && ` · ${VISIBILITY_LABELS[post.visibility]}`}
           </span>
-          <span className="muted author">@{post.author.username}</span>
+          <Link to={profileUrl} className="muted author" tabIndex={-1}>
+            @{post.author.username}
+          </Link>
         </div>
       </header>
       {post.inReplyToId && !focused && !inThread && (

@@ -36,6 +36,29 @@ export interface SessionRepository {
   deleteExpired(now: Date): Promise<void>;
 }
 
+export interface TwoFactor {
+  encryptedSecret: string;
+  enabled: boolean;
+  recoveryCodesLeft: number;
+}
+
+export interface TwoFactorRepository {
+  find(accountId: string): Promise<TwoFactor | null>;
+  /** Guarda un secreto sin activar, sustituyendo al que hubiera. */
+  savePending(accountId: string, encryptedSecret: string): Promise<void>;
+  enable(accountId: string, step: number, recoveryHashes: string[]): Promise<void>;
+  /** Devuelve false si ese intervalo o uno posterior ya se usó. */
+  useStep(accountId: string, step: number): Promise<boolean>;
+  /** Devuelve false si el código no existe; si existe, lo gasta. */
+  useRecoveryCode(accountId: string, hash: string): Promise<boolean>;
+  delete(accountId: string): Promise<void>;
+}
+
+export interface SecretCipher {
+  encrypt(plain: string, context: string): string;
+  decrypt(encrypted: string, context: string): string;
+}
+
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
   verify(password: string, storedHash: string): Promise<boolean>;

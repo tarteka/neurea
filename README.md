@@ -78,6 +78,7 @@ sobrescribe uno existente.
 | `pnpm dev` | Backend y frontend con recarga |
 | `pnpm account:create` | Crea la única cuenta (pide usuario, contraseña y nombre de la instancia) |
 | `pnpm account:password` | Cambia la contraseña sin saber la anterior y cierra todas las sesiones |
+| `pnpm account:disable-2fa` | Desactiva la verificación en dos pasos si se pierden el móvil y los códigos |
 | `pnpm build` | Compila ambos |
 | `pnpm check` | Formato, lint, tipos, pruebas unitarias y compilación |
 | `pnpm test` | Pruebas unitarias |

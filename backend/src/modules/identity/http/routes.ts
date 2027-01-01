@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import type { profileUseCases } from '../application/profile.ts';
 import { SESSION_TTL_SECONDS, type sessionUseCases } from '../application/sessions.ts';
+import type { twoFactorUseCases } from '../application/two-factor.ts';
 import { parseInput } from '../../../shared/http/parse.ts';
 import { TooManyAttemptsError } from '../domain/account.ts';
 import type { SessionGuard } from './session-guard.ts';
@@ -9,6 +10,7 @@ import type { SessionGuard } from './session-guard.ts';
 export interface IdentityRoutesDependencies {
   sessions: ReturnType<typeof sessionUseCases>;
   profile: ReturnType<typeof profileUseCases>;
+  twoFactor: ReturnType<typeof twoFactorUseCases>;
   guard: SessionGuard;
 }
 
@@ -17,7 +19,19 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const loginSchema = z.strictObject({
   username: z.string().max(100),
   password: z.string().max(1000),
+  code: z.string().max(40).optional(),
 });
+const setupSchema = z.strictObject({ password: z.string().max(1000) });
+const enableSchema = z.strictObject({ code: z.string().max(40) });
+const disableSchema = z.strictObject({
+  password: z.string().max(1000),
+  code: z.string().max(40),
+});
+const LOGIN_ERRORS = {
+  invalid_credentials: 'Usuario o contraseña incorrectos.',
+  second_factor_required: 'Introduce el código de verificación.',
+  invalid_code: 'El código no es válido.',
+};
 const passwordSchema = z.strictObject({
   currentPassword: z.string().max(1000),
   newPassword: z.string().max(1000),
@@ -33,7 +47,7 @@ const profileSchema = z.strictObject({
 });
 
 export function identityRoutes(deps: IdentityRoutesDependencies): FastifyPluginAsync {
-  const { sessions, profile, guard } = deps;
+  const { sessions, profile, twoFactor, guard } = deps;
   const { cookie, cookieOptions } = guard;
   const authenticated = { onRequest: guard.requireSession };
 
@@ -51,11 +65,18 @@ export function identityRoutes(deps: IdentityRoutesDependencies): FastifyPluginA
 
     app.post('/session', async (request, reply) => {
       reply.header('cache-control', 'no-store');
-      const { username, password } = parseInput(loginSchema, request.body);
-      const token = await sessions.login(username, password, request.ip);
-      if (!token) return reply.code(401).send({ error: 'invalid_credentials' });
+      const { username, password, code } = parseInput(loginSchema, request.body);
+      const result = await sessions.login(username, password, request.ip, code);
+      if ('error' in result) {
+        return reply
+          .code(401)
+          .send({ error: result.error, message: LOGIN_ERRORS[result.error] });
+      }
       return reply
-        .setCookie(cookie, token, { ...cookieOptions, maxAge: SESSION_TTL_SECONDS })
+        .setCookie(cookie, result.token, {
+          ...cookieOptions,
+          maxAge: SESSION_TTL_SECONDS,
+        })
         .code(204)
         .send();
     });
@@ -90,6 +111,53 @@ export function identityRoutes(deps: IdentityRoutesDependencies): FastifyPluginA
         .setCookie(cookie, token, { ...cookieOptions, maxAge: SESSION_TTL_SECONDS })
         .code(204)
         .send();
+    });
+
+    app.get('/session/two-factor', authenticated, async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      return twoFactor.status(request.accountId);
+    });
+
+    // Pide la contraseña: una sesión robada no puede dejar fuera a su dueño.
+    app.post('/session/two-factor', authenticated, async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      const { password } = parseInput(setupSchema, request.body);
+      const result = await twoFactor.setup(password, request.ip);
+      if (result === 'wrong_password') {
+        return reply
+          .code(403)
+          .send({ error: result, message: 'La contraseña no es correcta.' });
+      }
+      if (result === 'already_enabled') {
+        return reply.code(409).send({ error: result, message: 'Ya está activada.' });
+      }
+      return result;
+    });
+
+    app.put('/session/two-factor', authenticated, async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      const { code } = parseInput(enableSchema, request.body);
+      const recoveryCodes = await twoFactor.enable(request.accountId, code);
+      if (!recoveryCodes) {
+        return reply
+          .code(403)
+          .send({ error: 'invalid_code', message: LOGIN_ERRORS.invalid_code });
+      }
+      const token = await sessions.renew(request.accountId);
+      reply.setCookie(cookie, token, { ...cookieOptions, maxAge: SESSION_TTL_SECONDS });
+      return { recoveryCodes };
+    });
+
+    app.delete('/session/two-factor', authenticated, async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      const { password, code } = parseInput(disableSchema, request.body);
+      if (!(await twoFactor.disable(password, code, request.ip))) {
+        return reply.code(403).send({
+          error: 'wrong_password_or_code',
+          message: 'La contraseña o el código no son correctos.',
+        });
+      }
+      return reply.code(204).send();
     });
 
     app.get('/profile', authenticated, async (_request, reply) => {

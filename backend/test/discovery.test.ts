@@ -138,7 +138,7 @@ const create = (object: ReturnType<Remote['note']>) =>
 describe('cabecera y campos del perfil', () => {
   it('publica la cabecera y marca solo los enlaces que devuelven el enlace', async () => {
     const instance = await setup();
-    remote.state.page = `<a rel="me" href="${instance.origin}/perfil">yo</a>`;
+    remote.state.page = `<a rel="me" href="${instance.origin}/@ana">yo</a>`;
     const png = await sharp({
       create: { width: 30, height: 30, channels: 3, background: '#00f' },
     })

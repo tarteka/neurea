@@ -21,8 +21,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const session = useMemo<Session>(
     () => ({
       status,
-      async login(username, password) {
-        await api.login(username, password);
+      async login(username, password, code) {
+        await api.login(username, password, code);
         setStatus('authenticated');
       },
       async logout() {

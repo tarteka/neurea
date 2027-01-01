@@ -6,20 +6,27 @@ import type {
   SessionRepository,
 } from '../domain/ports.ts';
 import type { LoginThrottle } from './login-throttle.ts';
+import type { SecondFactor } from './two-factor.ts';
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /** En la base de datos solo se guarda el hash del token. */
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
+export type LoginResult =
+  | { token: string }
+  | { error: 'invalid_credentials' | 'second_factor_required' | 'invalid_code' };
+
 export function sessionUseCases(deps: {
   accounts: AccountRepository;
   sessions: SessionRepository;
   hasher: PasswordHasher;
   throttle: LoginThrottle;
+  secondFactor: SecondFactor;
   now?: () => Date;
 }) {
-  const { accounts, sessions, hasher, throttle, now = () => new Date() } = deps;
+  const { accounts, sessions, hasher, throttle, secondFactor } = deps;
+  const { now = () => new Date() } = deps;
   // Se verifica contra él cuando el usuario no existe, para tardar lo mismo.
   let decoy: Promise<string> | undefined;
 
@@ -33,7 +40,14 @@ export function sessionUseCases(deps: {
     return token;
   }
 
+  /** Cierra todas las sesiones y devuelve el token de una nueva. */
+  async function renew(accountId: string) {
+    await sessions.deleteAll(accountId);
+    return open(accountId);
+  }
+
   return {
+    renew,
     /**
      * Cierra todas las sesiones y devuelve el token de una nueva, o null si la
      * contraseña actual no es correcta. Comparte el límite de intentos del acceso.
@@ -47,13 +61,18 @@ export function sessionUseCases(deps: {
 
       throttle.succeeded(client);
       await accounts.setPasswordHash(account.accountId, await hasher.hash(next));
-      await sessions.deleteAll(account.accountId);
-      return open(account.accountId);
+      return renew(account.accountId);
     },
-    /** Devuelve el token de la nueva sesión, o null si las credenciales fallan. */
-    async login(username: string, password: string, client: string) {
+    /** Con la verificación en dos pasos activa, la contraseña sola no abre sesión. */
+    async login(
+      username: string,
+      password: string,
+      client: string,
+      code?: string,
+    ): Promise<LoginResult> {
       throttle.attempt(client);
-      if (password.length > PASSWORD_MAX_LENGTH * 2) return null;
+      if (password.length > PASSWORD_MAX_LENGTH * 2)
+        return { error: 'invalid_credentials' };
 
       const account = await accounts.findCredentials();
       const matches = account?.username === username.toLowerCase();
@@ -62,11 +81,15 @@ export function sessionUseCases(deps: {
         password,
         matches ? account.passwordHash : await decoy,
       );
-      if (!account || !matches || !valid) return null;
+      if (!account || !matches || !valid) return { error: 'invalid_credentials' };
+
+      const result = await secondFactor.check(account.accountId, code);
+      // Sin código válido no se reinicia el contador del cliente.
+      if (result !== 'ok') return { error: result };
 
       throttle.succeeded(client);
       await sessions.deleteExpired(now());
-      return open(account.accountId);
+      return { token: await open(account.accountId) };
     },
     authenticate(token: string): Promise<string | null> {
       return sessions.findAccountId(hashToken(token), now());

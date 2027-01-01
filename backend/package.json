@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -15,7 +15,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../.env src/shared/db/migrate-cli.ts",
     "account:create": "node --env-file-if-exists=../.env src/modules/identity/cli/account.ts create",
-    "account:password": "node --env-file-if-exists=../.env src/modules/identity/cli/account.ts password"
+    "account:password": "node --env-file-if-exists=../.env src/modules/identity/cli/account.ts password",
+    "account:disable-2fa": "node --env-file-if-exists=../.env src/modules/identity/cli/account.ts disable-2fa"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

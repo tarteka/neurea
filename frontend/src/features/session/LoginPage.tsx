@@ -11,6 +11,8 @@ export function LoginPage() {
   const { name, description, logoUrl } = useInstance();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Aparece cuando el servidor dice que la cuenta tiene verificación en dos pasos.
+  const [needsCode, setNeedsCode] = useState(false);
   useDocumentTitle('Acceder');
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -19,13 +21,17 @@ export function LoginPage() {
     setBusy(true);
     setError('');
     try {
-      await login(String(data.get('username')), String(data.get('password')));
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError && cause.status === 401
-          ? 'Usuario o contraseña incorrectos.'
-          : errorMessage(cause),
+      await login(
+        String(data.get('username')),
+        String(data.get('password')),
+        String(data.get('code') ?? '').trim(),
       );
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'second_factor_required') {
+        setNeedsCode(true);
+      } else {
+        setError(errorMessage(cause));
+      }
       setBusy(false);
     }
   }
@@ -56,6 +62,12 @@ export function LoginPage() {
             required
           />
         </label>
+        {needsCode && (
+          <label>
+            Código de la app o de recuperación
+            <input name="code" autoComplete="one-time-code" autoFocus required />
+          </label>
+        )}
         {error && <ErrorMessage message={error} />}
         <button className="primary" type="submit" disabled={busy}>
           {busy ? 'Entrando…' : 'Entrar'}

@@ -1,5 +1,5 @@
 import { InstanceProvider } from '../features/instance/InstanceProvider';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router';
 import { AccountPage } from '../features/accounts/AccountPage';
 import { FederatedPage } from '../features/federated/FederatedPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
@@ -14,8 +14,10 @@ import { MessagesPage } from '../features/posts/MessagesPage';
 import { TagPage } from '../features/posts/TagPage';
 import { TimelinePage } from '../features/posts/TimelinePage';
 import { ProfilePage } from '../features/profile/ProfilePage';
+import { useProfile } from '../features/profile/profile-context';
 import { SettingsPage } from '../features/profile/SettingsPage';
 import { SessionProvider } from '../features/session/SessionProvider';
+import { ErrorMessage, Loading } from '../shared/components/Status';
 import { Layout } from './Layout';
 
 function NotFound() {
@@ -25,6 +27,17 @@ function NotFound() {
       <Link to="/">Volver al inicio</Link>
     </>
   );
+}
+
+/** El perfil propio está en `/@usuario`; el enrutador no admite la arroba en el patrón. */
+function OwnProfile() {
+  const { handle } = useParams();
+  const { profile, error, reload } = useProfile();
+  if (!handle?.startsWith('@')) return <NotFound />;
+  if (!profile) {
+    return error ? <ErrorMessage message={error} onRetry={reload} /> : <Loading />;
+  }
+  return handle === `@${profile.username}` ? <ProfilePage /> : <NotFound />;
 }
 
 export function App() {
@@ -37,7 +50,7 @@ export function App() {
               <Route index element={<TimelinePage />} />
               <Route path="fediverso" element={<FederatedPage />} />
               <Route path="moderacion" element={<ModerationPage />} />
-              <Route path="perfil" element={<ProfilePage />} />
+              <Route path=":handle" element={<OwnProfile />} />
               <Route path="publicaciones/:id" element={<PostPage />} />
               <Route path="conversacion/:id" element={<ConversationPage />} />
               <Route path="listas" element={<ListsPage />} />

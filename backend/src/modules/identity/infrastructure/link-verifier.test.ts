@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { linksBack } from './link-verifier.ts';
 
-const profile = 'https://social.example/perfil';
+const profile = 'https://social.example/@ana';
 
 describe('enlaces verificados', () => {
   it('admite un enlace o un link con rel="me"', () => {

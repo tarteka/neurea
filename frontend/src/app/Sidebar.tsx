@@ -76,17 +76,15 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
               <Icon name="mail" />
             </NavLink>
             <NotificationsLink />
-            <NavLink
-              to="/perfil"
-              aria-label="Perfil"
-              title={profile ? `Perfil de @${profile.username}` : 'Perfil'}
-            >
-              {profile ? (
+            {profile && (
+              <NavLink
+                to={`/@${profile.username}`}
+                aria-label="Perfil"
+                title={`Perfil de @${profile.username}`}
+              >
                 <Avatar url={profile.avatarUrl} name={name} />
-              ) : (
-                <Icon name="user" />
-              )}
-            </NavLink>
+              </NavLink>
+            )}
           </div>
           <button
             type="button"

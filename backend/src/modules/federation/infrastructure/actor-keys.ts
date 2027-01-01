@@ -2,7 +2,7 @@ import { exportJwk, generateCryptoKeyPair, importJwk } from '@fedify/fedify';
 import { eq } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/client.ts';
 import { actorKey } from './federation.schema.ts';
-import { keyCipher } from './key-cipher.ts';
+import { keyCipher } from '../../../shared/crypto/key-cipher.ts';
 
 // RSA para las firmas HTTP que entiende todo el fediverso; Ed25519 para pruebas FEP-8b32.
 const ALGORITHMS = ['RSASSA-PKCS1-v1_5', 'Ed25519'] as const;

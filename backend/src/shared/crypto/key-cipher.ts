@@ -18,9 +18,7 @@ export function keyCipher(hexKey: string) {
           .setAuthTag(tag!);
         return Buffer.concat([decipher.update(data!), decipher.final()]).toString('utf8');
       } catch {
-        throw new Error(
-          'No se pueden descifrar las claves del actor: KEY_ENCRYPTION_KEY no es la original.',
-        );
+        throw new Error('No se puede descifrar: KEY_ENCRYPTION_KEY no es la original.');
       }
     },
   };

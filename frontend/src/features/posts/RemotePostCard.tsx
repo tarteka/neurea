@@ -37,7 +37,10 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
         </p>
       )}
       <header>
-        <Avatar url={author.avatarUrl} name={name} />
+        {/* Repite el enlace del nombre: fuera del tabulador y del lector de pantalla. */}
+        <Link to={`/cuentas/${author.id}`} tabIndex={-1} aria-hidden="true">
+          <Avatar url={author.avatarUrl} name={name} />
+        </Link>
         <div>
           <Link to={`/cuentas/${author.id}`} className="name">
             <strong>{name}</strong>
@@ -55,7 +58,9 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
             </a>
             {post.visibility !== 'public' && ` · ${VISIBILITY_LABELS[post.visibility]}`}
           </span>
-          <span className="muted author">@{author.handle}</span>
+          <Link to={`/cuentas/${author.id}`} className="muted author" tabIndex={-1}>
+            @{author.handle}
+          </Link>
         </div>
       </header>
       <Warned warning={post.contentWarning}>{content}</Warned>

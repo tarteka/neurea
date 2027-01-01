@@ -2,6 +2,22 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.3.0 - 2027-01-01
+
+### Añadido
+
+- Verificación en dos pasos (app de autenticación y códigos de recuperación) en
+  Configuración → Seguridad, y orden `account:disable-2fa` para desactivarla desde la
+  consola. Añade una migración.
+
+### Cambiado
+
+- El perfil muestra cuántas cuentas sigues y cuántas te siguen, y el botón de editar
+  está arriba a la derecha.
+- En las publicaciones, el avatar, el nombre y la dirección del autor abren su perfil.
+- La página del perfil propio pasa de `/perfil` a `/@usuario`. `/perfil` deja de
+  existir: si otra web enlaza ahí con `rel="me"`, cambia el enlace y guarda el perfil.
+
 ## 0.2.0 - 2027-01-01
 
 ### Añadido

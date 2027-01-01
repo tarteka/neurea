@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ConnectionCounts } from '../accounts/ConnectionCounts';
 import { Avatar } from '../../shared/components/Avatar';
 import { ErrorMessage, Loading } from '../../shared/components/Status';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
@@ -26,18 +27,21 @@ export function ProfilePage() {
         <img className="header-image" src={profile.headerUrl} alt="" />
       )}
       <header className="card profile">
-        <Avatar url={profile.avatarUrl} name={name} size="large" />
-        <div>
-          <h1>{name}</h1>
-          <p className="muted">@{profile.username}</p>
-          {profile.bio && <p className="text">{profile.bio}</p>}
-          <ProfileFields fields={profile.fields} />
+        <div className="profile-top">
+          <Avatar url={profile.avatarUrl} name={name} size="large" />
           {status === 'authenticated' && (
             <Link className="button" to="/configuracion">
               <Icon name="edit" />
               Editar perfil
             </Link>
           )}
+        </div>
+        <div>
+          <h1>{name}</h1>
+          <p className="muted">@{profile.username}</p>
+          {profile.bio && <p className="text">{profile.bio}</p>}
+          <ProfileFields fields={profile.fields} />
+          {status === 'authenticated' && <ConnectionCounts />}
         </div>
       </header>
       <h2>Publicaciones</h2>

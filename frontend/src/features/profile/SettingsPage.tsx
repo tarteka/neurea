@@ -11,6 +11,7 @@ import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
 import { RetentionForm } from '../instance/RetentionForm';
 import { PasswordForm } from '../session/PasswordForm';
+import { TwoFactorForm } from '../session/TwoFactorForm';
 import { useSession } from '../session/session-context';
 import {
   type Profile,
@@ -75,7 +76,12 @@ export function SettingsPage() {
             id: 'seguridad',
             label: 'Seguridad',
             icon: 'shield',
-            content: <PasswordForm />,
+            content: (
+              <>
+                <PasswordForm />
+                <TwoFactorForm />
+              </>
+            ),
           },
           {
             id: 'apariencia',
@@ -148,8 +154,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
         <legend>Campos del perfil</legend>
         <p className="muted">
           Un enlace sale como verificado si esa página enlaza a{' '}
-          <code>{`${window.location.origin}/perfil`}</code> con <code>rel="me"</code>. Se
-          comprueba al guardar.
+          <code>{`${window.location.origin}/@${profile.username}`}</code> con{' '}
+          <code>rel="me"</code>. Se comprueba al guardar.
         </p>
         {fields.map((field, i) => (
           <div key={i} className="actions">

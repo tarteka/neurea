@@ -1,6 +1,6 @@
 {
   "name": "neurea",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "description": "Red social unipersonal del Fediverso",
@@ -26,6 +26,7 @@
     "db:migrate": "pnpm --filter backend run db:migrate",
     "account:create": "pnpm --filter backend run account:create",
     "account:password": "pnpm --filter backend run account:password",
+    "account:disable-2fa": "pnpm --filter backend run account:disable-2fa",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs"
   },

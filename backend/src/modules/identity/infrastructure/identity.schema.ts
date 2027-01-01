@@ -5,6 +5,7 @@ import {
   check,
   customType,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -48,6 +49,19 @@ export const session = pgTable(
   },
   (table) => [index('session_expires_at_idx').on(table.expiresAt)],
 );
+
+/** Verificación en dos pasos. Sin `enabledAt`, está a medio activar. */
+export const twoFactor = pgTable('two_factor', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => localAccount.id, { onDelete: 'cascade' }),
+  // Cifrado con KEY_ENCRYPTION_KEY.
+  encryptedSecret: text('encrypted_secret').notNull(),
+  enabledAt: instant('enabled_at'),
+  // Último intervalo aceptado: un código no sirve dos veces.
+  lastStep: integer('last_step').notNull().default(0),
+  recoveryHashes: jsonb('recovery_hashes').$type<string[]>().notNull().default([]),
+});
 
 export const avatar = pgTable('avatar', {
   accountId: uuid('account_id')

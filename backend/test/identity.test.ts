@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { AccountAlreadyExistsError } from '../src/modules/identity/domain/account.ts';
+import { totpCode } from '../src/modules/identity/domain/totp.ts';
 import { createDatabase } from '../src/shared/db/client.ts';
 import { createTestApi } from './test-api.ts';
 import { testDatabaseUrl } from './test-database.ts';
@@ -242,5 +243,98 @@ describe('perfil', () => {
       headers: { cookie },
     });
     expect(response.statusCode).toBe(status);
+  });
+});
+
+describe('verificación en dos pasos', () => {
+  const codeAt = (secret: string, offset = 0) =>
+    totpCode(secret, Math.floor(Date.now() / 30_000) + offset);
+  const signIn = (code?: string) =>
+    request(
+      'POST',
+      '/api/session',
+      json({ username: 'ana', password: PASSWORD, ...(code && { code }) }),
+    );
+
+  async function enable() {
+    const cookie = await login();
+    const setup = await request(
+      'POST',
+      '/api/session/two-factor',
+      json({ password: PASSWORD }, { cookie }),
+    );
+    const { secret } = setup.json<{ secret: string }>();
+    // El intervalo anterior, para que quede libre el actual.
+    const done = await request(
+      'PUT',
+      '/api/session/two-factor',
+      json({ code: codeAt(secret, -1) }, { cookie }),
+    );
+    expect(done.statusCode).toBe(200);
+    return {
+      secret,
+      recoveryCodes: done.json<{ recoveryCodes: string[] }>().recoveryCodes,
+      cookie: String(done.headers['set-cookie']).split(';')[0]!,
+      oldCookie: cookie,
+    };
+  }
+
+  it('no se activa sin la contraseña ni sin confirmar un código', async () => {
+    const cookie = await login();
+    const wrong = await request(
+      'POST',
+      '/api/session/two-factor',
+      json({ password: 'otra' }, { cookie }),
+    );
+    expect(wrong.statusCode).toBe(403);
+    await request(
+      'POST',
+      '/api/session/two-factor',
+      json({ password: PASSWORD }, { cookie }),
+    );
+    // A medio activar, la contraseña sigue bastando.
+    expect((await signIn()).statusCode).toBe(204);
+  });
+
+  it('pide un código al entrar, que solo sirve una vez', async () => {
+    const { secret, cookie, oldCookie } = await enable();
+    expect(await sessionStatus(oldCookie)).toBe(401);
+    expect(await sessionStatus(cookie)).toBe(200);
+    const [row] = await db.execute(sql`select encrypted_secret from two_factor`);
+    expect(row?.['encrypted_secret']).not.toContain(secret);
+
+    const missing = await signIn();
+    expect(missing.statusCode).toBe(401);
+    expect(missing.json()).toMatchObject({ error: 'second_factor_required' });
+    expect(missing.headers['set-cookie']).toBeUndefined();
+
+    const code = codeAt(secret);
+    expect((await signIn(code)).statusCode).toBe(204);
+    expect((await signIn(code)).json()).toMatchObject({ error: 'invalid_code' });
+  });
+
+  it('acepta cada código de recuperación una sola vez', async () => {
+    const { recoveryCodes } = await enable();
+    expect(recoveryCodes).toHaveLength(10);
+    const typed = recoveryCodes[0]!.toLowerCase().replace('-', ' ');
+    expect((await signIn(typed)).statusCode).toBe(204);
+    expect((await signIn(typed)).statusCode).toBe(401);
+  });
+
+  it('limita los intentos de código', async () => {
+    const { secret } = await enable();
+    for (let i = 0; i < 5; i++) expect((await signIn('malo')).statusCode).toBe(401);
+    expect((await signIn(codeAt(secret))).statusCode).toBe(429);
+  });
+
+  it('se desactiva con contraseña y código', async () => {
+    const { secret, cookie } = await enable();
+    const disable = (body: unknown) =>
+      request('DELETE', '/api/session/two-factor', json(body, { cookie }));
+    expect((await disable({ password: PASSWORD, code: 'malo' })).statusCode).toBe(403);
+    expect((await disable({ password: PASSWORD, code: codeAt(secret) })).statusCode).toBe(
+      204,
+    );
+    expect((await signIn()).statusCode).toBe(204);
   });
 });

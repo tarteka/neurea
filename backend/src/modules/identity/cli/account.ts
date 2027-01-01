@@ -1,4 +1,4 @@
-/** Uso: account.ts create | password. La contraseña nunca va en los argumentos. */
+/** Uso: account.ts create | password | disable-2fa. La contraseña nunca va en los argumentos. */
 import { text } from 'node:stream/consumers';
 import { DEFAULTS, normalizeName } from '../../instance/domain/settings.ts';
 import { drizzleSettingsRepository } from '../../instance/infrastructure/drizzle-settings-repository.ts';
@@ -21,8 +21,8 @@ async function createPrompter(): Promise<Prompter> {
 }
 
 const command = process.argv[2];
-if (command !== 'create' && command !== 'password') {
-  console.error('Uso: account.ts create | password');
+if (command !== 'create' && command !== 'password' && command !== 'disable-2fa') {
+  console.error('Uso: account.ts create | password | disable-2fa');
   process.exit(2);
 }
 
@@ -39,23 +39,29 @@ async function askInstanceName(): Promise<string> {
   }
 }
 
-const { client, db } = createDatabase(loadEnv(process.env).DATABASE_URL);
+const env = loadEnv(process.env);
+const { client, db } = createDatabase(env.DATABASE_URL);
 const prompter = await createPrompter();
 try {
-  const { accounts } = createIdentityServices(db);
+  const { accounts, twoFactor } = createIdentityServices(db, env.KEY_ENCRYPTION_KEY);
   const username =
     command === 'create' ? (await prompter.ask('Nombre de usuario: ')).trim() : '';
   if (command === 'create') assertValidUsername(username);
   // Con la entrada redirigida no hay a quién volver a preguntar.
-  const password = await askPassword(prompter, process.stdin.isTTY ? 3 : 1, (message) =>
-    console.error(message),
-  );
+  const newPassword = () =>
+    askPassword(prompter, process.stdin.isTTY ? 3 : 1, (message) =>
+      console.error(message),
+    );
+  const password = command === 'disable-2fa' ? '' : await newPassword();
   if (command === 'create') {
     // Se pregunta antes de crear: un nombre no válido no deja nada a medias.
     const name = await askInstanceName();
     await accounts.create(username, password);
     if (name) await drizzleSettingsRepository(db).save({ name });
     console.log(`Cuenta @${username} creada.`);
+  } else if (command === 'disable-2fa') {
+    await twoFactor.reset();
+    console.log('Verificación en dos pasos desactivada.');
   } else {
     await accounts.changePassword(password);
     console.log('Contraseña cambiada. Se han cerrado todas las sesiones.');

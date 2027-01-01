@@ -1,11 +1,12 @@
-import { and, eq, gt, lte } from 'drizzle-orm';
+import { and, eq, gt, lt, lte, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/client.ts';
 import type {
   AccountRepository,
   AvatarRepository,
   SessionRepository,
+  TwoFactorRepository,
 } from '../domain/ports.ts';
-import { avatar, header, localAccount, session } from './identity.schema.ts';
+import { avatar, header, localAccount, session, twoFactor } from './identity.schema.ts';
 
 export function drizzleAccountRepository(db: Database): AccountRepository {
   return {
@@ -80,6 +81,59 @@ export function drizzleSessionRepository(db: Database): SessionRepository {
     },
     async deleteExpired(now) {
       await db.delete(session).where(lte(session.expiresAt, now));
+    },
+  };
+}
+
+export function drizzleTwoFactorRepository(db: Database): TwoFactorRepository {
+  const own = (accountId: string) => eq(twoFactor.accountId, accountId);
+  return {
+    async find(accountId) {
+      const [row] = await db.select().from(twoFactor).where(own(accountId));
+      if (!row) return null;
+      return {
+        encryptedSecret: row.encryptedSecret,
+        enabled: row.enabledAt !== null,
+        recoveryCodesLeft: row.recoveryHashes.length,
+      };
+    },
+    async savePending(accountId, encryptedSecret) {
+      const values = {
+        encryptedSecret,
+        enabledAt: null,
+        lastStep: 0,
+        recoveryHashes: [],
+      };
+      await db
+        .insert(twoFactor)
+        .values({ accountId, ...values })
+        .onConflictDoUpdate({ target: twoFactor.accountId, set: values });
+    },
+    async enable(accountId, step, recoveryHashes) {
+      await db
+        .update(twoFactor)
+        .set({ enabledAt: new Date(), lastStep: step, recoveryHashes })
+        .where(own(accountId));
+    },
+    // Las dos comprobaciones van en el propio UPDATE: dos accesos a la vez no cuelan.
+    async useStep(accountId, step) {
+      const rows = await db
+        .update(twoFactor)
+        .set({ lastStep: step })
+        .where(and(own(accountId), lt(twoFactor.lastStep, step)))
+        .returning({ id: twoFactor.accountId });
+      return rows.length === 1;
+    },
+    async useRecoveryCode(accountId, hash) {
+      const rows = await db
+        .update(twoFactor)
+        .set({ recoveryHashes: sql`${twoFactor.recoveryHashes} - ${hash}::text` })
+        .where(and(own(accountId), sql`${twoFactor.recoveryHashes} ? ${hash}::text`))
+        .returning({ id: twoFactor.accountId });
+      return rows.length === 1;
+    },
+    async delete(accountId) {
+      await db.delete(twoFactor).where(own(accountId));
     },
   };
 }

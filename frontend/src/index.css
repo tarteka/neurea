@@ -807,7 +807,8 @@ main.welcome {
 .shell > main > .profile {
   flex-direction: column;
 }
-.shell > main > .header-image + .profile > .avatar {
+.shell > main > .header-image + .profile > .avatar,
+.shell > main > .header-image + .profile > .profile-top > .avatar {
   position: relative;
   margin-top: -3.5rem;
   border: 4px solid var(--bg);
@@ -818,6 +819,32 @@ main.welcome {
 }
 .shell > main > .profile a.button {
   margin-top: 0.5rem;
+}
+/* Avatar a la izquierda y la acción arriba a la derecha. */
+.profile-top {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.shell > main > .profile .profile-top a.button {
+  margin: 0;
+}
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.counts a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.counts a:hover {
+  text-decoration: underline;
+}
+.counts strong {
+  color: var(--text);
 }
 @media (max-width: 52rem) {
   .shell > main > .header-image {
@@ -1099,4 +1126,12 @@ label.attach.disabled {
 }
 .counter.over {
   color: var(--danger);
+}
+
+/* El QR necesita fondo claro y margen, también en el tema oscuro. */
+.qr {
+  align-self: center;
+  background: #fff;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
 }

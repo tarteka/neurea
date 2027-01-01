@@ -58,7 +58,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.2.0';
+export const SOFTWARE_VERSION = '0.3.0';
 
 export interface FederationDependencies {
   origin: string;
@@ -192,7 +192,7 @@ export function createActivityPub(deps: FederationDependencies) {
       preferredUsername: actor.username,
       name: actor.displayName || actor.username,
       summary: textToHtml(actor.bio),
-      url: new URL('/perfil', deps.origin),
+      url: new URL(`/@${actor.username}`, deps.origin),
       published: instant(actor.createdAt),
       ...(actor.avatarUpdatedAt && {
         icon: new Image({

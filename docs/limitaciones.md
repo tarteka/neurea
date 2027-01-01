@@ -144,14 +144,30 @@ está planificado por fases se sigue en el [roadmap](roadmap.md).
 - Al dejar de seguir, lo ya descargado se conserva, aunque sale del inicio.
 - No hay suscripción a relés.
 
+## Verificación en dos pasos
+
+- Solo códigos de app (TOTP); no hay llaves de seguridad ni passkeys.
+- Los códigos de recuperación no se pueden renovar sin desactivar y volver a activar.
+- Con la contraseña robada se pueden agotar los intentos de código y dejar fuera al
+  dueño durante 15 minutos cada vez: cambia la contraseña desde la consola.
+- Si se cambia `KEY_ENCRYPTION_KEY`, los códigos de la app dejan de poder comprobarse;
+  se arregla con `account:disable-2fa`.
+
+## Pruebas
+
+- `timeline federado > ignora lo que no es público, ajeno o de cuentas no seguidas`
+  (`relationships.test.ts`) ha fallado una vez y ha pasado al repetir: sin investigar.
+
 ## Perfil
 
 - Los enlaces se verifican solo al guardar el perfil; si la página cambia después, la
   marca sigue. Para Mastodon la verificación la hace cada servidor por su cuenta.
-- La página enlazada debe enlazar a `/perfil` con `rel="me"`, y solo se aceptan
+- La página enlazada debe enlazar a `/@usuario` con `rel="me"`, y solo se aceptan
   direcciones HTTPS.
 - De las cuentas remotas se muestran cabecera y campos, sin marca de verificado, y
   solo si se han actualizado desde este cambio.
+- `/@usuario` solo sirve la página web: pegar esa dirección en el buscador de otro
+  servidor probablemente no encuentre la cuenta. Hay que buscar `@usuario@dominio`.
 
 ## Interacciones y avisos
 

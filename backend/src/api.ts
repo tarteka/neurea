@@ -84,13 +84,21 @@ const MENTION_TIMEOUT_MS = 5000;
 export function createApi(options: ApiOptions) {
   const { db, origin, kv, queue, keyEncryptionKey } = options;
   const postRepository = drizzlePostRepository(db);
+  const profilePath = async (): Promise<string | null> => {
+    const actor = await identity.profile.find();
+    return actor ? `/@${actor.username}` : null;
+  };
   // La federación difunde los cambios y a la vez lee de los módulos: se enlaza tarde.
   const identity = createIdentityServices(
     db,
+    keyEncryptionKey,
     { profileChanged: () => activityPub.publisher.profileChanged() },
     linkVerifier({
-      // La página enlazada puede apuntar al perfil web o al identificador del actor.
-      profileUrls: [new URL('/perfil', origin).href],
+      // La página enlazada debe apuntar al perfil web.
+      profileUrls: async (): Promise<string[]> => {
+        const path = await profilePath();
+        return path ? [new URL(path, origin).href] : [];
+      },
       ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
     }),
   );
@@ -639,6 +647,11 @@ export function createApi(options: ApiOptions) {
       return pruneRemotePosts(db, new Date(now.getTime() - days * 86_400_000));
     },
     federation: activityPub.federation,
-    federationRoutes: federationPlugin(activityPub.federation, origin, isBlocked),
+    federationRoutes: federationPlugin(
+      activityPub.federation,
+      origin,
+      isBlocked,
+      profilePath,
+    ),
   };
 }
