@@ -2,6 +2,14 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.11.1 - 2027-01-02
+
+### Seguridad
+
+- Los adjuntos de las publicaciones para seguidores y de los mensajes directos ya no se pueden
+  guardar en cachés compartidas.
+- Los archivos propios se envían por trozos, sin cargarlos enteros en memoria.
+
 ## 0.11.0 - 2027-01-01
 
 ### Añadido

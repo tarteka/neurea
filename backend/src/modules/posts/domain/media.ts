@@ -1,3 +1,5 @@
+import type { Visibility } from './visibility.ts';
+
 /** Imágenes, audio y vídeo propios adjuntos a publicaciones. */
 export const MAX_ATTACHMENTS = 4;
 export const DESCRIPTION_MAX_LENGTH = 1500;
@@ -37,6 +39,8 @@ export interface MediaRepository {
   }): Promise<MediaInfo>;
   /** Sin el contenido. */
   find(id: string): Promise<MediaInfo | null>;
+  /** El de una publicación, con lo visible que es esta. */
+  findPublished(id: string): Promise<(MediaInfo & { visibility: Visibility }) | null>;
   /** `length` bytes a partir de `start`: no hace falta cargar el archivo entero. */
   read(id: string, start: number, length: number): Promise<Uint8Array>;
   /** Solo mientras no esté publicado. */
@@ -75,4 +79,23 @@ export function sniffAudioVideo(data: Uint8Array): string | null {
   }
   const frame = data[0] === 0xff && [0xfb, 0xf3, 0xf2].includes(data[1] ?? 0);
   return ascii(data, 0, 3) === 'ID3' || frame ? 'audio/mpeg' : null;
+}
+
+/** Lo que se tiene a la vez en memoria al enviar un archivo. */
+export const SEND_CHUNK_BYTES = 1024 * 1024;
+
+/** De `start` a `end`, ambos incluidos, leídos de uno en uno según se envían. */
+export async function* chunks(
+  read: (start: number, length: number) => Promise<Uint8Array>,
+  start: number,
+  end: number,
+  size = SEND_CHUNK_BYTES,
+): AsyncGenerator<Buffer> {
+  for (let from = start; from <= end; from += size) {
+    const length = Math.min(size, end - from + 1);
+    const data = await read(from, length);
+    // Borrado a medio envío: mejor cortar que dar por entero un archivo incompleto.
+    if (data.byteLength !== length) throw new Error('El archivo ha cambiado.');
+    yield Buffer.from(data);
+  }
 }

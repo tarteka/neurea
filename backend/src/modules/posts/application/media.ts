@@ -49,10 +49,7 @@ export function mediaUseCases(deps: {
       return { id, width, height, mediaType };
     },
     /** Solo se sirven los que forman parte de una publicación. */
-    async published(id: string) {
-      const found = await media.find(id);
-      return found?.postId ? found : null;
-    },
+    published: media.findPublished.bind(media),
     read: media.read.bind(media),
   };
 }

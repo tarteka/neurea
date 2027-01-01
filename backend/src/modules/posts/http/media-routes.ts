@@ -1,8 +1,10 @@
+import { Readable } from 'node:stream';
 import type { FastifyPluginAsync, onRequestAsyncHookHandler } from 'fastify';
 import { z } from 'zod';
 import { parseInput } from '../../../shared/http/parse.ts';
 import type { mediaUseCases } from '../application/media.ts';
-import { MAX_AV_BYTES } from '../domain/media.ts';
+import { chunks, MAX_AV_BYTES } from '../domain/media.ts';
+import { isOpen } from '../domain/visibility.ts';
 
 const paramsSchema = z.object({ id: z.uuid() });
 
@@ -26,8 +28,12 @@ export function mediaRoutes(
       const found = await deps.published(parseInput(paramsSchema, request.params).id);
       if (!found) return reply.code(404).send({ error: 'not_found' });
       reply
-        .header('cache-control', 'public, max-age=86400')
-        // Es público: otros servidores y sus webs pueden incrustarlo.
+        // Lo de seguidores y lo directo solo puede guardarlo quien lo pide.
+        .header(
+          'cache-control',
+          `${isOpen(found.visibility) ? 'public' : 'private'}, max-age=86400`,
+        )
+        // Otros servidores y sus webs pueden incrustarlo.
         .header('cross-origin-resource-policy', 'cross-origin')
         .header('accept-ranges', 'bytes');
       // Los reproductores piden trozos para poder avanzar.
@@ -39,8 +45,11 @@ export function mediaRoutes(
       if (range) {
         reply.code(206).header('content-range', `bytes ${start}-${end}/${found.size}`);
       }
-      const data = await deps.read(found.id, start, end - start + 1);
-      return reply.type(found.mediaType).send(Buffer.from(data));
+      reply.type(found.mediaType).header('content-length', end - start + 1);
+      // Por trozos, para no tener el archivo entero en memoria en cada descarga.
+      const read = (from: number, length: number) => deps.read(found.id, from, length);
+      const body = request.method === 'HEAD' ? [] : chunks(read, start, end);
+      return reply.send(Readable.from(body));
     });
 
     // El cuerpo es el archivo tal cual. Ámbito propio para no aceptar binarios fuera.

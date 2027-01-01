@@ -173,6 +173,9 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 - Las imágenes se recodifican a WebP, y al audio y al vídeo se les quitan los metadatos
   con ffmpeg. Todo se guarda en PostgreSQL y entra en la copia de seguridad.
 - De los archivos remotos se guarda la dirección, no el archivo.
+- Los archivos propios se sirven sin sesión, porque los otros servidores los descargan así: su
+  protección es una dirección aleatoria, también en lo de seguidores y en lo directo, cuya caché
+  es privada. Se envían por trozos.
 
 ## Cronologías, conversaciones y etiquetas
 

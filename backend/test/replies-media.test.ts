@@ -146,6 +146,8 @@ describe('imágenes', () => {
     expect(body.attachments).toMatchObject([{ description: 'un cuadro verde' }]);
     const file = await instance.app.inject({ url: body.attachments[0]!.url });
     expect(file.headers['content-type']).toBe('image/webp');
+    expect(file.headers['cache-control']).toBe('public, max-age=86400');
+    expect(file.headers['content-length']).toBe(String(file.rawPayload.byteLength));
 
     const sent = await instance.received(Create);
     const note = (await sent.getObject()) as Note;
@@ -163,6 +165,24 @@ describe('imágenes', () => {
     await instance.request('DELETE', `/api/posts/${body.id}`);
     const after = await instance.app.inject({ url: `/api/media/${mediaId}` });
     expect(after.statusCode).toBe(404);
+  });
+
+  it('no deja en cachés compartidas lo que no es público', async () => {
+    const instance = await setup();
+    // Un mensaje directo necesita a quién.
+    await instance.request('GET', `/api/accounts/search?q=${remote.actorUri.href}`);
+    const bob = `@bob@${new URL(remote.origin).host}`;
+    for (const visibility of ['followers', 'direct']) {
+      const uploaded = await instance.upload(await png());
+      const { body } = await instance.request('POST', '/api/posts', {
+        content: `${bob} solo para algunos`,
+        visibility,
+        media: [{ id: uploaded.json<{ id: string }>().id, description: '' }],
+      });
+      const url = body.attachments[0]!.url;
+      const file = await instance.app.inject({ url });
+      expect(file.headers['cache-control']).toBe('private, max-age=86400');
+    }
   });
 
   it('exige sesión, el mismo origen y que sea una imagen', async () => {

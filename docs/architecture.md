@@ -172,6 +172,9 @@ are handled.
 - Images are re-encoded to WebP, and audio and video have their metadata stripped with
   ffmpeg. Everything is stored in PostgreSQL and included in the backup.
 - For remote files only the address is stored, not the file.
+- Your own files are served without a session, because other servers download them that way:
+  what protects them is a random address, also for followers-only and direct posts, whose cache
+  is private. They are sent in chunks.
 
 ## Timelines, conversations and tags
 

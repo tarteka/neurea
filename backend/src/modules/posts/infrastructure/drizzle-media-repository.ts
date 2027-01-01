@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/client.ts';
 import type { MediaRepository } from '../domain/media.ts';
-import { media } from './posts.schema.ts';
+import { media, post } from './posts.schema.ts';
 
 export function drizzleMediaRepository(db: Database): MediaRepository {
   const info = {
@@ -22,6 +22,14 @@ export function drizzleMediaRepository(db: Database): MediaRepository {
     },
     async find(id) {
       const [row] = await db.select(info).from(media).where(eq(media.id, id));
+      return row ?? null;
+    },
+    async findPublished(id) {
+      const [row] = await db
+        .select({ ...info, visibility: post.visibility })
+        .from(media)
+        .innerJoin(post, eq(post.id, media.postId))
+        .where(eq(media.id, id));
       return row ?? null;
     },
     async read(id, start, length) {
