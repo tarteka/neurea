@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { type AboutSettings, getAboutSettings, saveAboutSettings } from './api';
+import { t } from '../../shared/i18n';
 
 export function AboutForm() {
   const [settings, setSettings] = useState<AboutSettings | null>(null);
@@ -37,7 +38,7 @@ export function AboutForm() {
     setError('');
     try {
       await saveAboutSettings(settings!);
-      setMessage('Guardado.');
+      setMessage(t('common.saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -47,12 +48,12 @@ export function AboutForm() {
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="about-form-title">
-      <h2 id="about-form-title">Página «Acerca de»</h2>
+      <h2 id="about-form-title">{t('about.formTitle')}</h2>
       <p className="muted">
-        La ve cualquiera, también sin sesión. <Link to="/acerca">Verla</Link>
+        {t('about.formHint')} <Link to="/acerca">{t('about.seeIt')}</Link>
       </p>
       <label>
-        Sobre esta instancia (admite Markdown)
+        {t('about.textField')}
         <textarea
           rows={6}
           value={settings.about}
@@ -61,7 +62,7 @@ export function AboutForm() {
         />
       </label>
       <label>
-        Correo de contacto (opcional)
+        {t('about.email')}
         <input
           type="email"
           value={settings.contactEmail}
@@ -70,7 +71,7 @@ export function AboutForm() {
         />
       </label>
       <fieldset className="stack">
-        <legend>Reglas del servidor</legend>
+        <legend>{t('about.rules')}</legend>
         {rules.map((rule, i) => (
           <div key={i} className="rule-row">
             {/* El campo ya se anuncia como «Regla N». */}
@@ -80,7 +81,7 @@ export function AboutForm() {
             <textarea
               className="rule"
               rows={2}
-              aria-label={`Regla ${i + 1}`}
+              aria-label={t('about.rule', { n: i + 1 })}
               value={rule}
               maxLength={500}
               onChange={(event) =>
@@ -92,7 +93,7 @@ export function AboutForm() {
             <div className="actions">
               <button
                 type="button"
-                aria-label={`Subir la regla ${i + 1}`}
+                aria-label={t('about.ruleUp', { n: i + 1 })}
                 disabled={i === 0}
                 onClick={() => move(i, i - 1)}
               >
@@ -100,7 +101,7 @@ export function AboutForm() {
               </button>
               <button
                 type="button"
-                aria-label={`Bajar la regla ${i + 1}`}
+                aria-label={t('about.ruleDown', { n: i + 1 })}
                 disabled={i === rules.length - 1}
                 onClick={() => move(i, i + 1)}
               >
@@ -108,10 +109,10 @@ export function AboutForm() {
               </button>
               <button
                 type="button"
-                aria-label={`Quitar la regla ${i + 1}`}
+                aria-label={t('about.ruleRemove', { n: i + 1 })}
                 onClick={() => change({ rules: rules.filter((_, at) => at !== i) })}
               >
-                Quitar
+                {t('common.remove')}
               </button>
             </div>
           </div>
@@ -121,7 +122,7 @@ export function AboutForm() {
           disabled={rules.length >= 30}
           onClick={() => change({ rules: [...rules, ''] })}
         >
-          Añadir regla
+          {t('about.addRule')}
         </button>
       </fieldset>
       <label className="choice">
@@ -130,12 +131,12 @@ export function AboutForm() {
           checked={settings.showModeration}
           onChange={(event) => change({ showModeration: event.target.checked })}
         />
-        Publicar los servidores moderados y sus motivos (nunca cuentas concretas)
+        {t('about.showModeration')}
       </label>
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>
-        Guardar «Acerca de»
+        {t('about.save')}
       </button>
     </form>
   );

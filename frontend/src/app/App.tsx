@@ -21,12 +21,13 @@ import { SettingsPage } from '../features/profile/SettingsPage';
 import { SessionProvider } from '../features/session/SessionProvider';
 import { ErrorMessage, Loading } from '../shared/components/Status';
 import { Layout } from './Layout';
+import { t } from '../shared/i18n';
 
 function NotFound() {
   return (
     <>
-      <h1>Página no encontrada</h1>
-      <Link to="/">Volver al inicio</Link>
+      <h1>{t('app.notFound')}</h1>
+      <Link to="/">{t('app.backHome')}</Link>
     </>
   );
 }

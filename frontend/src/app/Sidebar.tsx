@@ -7,14 +7,15 @@ import { Avatar } from '../shared/components/Avatar';
 import { Brand } from '../shared/components/Brand';
 import { Icon, type IconName } from '../shared/components/Icon';
 import { toTop } from '../shared/scroll';
+import { t } from '../shared/i18n';
 
 const LINKS: { to: string; label: string; icon: IconName }[] = [
-  { to: '/fediverso', label: 'Fediverso', icon: 'globe' },
-  { to: '/conexiones', label: 'Conexiones', icon: 'users' },
-  { to: '/etiquetas', label: 'Etiquetas', icon: 'hash' },
-  { to: '/moderacion', label: 'Moderación', icon: 'shield' },
-  { to: '/configuracion', label: 'Configuración', icon: 'settings' },
-  { to: '/acerca', label: 'Acerca de', icon: 'info' },
+  { to: '/fediverso', label: t('nav.federated'), icon: 'globe' },
+  { to: '/conexiones', label: t('nav.connections'), icon: 'users' },
+  { to: '/etiquetas', label: t('nav.tags'), icon: 'hash' },
+  { to: '/moderacion', label: t('nav.moderation'), icon: 'shield' },
+  { to: '/configuracion', label: t('nav.settings'), icon: 'settings' },
+  { to: '/acerca', label: t('nav.about'), icon: 'info' },
 ];
 
 interface SidebarProps {
@@ -69,33 +70,37 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
           aria-controls="menu"
           onClick={() => setOpenAt(open ? null : pathname)}
         >
-          <Icon name="menu" /> Menú
+          <Icon name="menu" /> {t('nav.menu')}
         </button>
       </div>
       <div id="menu" className="sidebar-menu">
         <nav
-          aria-label="Principal"
+          aria-label={t('nav.main')}
           onClick={(event) => {
             close();
             if ((event.target as Element).closest('a')) toTop();
           }}
         >
           <div className="quick">
-            <NavLink to="/" end aria-label="Inicio" title="Inicio">
+            <NavLink to="/" end aria-label={t('nav.home')} title={t('nav.home')}>
               <Icon name="home" />
             </NavLink>
-            <NavLink to="/buscar" aria-label="Buscar" title="Buscar">
+            <NavLink to="/buscar" aria-label={t('nav.search')} title={t('nav.search')}>
               <Icon name="search" />
             </NavLink>
-            <NavLink to="/mensajes" aria-label="Mensajes" title="Mensajes">
+            <NavLink
+              to="/mensajes"
+              aria-label={t('nav.messages')}
+              title={t('nav.messages')}
+            >
               <Icon name="mail" />
             </NavLink>
             <NotificationsLink />
             {profile && (
               <NavLink
                 to={`/@${profile.username}`}
-                aria-label="Perfil"
-                title={`Perfil de @${profile.username}`}
+                aria-label={t('nav.profile')}
+                title={t('nav.profileOf', { username: profile.username })}
               >
                 <Avatar url={profile.avatarUrl} name={name} />
               </NavLink>
@@ -109,25 +114,25 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
               onCompose();
             }}
           >
-            <Icon name="edit" /> Nueva publicación
+            <Icon name="edit" /> {t('nav.newPost')}
           </button>
           {LINKS.map(({ to, label, icon }) => (
             <NavLink key={to} to={to} end={to === '/etiquetas'}>
               <Icon name={icon} /> {label}
             </NavLink>
           ))}
-          <p className="section">Listas</p>
+          <p className="section">{t('nav.lists')}</p>
           {lists.map((list) => (
             <NavLink key={list.id} to={`/listas/${list.id}`}>
               <Icon name="list" /> {list.title}
             </NavLink>
           ))}
           <NavLink to="/listas" end>
-            <Icon name="plus" /> Crear lista
+            <Icon name="plus" /> {t('nav.createList')}
           </NavLink>
         </nav>
         <button type="button" className="logout" onClick={onLogout}>
-          <Icon name="logout" /> Salir
+          <Icon name="logout" /> {t('nav.logout')}
         </button>
       </div>
     </header>

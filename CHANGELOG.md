@@ -2,6 +2,23 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- La web también en inglés. Usa el idioma del navegador y se puede cambiar en
+  Configuración → Apariencia → Idioma.
+- Guía para colaborar en las traducciones (`CONTRIBUTING.md`).
+
+### Cambiado
+
+- En el perfil de otra cuenta, «Te sigue» va junto a su nombre.
+
+### Corregido
+
+- El círculo del icono «Ver en su servidor» quedaba descentrado.
+- Adjuntar un archivo de más de 40 MB daba un error genérico.
+
 ## 0.4.4 - 2027-01-01
 
 ### Añadido

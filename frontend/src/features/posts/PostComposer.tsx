@@ -13,6 +13,7 @@ import { MentionTextarea } from './MentionTextarea';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import { type PickedFile, releasePreviews } from './picked-file';
 import { VISIBILITY_LABELS } from './visibility';
+import { t } from '../../shared/i18n';
 
 const VISIBILITY_ICONS: Record<Visibility, IconName> = {
   public: 'globe',
@@ -94,9 +95,9 @@ export function PostComposer(props: PostComposerProps) {
   const counter = `${id}-count`;
   return (
     <form className="card stack composer" onSubmit={submit}>
-      <label className="pill" title="Quién puede verlo">
+      <label className="pill" title={t('post.whoSees')}>
         <Icon name={VISIBILITY_ICONS[visibility]} />
-        <span className="sr-only">Quién puede verlo</span>
+        <span className="sr-only">{t('post.whoSees')}</span>
         <select
           value={visibility}
           onChange={(event) => setVisibility(event.target.value as Visibility)}
@@ -110,13 +111,13 @@ export function PostComposer(props: PostComposerProps) {
       </label>
       <WarningField key={round} value={warning} onChange={setWarning} />
       <label htmlFor={id} className="sr-only">
-        {reply ? 'Tu respuesta' : '¿Qué estás pensando?'}
+        {reply ? t('post.yourReply') : t('post.thinking')}
       </label>
       <MentionTextarea
         ref={textRef}
         id={id}
         rows={3}
-        placeholder={reply ? 'Escribe tu respuesta' : '¿Qué estás pensando?'}
+        placeholder={reply ? t('post.writeReply') : t('post.thinking')}
         value={content}
         onChange={setContent}
         onKeyDown={shortcut}
@@ -132,8 +133,7 @@ export function PostComposer(props: PostComposerProps) {
       {visibility === 'direct' && (
         <p className="note">
           <Icon name="mail" />
-          Solo para las cuentas que menciones (@usuario@dominio). No va cifrado: quien
-          administre su servidor puede leerlo.
+          {t('post.directNote')}
         </p>
       )}
       {error && <ErrorMessage message={error} />}
@@ -161,7 +161,7 @@ export function PostComposer(props: PostComposerProps) {
           {length}/{maxPostLength}
         </span>
         <button className="primary" type="submit" disabled={!canPublish}>
-          {reply ? 'Responder' : 'Publicar'}
+          {reply ? t('post.reply') : t('post.publish')}
         </button>
       </div>
     </form>

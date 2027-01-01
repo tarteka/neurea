@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../shared/components/Icon';
+import { t } from '../../shared/i18n';
 
 interface ImageViewerProps {
   url: string;
@@ -23,7 +24,7 @@ export function ImageViewer({ url, description, onClose }: ImageViewerProps) {
     <dialog
       ref={dialog}
       className="image-viewer"
-      aria-label="Imagen ampliada"
+      aria-label={t('media.enlarged')}
       onClose={onClose}
       onClick={(event) => {
         if ((event.target as Element).tagName !== 'IMG') onClose();
@@ -32,15 +33,15 @@ export function ImageViewer({ url, description, onClose }: ImageViewerProps) {
       <button
         type="button"
         className="action"
-        aria-label="Cerrar"
-        title="Cerrar"
+        aria-label={t('common.close')}
+        title={t('common.close')}
         onClick={onClose}
       >
         <Icon name="close" />
       </button>
       <img
         src={url}
-        alt={description || 'Imagen sin descripción'}
+        alt={description || t('media.noDescription')}
         referrerPolicy="no-referrer"
       />
       {description && <p>{description}</p>}

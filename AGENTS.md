@@ -24,7 +24,9 @@ cambiar código.
 - Cada esquema Drizzle vive en `modules/<módulo>/infrastructure/*.schema.ts`.
 - No edites migraciones ya publicadas; crea una nueva.
 - Sin abstracciones ni carpetas vacías "por si acaso".
-- Documentación y textos de interfaz en español; identificadores en inglés.
+- Documentación en español; identificadores en inglés. Los textos de interfaz van en
+  `frontend/src/locales` (español de referencia e inglés), nunca en los componentes; ver
+  [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Seguridad
 

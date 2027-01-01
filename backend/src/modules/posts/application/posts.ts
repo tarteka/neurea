@@ -69,7 +69,10 @@ export function postUseCases(deps: {
     const mentions: Mention[] = (await deps.mentions?.resolve(content)) ?? [];
     // Lo privado no puede perder destinatarios sin avisar.
     if (!isOpen(visibility) && mentions.length < extractHandles(content).length) {
-      throw new InvalidInputError('No se ha podido encontrar a alguien mencionado.');
+      throw new InvalidInputError(
+        'No se ha podido encontrar a alguien mencionado.',
+        'mention_not_found',
+      );
     }
     for (const mention of kept) {
       if (!mentions.some((m) => m.actorUri === mention.actorUri)) mentions.push(mention);
@@ -79,7 +82,10 @@ export function postUseCases(deps: {
       mentions.push({ handle, actorUri, url: authorUrl });
     }
     if (visibility === 'direct' && mentions.length === 0) {
-      throw new InvalidInputError('Un mensaje directo debe mencionar a alguien.');
+      throw new InvalidInputError(
+        'Un mensaje directo debe mencionar a alguien.',
+        'direct_without_mention',
+      );
     }
     return mentions;
   }
@@ -91,21 +97,28 @@ export function postUseCases(deps: {
     postId: string | null = null,
   ): Promise<Attachment[]> {
     if (requested.length > MAX_ATTACHMENTS) {
-      throw new InvalidInputError(`Máximo ${MAX_ATTACHMENTS} archivos.`);
+      throw new InvalidInputError(
+        `Máximo ${MAX_ATTACHMENTS} archivos.`,
+        'too_many_attachments',
+        { max: MAX_ATTACHMENTS },
+      );
     }
     if (new Set(requested.map((item) => item.id)).size !== requested.length) {
-      throw new InvalidInputError('Hay un archivo repetido.');
+      throw new InvalidInputError('Hay un archivo repetido.', 'duplicate_file');
     }
     return Promise.all(
       requested.map(async ({ id, description }) => {
         const found = await media.find(id);
         const usable = found && (found.postId === null || found.postId === postId);
         if (!found || found.accountId !== authorId || !usable) {
-          throw new InvalidInputError('El archivo ya no está disponible.');
+          throw new InvalidInputError('El archivo ya no está disponible.', 'file_gone');
         }
         const text = description.trim();
         if ([...text].length > DESCRIPTION_MAX_LENGTH) {
-          throw new InvalidInputError('La descripción del archivo es muy larga.');
+          throw new InvalidInputError(
+            'La descripción del archivo es muy larga.',
+            'file_description_too_long',
+          );
         }
         const { width, height, mediaType } = found;
         return { id, description: text, width, height, mediaType };
@@ -128,7 +141,10 @@ export function postUseCases(deps: {
         await deps.maxLength?.(),
       );
       if (inReplyToId && inReplyToRemoteId) {
-        throw new InvalidInputError('Solo se puede responder a una publicación.');
+        throw new InvalidInputError(
+          'Solo se puede responder a una publicación.',
+          'reply_single',
+        );
       }
       let inherited: Visibility = 'public';
       // Al contestar algo privado propio, lo reciben las mismas cuentas.
@@ -136,14 +152,18 @@ export function postUseCases(deps: {
       if (inReplyToId) {
         const parent = await posts.findById(inReplyToId);
         if (!parent || parent.deletedAt) {
-          throw new InvalidInputError('La publicación a la que respondes no existe.');
+          throw new InvalidInputError(
+            'La publicación a la que respondes no existe.',
+            'reply_target_missing',
+          );
         }
         inherited = parent.visibility;
         if (!isOpen(parent.visibility)) kept = parent.mentions;
       }
       let remoteParent: RemoteParent | null = null;
       if (inReplyToRemoteId) {
-        if (!deps.remoteParent) throw new InvalidInputError('No se puede responder.');
+        if (!deps.remoteParent)
+          throw new InvalidInputError('No se puede responder.', 'cannot_reply');
         const { visibility, ...parent } = await deps.remoteParent(inReplyToRemoteId);
         remoteParent = parent;
         inherited = visibility;

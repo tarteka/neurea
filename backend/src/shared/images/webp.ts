@@ -24,7 +24,11 @@ export async function toWebp(
   if (input.byteLength > maxBytes || !isAllowedImage(input, animated)) {
     const formats = animated ? 'JPEG, PNG, WebP o GIF' : 'JPEG, PNG o WebP';
     const size = maxBytes < 1024 * 1024 ? `${maxBytes / 1024} KB` : '5 MB';
-    throw new InvalidInputError(`La imagen debe ser ${formats} de hasta ${size}.`);
+    throw new InvalidInputError(
+      `La imagen debe ser ${formats} de hasta ${size}.`,
+      'image_type',
+      { formats: animated ? 'JPEG, PNG, WebP, GIF' : 'JPEG, PNG, WebP', size },
+    );
   }
   try {
     // El límite de puntos cuenta los de todos los fotogramas.
@@ -41,6 +45,6 @@ export async function toWebp(
       .toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.pageHeight ?? info.height };
   } catch {
-    throw new InvalidInputError('No se pudo leer la imagen.');
+    throw new InvalidInputError('No se pudo leer la imagen.', 'image_unreadable');
   }
 }

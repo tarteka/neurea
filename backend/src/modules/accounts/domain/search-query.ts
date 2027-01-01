@@ -9,5 +9,8 @@ export function parseSearchQuery(input: string): SearchQuery {
   const match = HANDLE.exec(value);
   if (match) return { handle: `@${match[1]}@${match[3]!.toLowerCase()}` };
   if (/^https?:\/\//i.test(value) && URL.canParse(value)) return { url: new URL(value) };
-  throw new InvalidInputError('Escribe @usuario@dominio o la dirección del perfil.');
+  throw new InvalidInputError(
+    'Escribe @usuario@dominio o la dirección del perfil.',
+    'search_format',
+  );
 }

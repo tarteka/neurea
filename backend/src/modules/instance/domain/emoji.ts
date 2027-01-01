@@ -20,6 +20,7 @@ export function checkShortcode(shortcode: string): string {
   if (!/^[A-Za-z0-9_]{2,32}$/.test(shortcode)) {
     throw new InvalidInputError(
       'El nombre del emoticono admite de 2 a 32 letras sin acento, números o «_».',
+      'emoji_name',
     );
   }
   return shortcode;

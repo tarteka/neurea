@@ -1,5 +1,6 @@
 import { Emojified } from '../../shared/emoji/Emojified';
 import { RemoteHtml } from '../../shared/components/RemoteHtml';
+import { t } from '../../shared/i18n';
 
 interface Field {
   name: string;
@@ -29,7 +30,7 @@ export function ProfileFields({ fields }: { fields: Field[] }) {
               <Emojified text={field.value ?? ''} />
             )}
             {field.verifiedAt && (
-              <span title="Esta página enlaza a tu perfil"> ✓ verificado</span>
+              <span title={t('profile.verifiedHint')}> ✓ {t('profile.verified')}</span>
             )}
           </dd>
         </div>

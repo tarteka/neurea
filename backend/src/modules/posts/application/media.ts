@@ -24,7 +24,10 @@ export function mediaUseCases(deps: {
       return { ...(await deps.process(input)), mediaType: 'image/webp' };
     }
     if (input.byteLength > MAX_AV_BYTES) {
-      throw new InvalidInputError('El audio o vídeo no puede superar 40 MB.');
+      throw new InvalidInputError(
+        'El audio o vídeo no puede superar 40 MB.',
+        'av_too_big',
+      );
     }
     const data = await deps.clean(input, mediaType);
     return { data, width: 0, height: 0, mediaType };
@@ -34,7 +37,10 @@ export function mediaUseCases(deps: {
     async upload(accountId: string, input: Uint8Array) {
       await media.removePending(new Date(Date.now() - PENDING_TTL_MS));
       if ((await media.countPending()) >= MAX_PENDING_UPLOADS) {
-        throw new InvalidInputError('Demasiados archivos subidos sin publicar.');
+        throw new InvalidInputError(
+          'Demasiados archivos subidos sin publicar.',
+          'too_many_uploads',
+        );
       }
       const { id, width, height, mediaType } = await media.insert({
         accountId,

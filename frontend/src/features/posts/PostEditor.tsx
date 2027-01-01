@@ -10,6 +10,7 @@ import { FormatButton } from './FormatButton';
 import { MentionTextarea } from './MentionTextarea';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import type { PickedFile } from './picked-file';
+import { t } from '../../shared/i18n';
 
 interface PostEditorProps {
   post: Post;
@@ -25,7 +26,7 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
   const [files, setFiles] = useState<PickedFile[]>(() =>
     post.attachments.map((file, i) => ({
       id: file.id,
-      name: `archivo ${i + 1}`,
+      name: t('post.file', { n: i + 1 }),
       description: file.description,
       mediaType: file.mediaType ?? 'image/webp',
       previewUrl: file.url,
@@ -62,7 +63,7 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
     <form className="stack composer" onSubmit={save}>
       <WarningField value={warning} onChange={setWarning} />
       <label htmlFor={id} className="sr-only">
-        Editar publicación
+        {t('post.editLabel')}
       </label>
       <MentionTextarea
         ref={textRef}
@@ -94,10 +95,10 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
           {length}/{maxPostLength}
         </span>
         <button type="button" onClick={onCancel}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button className="primary" type="submit" disabled={!valid || busy}>
-          Guardar
+          {t('common.save')}
         </button>
       </div>
     </form>

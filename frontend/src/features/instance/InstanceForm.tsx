@@ -3,6 +3,7 @@ import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { DEFAULT_LOGO, type Instance, useInstance } from '../../shared/instance';
 import { removeLogo, updateInstance, uploadLogo } from './api';
+import { t } from '../../shared/i18n';
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
@@ -39,7 +40,7 @@ export function InstanceForm() {
     event.preventDefault();
     void run(
       () => updateInstance({ name, description, maxPostLength: Number(maxPostLength) }),
-      'Instancia guardada.',
+      t('instance.saved'),
     );
   }
 
@@ -49,21 +50,21 @@ export function InstanceForm() {
     // Permite volver a elegir el mismo archivo.
     input.value = '';
     if (!file) return;
-    if (file.size > MAX_LOGO_BYTES) setError('La imagen no puede superar 5 MB.');
-    else void run(() => uploadLogo(file), 'Logotipo cambiado.');
+    if (file.size > MAX_LOGO_BYTES) setError(t('instance.tooBig'));
+    else void run(() => uploadLogo(file), t('instance.logoChanged'));
   }
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="instance-title">
-      <h2 id="instance-title">Instancia</h2>
+      <h2 id="instance-title">{t('instance.title')}</h2>
       <img
         src={instance.logoUrl ?? DEFAULT_LOGO}
-        alt="Logotipo actual"
+        alt={t('instance.currentLogo')}
         width="72"
         height="72"
       />
       <label>
-        Logotipo nuevo (JPEG, PNG o WebP, hasta 5 MB)
+        {t('instance.newLogo')}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -75,13 +76,13 @@ export function InstanceForm() {
         <button
           type="button"
           disabled={busy}
-          onClick={() => void run(removeLogo, 'Se usa el logotipo original.')}
+          onClick={() => void run(removeLogo, t('instance.originalUsed'))}
         >
-          Volver al logotipo original
+          {t('instance.restoreLogo')}
         </button>
       )}
       <label>
-        Nombre de la instancia
+        {t('instance.name')}
         <input
           value={name}
           maxLength={60}
@@ -90,7 +91,7 @@ export function InstanceForm() {
         />
       </label>
       <label>
-        Descripción (se ve en la pantalla de acceso)
+        {t('instance.description')}
         <textarea
           rows={3}
           value={description}
@@ -99,7 +100,7 @@ export function InstanceForm() {
         />
       </label>
       <label>
-        Caracteres por publicación (de 100 a 10000)
+        {t('instance.maxLength')}
         <input
           type="number"
           min={100}
@@ -112,7 +113,7 @@ export function InstanceForm() {
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>
-        Guardar instancia
+        {t('instance.save')}
       </button>
     </form>
   );

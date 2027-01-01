@@ -1219,6 +1219,47 @@ label.pill {
   height: 1.1rem;
   color: var(--muted);
 }
+.language-picker {
+  position: relative;
+  align-self: flex-start;
+}
+.language-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.language-picker > button {
+  min-width: 13rem;
+  justify-content: flex-start;
+}
+.language-picker ul {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.language-picker li button {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+}
+.language-picker li button:hover,
+.language-picker li button[aria-current='true'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.language-picker .flag {
+  width: 1.4rem;
+  border-radius: 2px;
+}
 .pill select {
   width: auto;
   min-height: 2.25rem;
@@ -1529,8 +1570,13 @@ img.emoji {
   flex-basis: 100%;
   margin: 0;
 }
+.name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
 a.server-link {
-  display: inline-flex;
   margin-left: 0.4rem;
   vertical-align: middle;
 }

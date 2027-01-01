@@ -8,6 +8,7 @@ import { PostCard } from '../posts/PostCard';
 import { RemotePostCard } from '../posts/RemotePostCard';
 import { getConversation } from './api';
 import { useLoad } from './useLoad';
+import { t } from '../../shared/i18n';
 
 /** Más allá, la sangría dejaría las tarjetas sin sitio. */
 const MAX_INDENT = 4;
@@ -19,8 +20,8 @@ function BackButton() {
     <button
       type="button"
       className="action back"
-      aria-label="Volver"
-      title="Volver"
+      aria-label={t('common.back')}
+      title={t('common.back')}
       onClick={() => {
         const { idx } = (window.history.state ?? {}) as { idx?: number };
         void (idx ? navigate(-1) : navigate('/'));
@@ -37,7 +38,7 @@ export function ConversationPage() {
 }
 
 function Thread({ id }: { id: string }) {
-  useDocumentTitle('Conversación completa');
+  useDocumentTitle(t('thread.title'));
   const load = useCallback((signal: AbortSignal) => getConversation(id, signal), [id]);
   const { data, setData, error } = useLoad(load);
 
@@ -56,13 +57,13 @@ function Thread({ id }: { id: string }) {
     <>
       <h1>
         <BackButton />
-        Conversación completa
+        {t('thread.title')}
       </h1>
       {error && <ErrorMessage message={error} />}
       {!data && !error && <Loading />}
       {data?.partial && (
         <p className="muted" role="status">
-          Es muy larga o algún servidor tarda: puede que falten respuestas.
+          {t('thread.partial')}
         </p>
       )}
       {data?.items.map((item) => (
@@ -72,7 +73,7 @@ function Thread({ id }: { id: string }) {
           aria-current={item.id === id ? 'true' : undefined}
         >
           {!item.post ? (
-            <p className="card muted">Publicación no disponible.</p>
+            <p className="card muted">{t('thread.unavailable')}</p>
           ) : isRemote(item.post) ? (
             <RemotePostCard post={item.post} />
           ) : (

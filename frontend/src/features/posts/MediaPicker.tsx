@@ -3,6 +3,9 @@ import { Icon } from '../../shared/components/Icon';
 import { uploadMedia } from './api';
 import { type PickedFile, releasePreviews } from './picked-file';
 
+import { ApiError } from '../../shared/api/client';
+import { t } from '../../shared/i18n';
+
 const MAX_FILES = 4;
 const MAX_AV_BYTES = 40 * 1024 * 1024;
 
@@ -23,7 +26,7 @@ export function AttachButton({ count, onChange, disabled, run }: AttachButtonPro
     event.target.value = '';
     void run(async () => {
       for (const file of chosen) {
-        if (file.size > MAX_AV_BYTES) throw new Error('El archivo supera 40 MB.');
+        if (file.size > MAX_AV_BYTES) throw new ApiError(413, t('media.tooBig'));
         const { id } = await uploadMedia(file);
         const previewUrl =
           typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '';
@@ -38,10 +41,10 @@ export function AttachButton({ count, onChange, disabled, run }: AttachButtonPro
   return (
     <label
       className={full || disabled ? 'attach disabled' : 'attach'}
-      title="Añadir imágenes, audio o vídeo"
+      title={t('media.add')}
     >
       <Icon name="image" />
-      <span className="sr-only">Añadir imágenes, audio o vídeo</span>
+      <span className="sr-only">{t('media.add')}</span>
       <input
         className="sr-only"
         type="file"
@@ -90,7 +93,7 @@ export function MediaPreviews(props: MediaPreviewsProps) {
             <button
               type="button"
               className="thumb-button thumb-alt"
-              aria-label={`Texto alternativo de ${file.name}`}
+              aria-label={t('media.altFor', { name: file.name })}
               aria-expanded={editing === file.id}
               onClick={() => setEditing(editing === file.id ? '' : file.id)}
             >
@@ -101,8 +104,8 @@ export function MediaPreviews(props: MediaPreviewsProps) {
               <button
                 type="button"
                 className="thumb-button"
-                aria-label="Marcar como sensible"
-                title={veiled ? 'Se verá difuminado' : 'Marcar como sensible'}
+                aria-label={t('media.markSensitive')}
+                title={veiled ? t('media.willBlur') : t('media.markSensitive')}
                 aria-pressed={veiled}
                 disabled={forced}
                 onClick={() => onSensitive(!sensitive)}
@@ -112,8 +115,8 @@ export function MediaPreviews(props: MediaPreviewsProps) {
               <button
                 type="button"
                 className="thumb-button"
-                aria-label={`Quitar ${file.name}`}
-                title="Quitar"
+                aria-label={t('media.removeName', { name: file.name })}
+                title={t('common.remove')}
                 onClick={() => remove(file)}
               >
                 <Icon name="trash" />
@@ -124,12 +127,12 @@ export function MediaPreviews(props: MediaPreviewsProps) {
       </ul>
       {current && (
         <label>
-          Texto alternativo (ALT) de «{current.name}»
+          {t('media.altLabel', { name: current.name })}
           <textarea
             className="alt-text"
             rows={2}
             maxLength={1500}
-            placeholder="Describe lo que se ve, para quien no puede verlo"
+            placeholder={t('media.altPlaceholder')}
             value={current.description}
             onChange={(event) => describe(current.id, event.target.value)}
           />
@@ -138,15 +141,13 @@ export function MediaPreviews(props: MediaPreviewsProps) {
       {veiled && (
         <p className="note">
           <Icon name="eyeOff" />
-          Los adjuntos se verán difuminados.
+          {t('media.blurred')}
         </p>
       )}
       {missing > 0 && (
         <p className="note">
           <Icon name="warning" />
-          {missing === 1
-            ? 'Un adjunto no tiene texto alternativo.'
-            : `${missing} adjuntos no tienen texto alternativo.`}
+          {t('media.missingAlt', { count: missing })}
         </p>
       )}
     </>

@@ -2,6 +2,7 @@ import { type SubmitEvent, useEffect, useState } from 'react';
 import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { getRetention, setRetention } from './api';
+import { t } from '../../shared/i18n';
 
 const MAX_DAYS = 3650;
 
@@ -27,7 +28,7 @@ export function RetentionForm() {
     setError('');
     try {
       await setRetention(Number(days));
-      setMessage('Plazo guardado.');
+      setMessage(t('retention.saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     }
@@ -35,15 +36,10 @@ export function RetentionForm() {
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="retention-title">
-      <h2 id="retention-title">Limpieza</h2>
-      <p className="muted">
-        Una vez al día se borran las publicaciones de otros servidores recibidas hace más
-        tiempo. Se conservan las de quienes sigues, los mensajes directos, las respuestas
-        y menciones, lo que aparece en tus avisos y lo que has marcado, republicado o
-        contestado.
-      </p>
+      <h2 id="retention-title">{t('retention.title')}</h2>
+      <p className="muted">{t('retention.intro')}</p>
       <label>
-        Días que se guardan (0: no borrar nunca)
+        {t('retention.days')}
         <input
           type="number"
           min={0}
@@ -56,7 +52,7 @@ export function RetentionForm() {
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={days === ''}>
-        Guardar plazo
+        {t('retention.save')}
       </button>
     </form>
   );

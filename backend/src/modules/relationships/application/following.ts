@@ -20,7 +20,7 @@ export function followingUseCases(deps: {
     async follow(accountId: string): Promise<void> {
       const target = await account(accountId);
       if (await deps.isBlocked(target.actorUri)) {
-        throw new InvalidInputError('Esa cuenta está bloqueada.');
+        throw new InvalidInputError('Esa cuenta está bloqueada.', 'account_blocked');
       }
       const followUri = await publisher.createFollowUri();
       // Se guarda antes de enviar: la respuesta puede llegar enseguida.

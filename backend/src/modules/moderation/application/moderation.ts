@@ -66,7 +66,10 @@ export function moderationUseCases(deps: {
     async blockDomain(input: string) {
       const domain = parseDomain(input);
       if (matchesBlock([{ ...pseudo, value: domain }], `https://${deps.ownHost}`)) {
-        throw new InvalidInputError('No puedes bloquear tu propio dominio.');
+        throw new InvalidInputError(
+          'No puedes bloquear tu propio dominio.',
+          'own_domain',
+        );
       }
       const block = await blocks.add({ kind: 'domain', value: domain, label: domain });
       await sever();

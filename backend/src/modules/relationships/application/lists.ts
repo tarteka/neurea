@@ -21,10 +21,14 @@ export function listUseCases(deps: {
       if (!title || [...title].length > LIST_TITLE_MAX_LENGTH) {
         throw new InvalidInputError(
           `El nombre de la lista admite de 1 a ${LIST_TITLE_MAX_LENGTH} caracteres.`,
+          'list_name_length',
+          { max: LIST_TITLE_MAX_LENGTH },
         );
       }
       if ((await lists.all()).length >= MAX_LISTS) {
-        throw new InvalidInputError(`Máximo ${MAX_LISTS} listas.`);
+        throw new InvalidInputError(`Máximo ${MAX_LISTS} listas.`, 'too_many_lists', {
+          max: MAX_LISTS,
+        });
       }
       return lists.create(title);
     },
@@ -38,7 +42,10 @@ export function listUseCases(deps: {
     async addMember(id: string, accountId: string) {
       await existing(id);
       if (!(await deps.following.find(accountId))) {
-        throw new InvalidInputError('Solo se pueden añadir cuentas que sigues.');
+        throw new InvalidInputError(
+          'Solo se pueden añadir cuentas que sigues.',
+          'list_only_following',
+        );
       }
       await lists.addMember(id, accountId);
     },

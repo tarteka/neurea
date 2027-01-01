@@ -65,7 +65,8 @@ export async function createApp(deps: AppDependencies) {
   );
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof InvalidInputError) {
-      return reply.code(400).send({ error: 'invalid_input', message: error.message });
+      const { message, code, values } = error;
+      return reply.code(400).send({ error: 'invalid_input', message, code, values });
     }
     if (error instanceof NotFoundError) {
       return reply.code(404).send({ error: 'not_found' });

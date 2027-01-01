@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../../shared/components/Icon';
+import { t } from '../../shared/i18n';
 
 export const WARNING_MAX_LENGTH = 200;
 
@@ -16,7 +17,7 @@ export function WarningField({ value, onChange }: WarningFieldProps) {
     return (
       <button type="button" className="add-warning" onClick={() => setOpen(true)}>
         <Icon name="plus" />
-        Añadir aviso de contenido
+        {t('post.addWarning')}
       </button>
     );
   }
@@ -24,10 +25,10 @@ export function WarningField({ value, onChange }: WarningFieldProps) {
     <div className="warning-field">
       <Icon name="warning" />
       <input
-        aria-label="Aviso de contenido"
+        aria-label={t('post.warning')}
         value={value}
         maxLength={WARNING_MAX_LENGTH}
-        placeholder="Aviso: se lee antes de desplegar la publicación"
+        placeholder={t('post.warningPlaceholder')}
         // Lo acaba de pedir: puede escribir ya.
         autoFocus
         onChange={(event) => onChange(event.target.value)}
@@ -35,8 +36,8 @@ export function WarningField({ value, onChange }: WarningFieldProps) {
       <button
         type="button"
         className="action"
-        aria-label="Quitar el aviso"
-        title="Quitar el aviso"
+        aria-label={t('post.removeWarning')}
+        title={t('post.removeWarning')}
         onClick={() => {
           // Al cerrarlo no debe quedar un aviso escondido.
           onChange('');

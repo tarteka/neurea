@@ -5,9 +5,10 @@ import { PostList } from '../posts/PostList';
 import { usePublished } from '../posts/published';
 import { usePosts } from '../posts/usePosts';
 import { getRelays } from './api';
+import { t } from '../../shared/i18n';
 
 export function FederatedPage() {
-  useDocumentTitle('Fediverso');
+  useDocumentTitle(t('nav.federated'));
   const posts = usePosts('/timeline/federated');
   const [hasRelays, setHasRelays] = useState<boolean | null>(null);
   useEffect(() => {
@@ -24,12 +25,11 @@ export function FederatedPage() {
   });
   return (
     <>
-      <h1>Fediverso</h1>
+      <h1>{t('nav.federated')}</h1>
       {/* Con algún relay ya puesto, el consejo sobra. */}
       {hasRelays === false && (
         <p className="muted">
-          Todo lo público que conoce tu instancia. Para recibir más, añade un{' '}
-          <Link to="/configuracion?tab=federacion">relay</Link>.
+          {t('federated.hint')} <Link to="/configuracion?tab=federacion">relay</Link>.
         </p>
       )}
       <PostList {...posts} />

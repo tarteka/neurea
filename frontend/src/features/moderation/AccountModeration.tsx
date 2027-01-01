@@ -3,6 +3,7 @@ import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { getAccountMeasures, type Measures, setAccountMeasures } from './api';
 import { MeasuresForm } from './MeasuresForm';
+import { t } from '../../shared/i18n';
 
 interface AccountModerationProps {
   accountId: string;
@@ -25,7 +26,7 @@ export function AccountModeration({ accountId, onSaved }: AccountModerationProps
   }, [accountId]);
 
   return (
-    <section className="moderation-panel" aria-label="Moderar esta cuenta">
+    <section className="moderation-panel" aria-label={t('account.moderateThis')}>
       {measures && (
         <MeasuresForm
           initial={measures}

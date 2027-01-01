@@ -24,7 +24,8 @@
 fediverso mediante [ActivityPub](https://www.w3.org/TR/activitypub/).
 
 Escribe en texto plano o Markdown, con vista previa de enlaces y emoticonos propios, e
-instálala como aplicación en el móvil o el ordenador desde el navegador.
+instálala como aplicación en el móvil o el ordenador desde el navegador. La interfaz está
+en español e inglés, y [puedes ayudar a traducirla](CONTRIBUTING.md).
 
 ![Inicio, con publicaciones propias y de otras instancias](docs/images/inicio.png)
 
@@ -82,6 +83,7 @@ Requisitos, órdenes, variables y API en [docs/desarrollo.md](docs/desarrollo.md
 
 - [Despliegue](docs/despliegue.md)
 - [Desarrollo](docs/desarrollo.md)
+- [Colaborar y traducir](CONTRIBUTING.md)
 - [Arquitectura y decisiones](docs/architecture.md)
 - [Reglas para agentes](AGENTS.md)
 

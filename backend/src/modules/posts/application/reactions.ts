@@ -25,7 +25,7 @@ export function reactionUseCases(deps: {
       throw new NotFoundError('No existe la publicación.');
     }
     if (await deps.isBlocked(author.actorUri)) {
-      throw new InvalidInputError('Esa cuenta está bloqueada.');
+      throw new InvalidInputError('Esa cuenta está bloqueada.', 'account_blocked');
     }
     return { post, author };
   }
@@ -36,7 +36,10 @@ export function reactionUseCases(deps: {
       const current = await reactions.find(postId, kind);
       // Republicar haría público algo que no lo es.
       if (active && kind === 'boost' && !isOpen(post.visibility)) {
-        throw new InvalidInputError('Esta publicación no se puede republicar.');
+        throw new InvalidInputError(
+          'Esta publicación no se puede republicar.',
+          'cannot_boost',
+        );
       }
       if (active && !current) {
         const activityUri = await publisher.createActivityUri(kind);

@@ -3,11 +3,12 @@ import { errorMessage } from '../../shared/api/client';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { ErrorMessage } from '../../shared/components/Status';
 import { addRelay, getRelays, type Relay, removeRelay } from './api';
+import { t } from '../../shared/i18n';
 
 const STATES = {
-  pending: 'Esperando respuesta',
-  accepted: 'Conectado',
-  rejected: 'Rechazado',
+  pending: t('relays.pending'),
+  accepted: t('relays.accepted'),
+  rejected: t('relays.rejected'),
 } as const;
 
 /** El nombre del servidor, que es lo que se reconoce de un vistazo. */
@@ -62,12 +63,10 @@ export function RelaySettings() {
     <section className="card stack" id="relays">
       <h2>Relays</h2>
       <p className="muted">
-        Un relay reenvía publicaciones de muchas instancias a la cronología «Fediverso».
-        Al conectarte, <strong>tus publicaciones públicas se envían también a él</strong>.
-        Uno activo puede traer mucho tráfico y ocupar disco.
+        {t('relays.intro')} <strong>{t('relays.warning')}</strong>. {t('relays.traffic')}
       </p>
       {relays.length > 0 && (
-        <ul className="rows" aria-label="Relays conectados">
+        <ul className="rows" aria-label={t('relays.connected')}>
           {relays.map((relay) => (
             <li key={relay.id}>
               <div className="row-name">
@@ -76,8 +75,8 @@ export function RelaySettings() {
               </div>
               <span className={`state-tag ${relay.state}`}>{STATES[relay.state]}</span>
               <ConfirmButton
-                label="Quitar"
-                question="¿Dejar de recibir de este relay?"
+                label={t('common.remove')}
+                question={t('relays.removeQuestion')}
                 onConfirm={() => change(() => removeRelay(relay.id))}
               />
             </li>
@@ -86,17 +85,17 @@ export function RelaySettings() {
       )}
       <form className="stack" onSubmit={submit}>
         <label>
-          Dirección de la bandeja del relay
+          {t('relays.inbox')}
           <input
             type="url"
             value={url}
             maxLength={500}
-            placeholder="https://relay.ejemplo.org/inbox"
+            placeholder={t('relays.placeholder')}
             onChange={(event) => setUrl(event.target.value)}
           />
         </label>
         <button className="primary" type="submit" disabled={!url.trim()}>
-          Conectar
+          {t('relays.connect')}
         </button>
       </form>
       {error && <ErrorMessage message={error} />}

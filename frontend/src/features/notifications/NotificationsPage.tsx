@@ -9,12 +9,13 @@ import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { isRemote } from '../posts/api';
 import { RemotePostCard } from '../posts/RemotePostCard';
 import { listNotices, markRead, type Notice } from './api';
+import { t } from '../../shared/i18n';
 
 const ACTIONS = {
-  follow: 'te sigue',
-  favourite: 'ha marcado como favorita tu publicación',
-  boost: 'ha republicado tu publicación',
-  mention: 'te ha mencionado',
+  follow: t('notifications.follow'),
+  favourite: t('notifications.favourite'),
+  boost: t('notifications.boost'),
+  mention: t('notifications.mention'),
 };
 
 const FILTERS: {
@@ -26,39 +27,39 @@ const FILTERS: {
 }[] = [
   {
     id: 'todos',
-    label: 'Todos',
+    label: t('notifications.all'),
     icon: 'bell',
     kinds: ['follow', 'favourite', 'boost', 'mention'],
-    empty: 'No hay avisos.',
+    empty: t('notifications.none'),
   },
   {
     id: 'menciones',
-    label: 'Menciones',
+    label: t('notifications.mentions'),
     icon: 'at',
     kinds: ['mention'],
-    empty: 'No hay menciones.',
+    empty: t('notifications.noMentions'),
   },
   {
     id: 'interacciones',
-    label: 'Interacciones',
+    label: t('notifications.interactions'),
     icon: 'heart',
     kinds: ['favourite', 'boost'],
-    empty: 'No hay favoritos ni republicaciones.',
+    empty: t('notifications.noInteractions'),
   },
   {
     id: 'seguidores',
-    label: 'Seguidores',
+    label: t('connections.followers'),
     icon: 'userPlus',
     kinds: ['follow'],
-    empty: 'No hay seguidores nuevos.',
+    empty: t('notifications.noNewFollowers'),
   },
 ];
 
 export function NotificationsPage() {
-  useDocumentTitle('Avisos');
+  useDocumentTitle(t('notifications.title'));
   return (
     <>
-      <h1>Avisos</h1>
+      <h1>{t('notifications.title')}</h1>
       <Notices />
     </>
   );
@@ -104,7 +105,7 @@ function Notices() {
   return (
     <>
       <Tabs
-        label="Tipo de aviso"
+        label={t('notifications.type')}
         tabs={FILTERS.map(({ id, label, icon, kinds, empty }) => {
           const shown = items.filter((item) => kinds.includes(item.kind));
           return {
@@ -128,7 +129,7 @@ function Notices() {
       {error && <ErrorMessage message={error} />}
       {!loading && cursor && (
         <button type="button" onClick={loadMore}>
-          Cargar más
+          {t('common.loadMore')}
         </button>
       )}
     </>
@@ -145,7 +146,7 @@ function NoticeItem({ notice }: { notice: Notice }) {
         </Link>{' '}
         {ACTIONS[notice.kind]}{' '}
         <span className="muted">· {formatDate(notice.createdAt)}</span>
-        {!notice.read && <span className="muted"> · nuevo</span>}
+        {!notice.read && <span className="muted"> · {t('notifications.new')}</span>}
       </p>
       {post &&
         (isRemote(post) ? (

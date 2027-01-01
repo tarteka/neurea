@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { Icon } from '../../shared/components/Icon';
 import { unreadCount } from './api';
+import { t } from '../../shared/i18n';
 
 /** El contador se consulta al cambiar de página y cada minuto. */
 export function NotificationsLink() {
@@ -24,7 +25,9 @@ export function NotificationsLink() {
   }, [pathname]);
 
   const unread = pathname === '/avisos' ? 0 : count;
-  const label = unread ? `Avisos (${unread})` : 'Avisos';
+  const label = unread
+    ? t('notifications.titleCount', { total: unread })
+    : t('notifications.title');
 
   return (
     <NavLink to="/avisos" aria-label={label} title={label}>

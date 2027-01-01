@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { t } from '../i18n';
 
 export function Loading() {
   return (
     <p className="muted" role="status">
-      Cargando…
+      {t('common.loading')}
     </p>
   );
 }
@@ -21,7 +22,7 @@ export function ErrorMessage({
       <p>{message}</p>
       {onRetry && (
         <button type="button" onClick={onRetry}>
-          Reintentar
+          {t('common.retry')}
         </button>
       )}
     </div>

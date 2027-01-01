@@ -20,7 +20,8 @@ export function followedTagUseCases(deps: {
 
   const normalize = (input: string) => {
     const tag = input.trim().replace(/^#/, '').normalize('NFC').toLowerCase();
-    if (!TAG.test(tag)) throw new InvalidInputError('La etiqueta no es válida.');
+    if (!TAG.test(tag))
+      throw new InvalidInputError('La etiqueta no es válida.', 'tag_invalid');
     return tag;
   };
 
@@ -54,7 +55,11 @@ export function followedTagUseCases(deps: {
       const tag = normalize(input);
       const tags = await repository.tags();
       if (!tags.includes(tag) && tags.length >= MAX_FOLLOWED_TAGS) {
-        throw new InvalidInputError(`Máximo ${MAX_FOLLOWED_TAGS} etiquetas.`);
+        throw new InvalidInputError(
+          `Máximo ${MAX_FOLLOWED_TAGS} etiquetas.`,
+          'too_many_tags',
+          { max: MAX_FOLLOWED_TAGS },
+        );
       }
       await repository.add(tag);
       return state();
@@ -70,6 +75,8 @@ export function followedTagUseCases(deps: {
       if (hosts.length > MAX_TAG_SERVERS || !hosts.every((host) => HOST.test(host))) {
         throw new InvalidInputError(
           `Indica hasta ${MAX_TAG_SERVERS} dominios, como mastodon.social.`,
+          'tag_servers',
+          { max: MAX_TAG_SERVERS },
         );
       }
       await repository.setServers(hosts);

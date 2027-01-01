@@ -3,6 +3,7 @@ import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { getFollowedTags, setTagFollowed } from './api';
 import { useLoad } from './useLoad';
+import { t } from '../../shared/i18n';
 
 export function FollowTagButton({ tag }: { tag: string }) {
   const { data, setData, error, setError } = useLoad(getFollowedTags);
@@ -26,7 +27,7 @@ export function FollowTagButton({ tag }: { tag: string }) {
     <>
       {data && (
         <button type="button" disabled={busy} onClick={() => void toggle()}>
-          {followed ? 'Dejar de seguir la etiqueta' : 'Seguir la etiqueta'}
+          {followed ? t('tags.unfollowTag') : t('tags.followTag')}
         </button>
       )}
       {error && <ErrorMessage message={error} />}

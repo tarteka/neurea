@@ -13,7 +13,10 @@ export function searchAccount(deps: {
 }) {
   const reject = async (uri: string) => {
     if (await deps.isBlocked(uri)) {
-      throw new InvalidInputError('Esa cuenta o su dominio están bloqueados.');
+      throw new InvalidInputError(
+        'Esa cuenta o su dominio están bloqueados.',
+        'account_or_domain_blocked',
+      );
     }
   };
   return async (input: string) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { listConnections } from './api';
+import { t } from '../../shared/i18n';
 
 /** Cuántas cuentas sigues y cuántas te siguen, con enlace a cada lista. */
 export function ConnectionCounts() {
@@ -30,11 +31,11 @@ export function ConnectionCounts() {
   return (
     <p className="counts">
       <Link to="/conexiones">
-        <strong>{counts.following}</strong> Siguiendo
+        <strong>{counts.following}</strong> {t('connections.following')}
       </Link>
       <Link to="/conexiones?tab=seguidores">
         <strong>{counts.followers}</strong>{' '}
-        {counts.followers === 1 ? 'Seguidor' : 'Seguidores'}
+        {t('connections.followerCount', { count: counts.followers })}
       </Link>
     </p>
   );

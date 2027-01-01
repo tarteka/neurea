@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from 'react';
 import { Icon } from '../../shared/components/Icon';
 import { PostList } from '../posts/PostList';
 import { usePosts } from '../posts/usePosts';
+import { t } from '../../shared/i18n';
 
 export function PostSearch() {
   const [text, setText] = useState('');
@@ -16,7 +17,7 @@ export function PostSearch() {
     <>
       <form className="card stack" onSubmit={submit} role="search">
         <label>
-          Texto que buscas
+          {t('search.text')}
           <input
             value={text}
             maxLength={100}
@@ -25,10 +26,10 @@ export function PostSearch() {
         </label>
         <button className="primary" type="submit" disabled={text.trim().length < 2}>
           <Icon name="search" />
-          Buscar publicaciones
+          {t('search.findPosts')}
         </button>
       </form>
-      <p className="muted">Busca en las tuyas y en las que han llegado a tu instancia.</p>
+      <p className="muted">{t('search.scope')}</p>
       {query && <Results key={query} query={query} />}
     </>
   );

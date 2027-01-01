@@ -12,13 +12,14 @@ import {
   setTagServers,
 } from './api';
 import { useLoad } from './useLoad';
+import { t } from '../../shared/i18n';
 
 export function FollowedTagsPage() {
-  useDocumentTitle('Etiquetas seguidas');
+  useDocumentTitle(t('tags.title'));
   const { data, setData, error, setError } = useLoad(getFollowedTags);
   return (
     <>
-      <h1>Etiquetas seguidas</h1>
+      <h1>{t('tags.title')}</h1>
       {error && <ErrorMessage message={error} />}
       {!data && !error && <Loading />}
       {data && <Forms state={data} onChange={setData} onError={setError} />}
@@ -63,37 +64,39 @@ function Forms({ state, onChange, onError }: FormsProps) {
     event.preventDefault();
     void run(async () => {
       onChange(await setTagServers(servers.split(/[\s,]+/).filter(Boolean)));
-      setMessage('Servidores guardados.');
+      setMessage(t('tags.serversSaved'));
     });
   };
 
   const search = () =>
     run(async () => {
       const { added, failed } = await refreshTags();
-      const found = added === 1 ? '1 publicación nueva' : `${added} publicaciones nuevas`;
-      const errors = failed.length ? ` No respondieron: ${failed.join(', ')}.` : '';
-      setMessage(`Se han traído ${found}.${errors}`);
+      const found = t('tags.found', { count: added });
+      const errors = failed.length
+        ? ` ${t('tags.failed', { servers: failed.join(', ') })}`
+        : '';
+      setMessage(`${found}${errors}`);
     });
 
   return (
     <>
       <Tabs
-        label="Etiquetas"
+        label={t('nav.tags')}
         tabs={[
           {
             id: 'seguidas',
-            label: 'Seguidas',
+            label: t('tags.followed'),
             icon: 'hash',
             count: state.tags.length,
             content: (
               <>
                 <form className="card stack" onSubmit={follow}>
                   <label>
-                    Seguir una etiqueta
+                    {t('tags.follow')}
                     <input
                       value={tag}
                       maxLength={100}
-                      placeholder="#fediverso"
+                      placeholder={t('tags.placeholder')}
                       onChange={(event) => setTag(event.target.value)}
                     />
                   </label>
@@ -102,12 +105,10 @@ function Forms({ state, onChange, onError }: FormsProps) {
                     type="submit"
                     disabled={busy || !tag.trim()}
                   >
-                    Seguir
+                    {t('account.follow')}
                   </button>
                 </form>
-                {state.tags.length === 0 && (
-                  <Empty icon="hash">No sigues ninguna etiqueta.</Empty>
-                )}
+                {state.tags.length === 0 && <Empty icon="hash">{t('tags.none')}</Empty>}
                 <ul>
                   {state.tags.map((name) => (
                     <li key={name} className="actions">
@@ -121,7 +122,7 @@ function Forms({ state, onChange, onError }: FormsProps) {
                           )
                         }
                       >
-                        Dejar de seguir
+                        {t('account.unfollow')}
                       </button>
                     </li>
                   ))}
@@ -131,13 +132,13 @@ function Forms({ state, onChange, onError }: FormsProps) {
           },
           {
             id: 'servidores',
-            label: 'Dónde buscar',
+            label: t('tags.where'),
             icon: 'server',
             content: (
               <>
                 <form className="card stack" onSubmit={saveServers}>
                   <label>
-                    Servidores donde buscar (hasta 3, por ejemplo mastodon.social)
+                    {t('tags.servers')}
                     <input
                       value={servers}
                       autoCapitalize="none"
@@ -145,21 +146,17 @@ function Forms({ state, onChange, onError }: FormsProps) {
                       onChange={(event) => setServers(event.target.value)}
                     />
                   </label>
-                  <p className="muted">
-                    Tu instancia solo recibe lo de quien sigues. Para encontrar más,
-                    pregunta cada 10 minutos a estos servidores, que así sabrán qué
-                    etiquetas sigues. Algunos no permiten consultas sin cuenta.
-                  </p>
+                  <p className="muted">{t('tags.serversHint')}</p>
                   <div className="actions">
                     <button type="submit" disabled={busy}>
-                      Guardar servidores
+                      {t('tags.saveServers')}
                     </button>
                     <button
                       type="button"
                       disabled={busy || !state.tags.length || !state.servers.length}
                       onClick={() => void search()}
                     >
-                      Buscar ahora
+                      {t('tags.searchNow')}
                     </button>
                   </div>
                 </form>

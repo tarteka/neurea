@@ -10,6 +10,7 @@ import { Sidebar } from './Sidebar';
 import { toTop } from '../shared/scroll';
 import { Loading } from '../shared/components/Status';
 import { ToTopButton } from '../shared/components/ToTopButton';
+import { t } from '../shared/i18n';
 
 export function Layout() {
   const { status, logout } = useSession();
@@ -31,7 +32,7 @@ export function Layout() {
     return (
       <main className="public-page">
         <ErrorMessage
-          message="No se puede conectar con el servidor."
+          message={t('app.unreachable')}
           onRetry={() => window.location.reload()}
         />
       </main>
@@ -42,7 +43,7 @@ export function Layout() {
     if (pathname !== '/acerca') return <LoginPage />;
     return (
       <main className="public-page">
-        <Link to="/">Volver al acceso</Link>
+        <Link to="/">{t('app.backToLogin')}</Link>
         <Outlet />
       </main>
     );
@@ -51,7 +52,7 @@ export function Layout() {
   return (
     <ProfileProvider>
       <a className="skip" href="#contenido">
-        Saltar al contenido
+        {t('app.skip')}
       </a>
       <div className="shell">
         <Sidebar

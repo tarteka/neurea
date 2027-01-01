@@ -104,6 +104,7 @@ export function identityRoutes(deps: IdentityRoutesDependencies): FastifyPluginA
       if (!token) {
         return reply.code(403).send({
           error: 'wrong_password',
+          code: 'current_password',
           message: 'La contraseña actual no es correcta.',
         });
       }

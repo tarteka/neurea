@@ -57,6 +57,7 @@ export function assertValidUsername(username: string): void {
   if (!USERNAME_PATTERN.test(username)) {
     throw new InvalidInputError(
       'El usuario admite de 1 a 30 caracteres: a-z, 0-9 y guion bajo.',
+      'username_format',
     );
   }
 }
@@ -66,6 +67,8 @@ export function assertValidPassword(password: string): void {
   if (length < PASSWORD_MIN_LENGTH || length > PASSWORD_MAX_LENGTH) {
     throw new InvalidInputError(
       `La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres; se han recibido ${length}.`,
+      'password_length',
+      { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH, length },
     );
   }
 }

@@ -50,10 +50,15 @@ export function normalizeWarning(input: string | null | undefined): string | nul
   if ([...warning].length > WARNING_MAX_LENGTH) {
     throw new InvalidInputError(
       `El aviso de contenido admite hasta ${WARNING_MAX_LENGTH} caracteres.`,
+      'warning_too_long',
+      { max: WARNING_MAX_LENGTH },
     );
   }
   if (/\p{Cc}/u.test(warning)) {
-    throw new InvalidInputError('El aviso contiene caracteres no válidos.');
+    throw new InvalidInputError(
+      'El aviso contiene caracteres no válidos.',
+      'warning_chars',
+    );
   }
   return warning || null;
 }
@@ -66,14 +71,16 @@ export function normalizeContent(
 ): string {
   const content = input.replace(/\r\n?/g, '\n').normalize('NFC').trim();
   if (!content && !allowEmpty) {
-    throw new InvalidInputError('La publicación está vacía.');
+    throw new InvalidInputError('La publicación está vacía.', 'post_empty');
   }
   if ([...content].length > maxLength) {
-    throw new InvalidInputError(`Máximo ${maxLength} caracteres.`);
+    throw new InvalidInputError(`Máximo ${maxLength} caracteres.`, 'post_too_long', {
+      max: maxLength,
+    });
   }
   // Caracteres de control, salvo salto de línea y tabulador.
   if (/[^\P{Cc}\n\t]/u.test(content)) {
-    throw new InvalidInputError('El texto contiene caracteres no válidos.');
+    throw new InvalidInputError('El texto contiene caracteres no válidos.', 'text_chars');
   }
   return content;
 }

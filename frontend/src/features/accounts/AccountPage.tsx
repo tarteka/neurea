@@ -7,9 +7,10 @@ import { PostList } from '../posts/PostList';
 import { usePosts } from '../posts/usePosts';
 import { AccountCard } from './AccountCard';
 import { type Account, getAccount } from './api';
+import { t } from '../../shared/i18n';
 
 export function AccountPage() {
-  useDocumentTitle('Cuenta');
+  useDocumentTitle(t('account.title'));
   const { id = '' } = useParams();
   return <Profile key={id} id={id} />;
 }
@@ -42,8 +43,8 @@ function Profile({ id }: { id: string }) {
       <AccountCard account={account} onChange={setAccount} full />
       {!account.blocked && (
         <>
-          <h2>Publicaciones recibidas</h2>
-          <p className="muted">Solo aparecen las que llegan mientras la sigues.</p>
+          <h2>{t('account.received')}</h2>
+          <p className="muted">{t('account.receivedHint')}</p>
           <PostList {...posts} />
         </>
       )}

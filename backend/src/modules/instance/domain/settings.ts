@@ -30,13 +30,21 @@ export function normalizeAbout(input: AboutSettings): AboutSettings {
   if ([...about].length > ABOUT_MAX_LENGTH) {
     throw new InvalidInputError(
       `«Acerca de» admite hasta ${ABOUT_MAX_LENGTH} caracteres.`,
+      'about_too_long',
+      { max: ABOUT_MAX_LENGTH },
     );
   }
   if (rules.length > MAX_RULES) {
-    throw new InvalidInputError(`Máximo ${MAX_RULES} reglas.`);
+    throw new InvalidInputError(`Máximo ${MAX_RULES} reglas.`, 'too_many_rules', {
+      max: MAX_RULES,
+    });
   }
   if (rules.some((rule) => [...rule].length > RULE_MAX_LENGTH)) {
-    throw new InvalidInputError(`Cada regla admite ${RULE_MAX_LENGTH} caracteres.`);
+    throw new InvalidInputError(
+      `Cada regla admite ${RULE_MAX_LENGTH} caracteres.`,
+      'rule_too_long',
+      { max: RULE_MAX_LENGTH },
+    );
   }
   return { ...input, about, rules };
 }
@@ -73,6 +81,8 @@ export function normalizeName(input: string): string {
   if (!name || [...name].length > NAME_MAX_LENGTH) {
     throw new InvalidInputError(
       `El nombre debe tener entre 1 y ${NAME_MAX_LENGTH} caracteres.`,
+      'instance_name_length',
+      { max: NAME_MAX_LENGTH },
     );
   }
   return name;
@@ -83,6 +93,8 @@ export function normalizeDescription(input: string): string {
   if ([...description].length > DESCRIPTION_MAX_LENGTH) {
     throw new InvalidInputError(
       `La descripción admite hasta ${DESCRIPTION_MAX_LENGTH} caracteres.`,
+      'description_too_long',
+      { max: DESCRIPTION_MAX_LENGTH },
     );
   }
   return description;

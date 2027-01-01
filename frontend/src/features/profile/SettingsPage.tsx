@@ -35,10 +35,13 @@ import {
 } from './api';
 import { useProfile } from './profile-context';
 
+import { t } from '../../shared/i18n';
+import { LanguagePicker } from './LanguagePicker';
+
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 export function SettingsPage() {
-  useDocumentTitle('Configuración');
+  useDocumentTitle(t('nav.settings'));
   const { status } = useSession();
   const { profile, error, reload } = useProfile();
 
@@ -51,32 +54,32 @@ export function SettingsPage() {
   }
   return (
     <>
-      <h1>Configuración</h1>
+      <h1>{t('nav.settings')}</h1>
       <Tabs
-        label="Secciones de la configuración"
+        label={t('settings.sections')}
         tabs={[
           {
             id: 'perfil',
-            label: 'Perfil',
+            label: t('nav.profile'),
             icon: 'user',
             content: (
               <Tabs
                 sub
-                label="Secciones del perfil"
+                label={t('settings.profileSections')}
                 tabs={[
                   {
                     id: 'datos',
-                    label: 'Datos',
+                    label: t('settings.data'),
                     content: <ProfileForm profile={profile} />,
                   },
                   {
                     id: 'avatar',
-                    label: 'Avatar',
+                    label: t('settings.avatar'),
                     content: <AvatarForm profile={profile} />,
                   },
                   {
                     id: 'cabecera',
-                    label: 'Cabecera',
+                    label: t('settings.header'),
                     content: <HeaderForm profile={profile} />,
                   },
                 ]}
@@ -85,61 +88,90 @@ export function SettingsPage() {
           },
           {
             id: 'instancia',
-            label: 'Instancia',
+            label: t('instance.title'),
             icon: 'server',
             content: (
               <Tabs
                 sub
-                label="Secciones de la instancia"
+                label={t('settings.instanceSections')}
                 tabs={[
-                  { id: 'general', label: 'General', content: <InstanceForm /> },
-                  { id: 'acerca', label: 'Acerca de', content: <AboutForm /> },
-                  { id: 'emoticonos', label: 'Emoticonos', content: <EmojiForm /> },
+                  {
+                    id: 'general',
+                    label: t('settings.general'),
+                    content: <InstanceForm />,
+                  },
+                  { id: 'acerca', label: t('nav.about'), content: <AboutForm /> },
+                  {
+                    id: 'emoticonos',
+                    label: t('settings.emojis'),
+                    content: <EmojiForm />,
+                  },
                 ]}
               />
             ),
           },
           {
             id: 'federacion',
-            label: 'Federación',
+            label: t('settings.federation'),
             icon: 'globe',
             content: (
               <Tabs
                 sub
-                label="Secciones de la federación"
+                label={t('settings.federationSections')}
                 tabs={[
-                  { id: 'relays', label: 'Relays', content: <RelaySettings /> },
-                  { id: 'limpieza', label: 'Limpieza', content: <RetentionForm /> },
+                  {
+                    id: 'relays',
+                    label: t('settings.relays'),
+                    content: <RelaySettings />,
+                  },
+                  {
+                    id: 'limpieza',
+                    label: t('retention.title'),
+                    content: <RetentionForm />,
+                  },
                 ]}
               />
             ),
           },
           {
             id: 'seguridad',
-            label: 'Seguridad',
+            label: t('settings.security'),
             icon: 'shield',
             content: (
               <Tabs
                 sub
-                label="Secciones de seguridad"
+                label={t('settings.securitySections')}
                 tabs={[
-                  { id: 'contrasena', label: 'Contraseña', content: <PasswordForm /> },
-                  { id: 'dos-pasos', label: 'Dos pasos', content: <TwoFactorForm /> },
+                  {
+                    id: 'contrasena',
+                    label: t('login.password'),
+                    content: <PasswordForm />,
+                  },
+                  {
+                    id: 'dos-pasos',
+                    label: t('settings.twoSteps'),
+                    content: <TwoFactorForm />,
+                  },
                 ]}
               />
             ),
           },
           {
             id: 'apariencia',
-            label: 'Apariencia',
+            label: t('settings.appearance'),
             icon: 'palette',
             content: (
               <Tabs
                 sub
-                label="Secciones de apariencia"
+                label={t('settings.appearanceSections')}
                 tabs={[
-                  { id: 'tema', label: 'Tema', content: <ThemeForm /> },
-                  { id: 'color', label: 'Color', content: <AccentForm /> },
+                  { id: 'tema', label: t('settings.theme'), content: <ThemeForm /> },
+                  { id: 'color', label: t('settings.color'), content: <AccentForm /> },
+                  {
+                    id: 'idioma',
+                    label: t('settings.language'),
+                    content: <LanguageForm />,
+                  },
                 ]}
               />
             ),
@@ -182,7 +214,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           fields,
         }),
       );
-      setMessage('Perfil guardado.');
+      setMessage(t('settings.profileSaved'));
     } catch (cause) {
       setError(errorMessage(cause));
     }
@@ -190,9 +222,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="profile-title">
-      <h2 id="profile-title">Perfil</h2>
+      <h2 id="profile-title">{t('nav.profile')}</h2>
       <div className="field">
-        <label htmlFor="profile-name">Nombre</label>
+        <label htmlFor="profile-name">{t('settings.name')}</label>
         <div className="emoji-field">
           <input
             id="profile-name"
@@ -202,7 +234,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             onChange={(event) => setDisplayName(event.target.value)}
           />
           <EmojiPicker
-            target="el nombre"
+            target={t('emoji.forName')}
             onPick={(emoji) =>
               setDisplayName(insertAt(nameRef.current, displayName, emoji))
             }
@@ -210,7 +242,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         </div>
       </div>
       <div className="field">
-        <label htmlFor="profile-bio">Biografía</label>
+        <label htmlFor="profile-bio">{t('settings.bio')}</label>
         <div className="emoji-field">
           <textarea
             id="profile-bio"
@@ -221,17 +253,17 @@ function ProfileForm({ profile }: { profile: Profile }) {
             onChange={(event) => setBio(event.target.value)}
           />
           <EmojiPicker
-            target="la biografía"
+            target={t('emoji.forBio')}
             onPick={(emoji) => setBio(insertAt(bioRef.current, bio, emoji))}
           />
         </div>
       </div>
       <fieldset className="stack">
-        <legend>Campos del perfil</legend>
+        <legend>{t('settings.fields')}</legend>
         <p className="muted">
-          Un enlace sale como verificado si esa página enlaza a{' '}
-          <code>{`${window.location.origin}/@${profile.username}`}</code> con{' '}
-          <code>rel="me"</code>. Se comprueba al guardar.
+          {t('settings.verifyBefore')}{' '}
+          <code>{`${window.location.origin}/@${profile.username}`}</code>{' '}
+          {t('settings.verifyWith')} <code>rel="me"</code>. {t('settings.verifyAfter')}
         </p>
         {fields.map((field, i) => (
           <div key={i} className="actions">
@@ -240,14 +272,14 @@ function ProfileForm({ profile }: { profile: Profile }) {
                 ref={(node) => {
                   fieldRefs.current[i] = node;
                 }}
-                aria-label={`Nombre del campo ${i + 1}`}
+                aria-label={t('settings.fieldName', { n: i + 1 })}
                 placeholder="Web"
                 maxLength={255}
                 value={field.name}
                 onChange={(event) => change(i, 'name', event.target.value)}
               />
               <EmojiPicker
-                target={`el campo ${i + 1}`}
+                target={t('emoji.forField', { n: i + 1 })}
                 onPick={(emoji) =>
                   change(
                     i,
@@ -258,7 +290,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
               />
             </div>
             <input
-              aria-label={`Valor del campo ${i + 1}`}
+              aria-label={t('settings.fieldValue', { n: i + 1 })}
               placeholder="https://…"
               maxLength={255}
               value={field.value}
@@ -266,7 +298,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
             />
             {profile.fields.some(
               (saved) => saved.verifiedAt && saved.value === field.value,
-            ) && <span>✓ verificado</span>}
+            ) && <span>✓ {t('profile.verified')}</span>}
           </div>
         ))}
       </fieldset>
@@ -276,13 +308,13 @@ function ProfileForm({ profile }: { profile: Profile }) {
           checked={manual}
           onChange={(event) => setManual(event.target.checked)}
         />
-        Aprobar a mano a quien quiera seguirme
+        {t('settings.approve')}
       </label>
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit">
         <Icon name="check" />
-        Guardar
+        {t('common.save')}
       </button>
     </form>
   );
@@ -311,20 +343,20 @@ function AvatarForm({ profile }: { profile: Profile }) {
     // Permite volver a elegir el mismo archivo.
     input.value = '';
     if (!file) return;
-    if (file.size > MAX_AVATAR_BYTES) setError('La imagen no puede superar 5 MB.');
+    if (file.size > MAX_AVATAR_BYTES) setError(t('instance.tooBig'));
     else void run(() => uploadAvatar(file));
   }
 
   return (
     <section className="card stack" aria-labelledby="avatar-title">
-      <h2 id="avatar-title">Avatar</h2>
+      <h2 id="avatar-title">{t('settings.avatar')}</h2>
       <Avatar
         url={profile.avatarUrl}
         name={profile.displayName || profile.username}
         size="large"
       />
       <label>
-        Imagen nueva (JPEG, PNG, WebP o GIF, hasta 5 MB)
+        {t('settings.avatarNew')}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
@@ -343,7 +375,7 @@ function AvatarForm({ profile }: { profile: Profile }) {
             })
           }
         >
-          Quitar avatar
+          {t('settings.removeAvatar')}
         </button>
       )}
       {error && <ErrorMessage message={error} />}
@@ -373,18 +405,18 @@ function HeaderForm({ profile }: { profile: Profile }) {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (file.size > MAX_AVATAR_BYTES) setError('La imagen no puede superar 5 MB.');
+    if (file.size > MAX_AVATAR_BYTES) setError(t('instance.tooBig'));
     else void run(() => uploadHeader(file));
   }
 
   return (
     <section className="card stack" aria-labelledby="header-title">
-      <h2 id="header-title">Imagen de cabecera</h2>
+      <h2 id="header-title">{t('settings.headerImage')}</h2>
       {profile.headerUrl && (
         <img className="header-image" src={profile.headerUrl} alt="" />
       )}
       <label>
-        Imagen nueva (se recorta a 1500 × 500)
+        {t('settings.headerNew')}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
@@ -403,7 +435,7 @@ function HeaderForm({ profile }: { profile: Profile }) {
             })
           }
         >
-          Quitar cabecera
+          {t('settings.removeHeader')}
         </button>
       )}
       {error && <ErrorMessage message={error} />}
@@ -414,13 +446,13 @@ function HeaderForm({ profile }: { profile: Profile }) {
 function ThemeForm() {
   const [theme, setTheme] = useState<Theme>(storedTheme);
   const options: [Theme, string][] = [
-    ['system', 'El del sistema'],
-    ['light', 'Claro'],
-    ['dark', 'Oscuro'],
+    ['system', t('theme.system')],
+    ['light', t('theme.light')],
+    ['dark', t('theme.dark')],
   ];
   return (
     <section className="card stack" role="radiogroup" aria-labelledby="theme-title">
-      <h2 id="theme-title">Tema</h2>
+      <h2 id="theme-title">{t('settings.theme')}</h2>
       {options.map(([value, label]) => (
         <label key={value} className="choice">
           <input
@@ -439,12 +471,20 @@ function ThemeForm() {
   );
 }
 
+function LanguageForm() {
+  return (
+    <section className="card stack" aria-labelledby="language-title">
+      <h2 id="language-title">{t('settings.language')}</h2>
+      <LanguagePicker />
+    </section>
+  );
+}
+
 function AccentForm() {
   const [accent, setAccent] = useState<Accent>(storedAccent);
   return (
     <section className="card stack" role="radiogroup" aria-labelledby="accent-title">
-      <h2 id="accent-title">Color</h2>
-      <p className="muted">Se guarda en este navegador, como el tema.</p>
+      <h2 id="accent-title">{t('settings.color')}</h2>
       {ACCENTS.map(({ id, label }) => (
         <label key={id} className="choice">
           <input

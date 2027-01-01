@@ -15,12 +15,13 @@ import {
   setDomainReason,
 } from './api';
 import { MeasuresForm } from './MeasuresForm';
+import { t } from '../../shared/i18n';
 
 const APPLIED: [keyof Measures, string][] = [
-  ['blocked', 'Bloqueada'],
-  ['silenced', 'Silenciada'],
-  ['sensitive', 'Contenido sensible'],
-  ['rejectMedia', 'Sin multimedia'],
+  ['blocked', t('moderation.blocked')],
+  ['silenced', t('moderation.silenced')],
+  ['sensitive', t('measure.sensitive')],
+  ['rejectMedia', t('measure.rejectMedia')],
 ];
 
 /** Quién, qué se le aplica y, al pedirlo, las casillas para cambiarlo. */
@@ -42,8 +43,12 @@ function ModeratedRow(props: {
         ) : (
           <strong>{item.label}</strong>
         )}
-        {item.reason && <span className="muted">Motivo: {item.reason}</span>}
-        {!editable && <span className="muted">Ya no quedan datos de la cuenta.</span>}
+        {item.reason && (
+          <span className="muted">
+            {t('moderation.reasonShown', { reason: item.reason })}
+          </span>
+        )}
+        {!editable && <span className="muted">{t('moderation.noData')}</span>}
       </div>
       {APPLIED.filter(([key]) => item[key]).map(([key, label]) => (
         <span key={key} className={`state-tag ${key}`}>
@@ -52,7 +57,7 @@ function ModeratedRow(props: {
       ))}
       {editable && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-          Moderar
+          {t('account.moderate')}
         </button>
       )}
       {open && (
@@ -69,7 +74,7 @@ function ModeratedRow(props: {
 }
 
 export function ModerationPage() {
-  useDocumentTitle('Moderación');
+  useDocumentTitle(t('nav.moderation'));
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -124,31 +129,31 @@ export function ModerationPage() {
 
   return (
     <>
-      <h1>Moderación</h1>
+      <h1>{t('nav.moderation')}</h1>
       <Tabs
-        label="Moderación"
+        label={t('nav.moderation')}
         tabs={[
           {
             id: 'medidas',
-            label: 'Instancias',
+            label: t('moderation.instances'),
             icon: 'shield',
             count: domains.length,
             content: (
               <>
                 <form className="card stack" onSubmit={submit}>
                   <label>
-                    Añadir una instancia (incluye sus subdominios)
+                    {t('moderation.addInstance')}
                     <input
                       value={typed}
                       maxLength={253}
-                      placeholder="ejemplo.social"
+                      placeholder={t('moderation.domainPlaceholder')}
                       autoCapitalize="none"
                       spellCheck={false}
                       onChange={(event) => setTyped(event.target.value)}
                     />
                   </label>
                   <button type="submit" disabled={!typed.trim()}>
-                    Elegir medidas
+                    {t('moderation.choose')}
                   </button>
                 </form>
                 {adding && !moderated.has(adding) && (
@@ -173,46 +178,44 @@ export function ModerationPage() {
                 {!overview && !error && <Loading />}
 
                 {overview && !domains.length && (
-                  <Empty icon="shield">No hay ninguna instancia moderada.</Empty>
+                  <Empty icon="shield">{t('moderation.noInstances')}</Empty>
                 )}
-                {rows(domains, 'Instancias con medidas')}
+                {rows(domains, t('moderation.instancesList'))}
               </>
             ),
           },
           {
             id: 'cuentas',
-            label: 'Cuentas',
+            label: t('search.accounts'),
             icon: 'user',
             count: accounts.length,
             content: (
               <>
                 {overview && !accounts.length && (
-                  <Empty icon="user">
-                    No hay ninguna cuenta moderada. Se moderan desde su perfil.
-                  </Empty>
+                  <Empty icon="user">{t('moderation.noAccounts')}</Empty>
                 )}
-                {rows(accounts, 'Cuentas con medidas')}
+                {rows(accounts, t('moderation.accountsList'))}
               </>
             ),
           },
           {
             id: 'instancias',
-            label: 'Conocidas',
+            label: t('moderation.known'),
             icon: 'server',
             count: overview?.instances.length ?? 0,
             content: (
               <>
                 {overview?.instances.length === 0 && (
-                  <Empty icon="server">Todavía no conoce ninguna.</Empty>
+                  <Empty icon="server">{t('moderation.noKnown')}</Empty>
                 )}
                 {overview && overview.instances.length > 0 && (
-                  <ul className="rows" aria-label="Instancias conocidas">
+                  <ul className="rows" aria-label={t('moderation.knownList')}>
                     {overview.instances.map(({ domain, accounts }) => (
                       <li key={domain}>
                         <div className="row-name">
                           <strong>{domain}</strong>
                           <span className="muted">
-                            {accounts} {accounts === 1 ? 'cuenta' : 'cuentas'}
+                            {t('moderation.accountCount', { count: accounts })}
                           </span>
                         </div>
                         {!moderated.has(domain) && (
@@ -224,7 +227,7 @@ export function ModerationPage() {
                               window.scrollTo({ top: 0 });
                             }}
                           >
-                            Moderar
+                            {t('account.moderate')}
                           </button>
                         )}
                       </li>

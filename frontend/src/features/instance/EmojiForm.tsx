@@ -4,6 +4,7 @@ import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { ErrorMessage } from '../../shared/components/Status';
 import { removeEmoji, uploadEmoji } from '../../shared/emoji/api';
 import { useEmojis } from '../../shared/emoji/context';
+import { t } from '../../shared/i18n';
 
 export function EmojiForm() {
   const { emojis, update } = useEmojis();
@@ -33,11 +34,8 @@ export function EmojiForm() {
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="emoji-title">
-      <h2 id="emoji-title">Emoticonos propios</h2>
-      <p className="muted">
-        Se escriben entre dos puntos en publicaciones, nombre, biografía y campos del
-        perfil. Los GIF y WebP animados se mueven.
-      </p>
+      <h2 id="emoji-title">{t('emoji.title')}</h2>
+      <p className="muted">{t('emoji.intro')}</p>
       {emojis.length > 0 && (
         <ul className="emoji-list">
           {emojis.map((emoji) => (
@@ -45,8 +43,8 @@ export function EmojiForm() {
               <img className="emoji" src={emoji.url} alt="" />
               <code>:{emoji.shortcode}:</code>
               <ConfirmButton
-                label="Quitar"
-                question="¿Quitar este emoticono?"
+                label={t('common.remove')}
+                question={t('emoji.removeQuestion')}
                 onConfirm={async () => update((await removeEmoji(emoji.shortcode)).items)}
               />
             </li>
@@ -54,7 +52,7 @@ export function EmojiForm() {
         </ul>
       )}
       <label>
-        Nombre (letras sin acento, números y «_»)
+        {t('emoji.name')}
         <input
           value={shortcode}
           minLength={2}
@@ -65,7 +63,7 @@ export function EmojiForm() {
         />
       </label>
       <label>
-        Imagen (JPEG, PNG, WebP o GIF, hasta 512 KB)
+        {t('emoji.image')}
         <input
           key={round}
           type="file"
@@ -76,7 +74,7 @@ export function EmojiForm() {
       </label>
       {error && <ErrorMessage message={error} />}
       <button className="primary" type="submit" disabled={busy}>
-        Añadir emoticono
+        {t('emoji.add')}
       </button>
     </form>
   );

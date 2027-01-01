@@ -4,6 +4,7 @@ import { Icon } from '../shared/components/Icon';
 import type { Post } from '../features/posts/api';
 import { PostComposer } from '../features/posts/PostComposer';
 import { announcePublished } from '../features/posts/published';
+import { t } from '../shared/i18n';
 
 interface ComposeDialogProps {
   open: boolean;
@@ -32,16 +33,16 @@ export function ComposeDialog({ open, onClose }: ComposeDialogProps) {
       <dialog
         ref={dialog}
         className="compose-dialog"
-        aria-label="Nueva publicación"
+        aria-label={t('nav.newPost')}
         onClose={onClose}
       >
         <header>
-          <h2>Nueva publicación</h2>
+          <h2>{t('nav.newPost')}</h2>
           <button
             type="button"
             className="action"
-            aria-label="Cerrar"
-            title="Cerrar"
+            aria-label={t('common.close')}
+            title={t('common.close')}
             onClick={onClose}
           >
             <Icon name="close" />
@@ -57,8 +58,10 @@ export function ComposeDialog({ open, onClose }: ComposeDialogProps) {
       </dialog>
       {sent?.key === key && (
         <p role="status" className="toast">
-          {sent.post.visibility === 'direct' ? 'Mensaje enviado.' : 'Publicado.'}{' '}
-          <Link to={`/publicaciones/${sent.post.id}`}>Ver</Link>
+          {sent.post.visibility === 'direct'
+            ? t('compose.messageSent')
+            : t('compose.published')}{' '}
+          <Link to={`/publicaciones/${sent.post.id}`}>{t('common.view')}</Link>
         </p>
       )}
     </>

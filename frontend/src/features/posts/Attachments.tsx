@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../shared/components/Icon';
 import { ImageViewer } from './ImageViewer';
+import { t } from '../../shared/i18n';
 
 interface Attachment {
   url: string;
@@ -30,12 +31,12 @@ export function Attachments({ items, sensitive = false }: AttachmentsProps) {
       {hidden && (
         <button type="button" className="reveal" onClick={() => setRevealed(true)}>
           <Icon name="eye" />
-          Contenido sensible · Mostrar
+          {t('media.sensitiveShow')}
         </button>
       )}
       {sensitive && revealed && (
         <button type="button" onClick={() => setRevealed(false)}>
-          Ocultar
+          {t('media.hide')}
         </button>
       )}
     </div>
@@ -67,7 +68,7 @@ function Media(props: Attachment & { hidden: boolean }) {
   if (kind !== 'image') {
     return (
       <a href={url} target="_blank" rel="noopener noreferrer" inert={hidden}>
-        {description || 'Ver archivo adjunto'}
+        {description || t('media.viewFile')}
       </a>
     );
   }
@@ -86,7 +87,7 @@ function Media(props: Attachment & { hidden: boolean }) {
       >
         <img
           src={url}
-          alt={hidden ? '' : description || 'Imagen sin descripción'}
+          alt={hidden ? '' : description || t('media.noDescription')}
           title={hidden ? undefined : description}
           loading="lazy"
           referrerPolicy="no-referrer"

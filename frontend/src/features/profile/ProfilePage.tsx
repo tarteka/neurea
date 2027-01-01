@@ -10,9 +10,10 @@ import { usePosts } from '../posts/usePosts';
 import { useSession } from '../session/session-context';
 import { ProfileFields } from './ProfileFields';
 import { useProfile } from './profile-context';
+import { t } from '../../shared/i18n';
 
 export function ProfilePage() {
-  useDocumentTitle('Perfil');
+  useDocumentTitle(t('nav.profile'));
   const { profile, error, reload } = useProfile();
   const { status } = useSession();
   const posts = usePosts();
@@ -33,7 +34,7 @@ export function ProfilePage() {
           {status === 'authenticated' && (
             <Link className="button" to="/configuracion">
               <Icon name="edit" />
-              Editar perfil
+              {t('profile.edit')}
             </Link>
           )}
         </div>
@@ -51,7 +52,7 @@ export function ProfilePage() {
           {status === 'authenticated' && <ConnectionCounts />}
         </div>
       </header>
-      <h2>Publicaciones</h2>
+      <h2>{t('search.posts')}</h2>
       <PostList {...posts} />
     </>
   );

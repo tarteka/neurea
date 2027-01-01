@@ -23,7 +23,11 @@ export function emojiUseCases(deps: {
         known.length >= MAX_EMOJIS &&
         !known.some((emoji) => emoji.shortcode === shortcode)
       ) {
-        throw new InvalidInputError(`Máximo ${MAX_EMOJIS} emoticonos.`);
+        throw new InvalidInputError(
+          `Máximo ${MAX_EMOJIS} emoticonos.`,
+          'too_many_emojis',
+          { max: MAX_EMOJIS },
+        );
       }
       await emojis.save(shortcode, await deps.processImage(input));
     },

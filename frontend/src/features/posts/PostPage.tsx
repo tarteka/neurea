@@ -8,6 +8,7 @@ import { getThread, isRemote, type Thread } from './api';
 import { RemotePostCard } from './RemotePostCard';
 import { PostCard } from './PostCard';
 import { PostComposer } from './PostComposer';
+import { t } from '../../shared/i18n';
 
 export function PostPage() {
   const { id = '' } = useParams();
@@ -16,7 +17,7 @@ export function PostPage() {
 }
 
 function Conversation({ id }: { id: string }) {
-  useDocumentTitle('Conversación');
+  useDocumentTitle(t('thread.short'));
   const { status } = useSession();
   const navigate = useNavigate();
   const [thread, setThread] = useState<Thread | null>(null);
@@ -41,10 +42,10 @@ function Conversation({ id }: { id: string }) {
 
   return (
     <>
-      <h1>Conversación</h1>
+      <h1>{t('thread.short')}</h1>
       <p>
-        <Link to="/">Volver al inicio</Link> ·{' '}
-        <Link to={`/conversacion/${id}`}>Ver conversación completa</Link>
+        <Link to="/">{t('app.backHome')}</Link> ·{' '}
+        <Link to={`/conversacion/${id}`}>{t('thread.seeFull')}</Link>
       </p>
       {error && <ErrorMessage message={error} />}
       {!thread && !error && <Loading />}
@@ -52,7 +53,7 @@ function Conversation({ id }: { id: string }) {
         <>
           {thread.parent &&
             ('deleted' in thread.parent ? (
-              <p className="card muted">Publicación eliminada.</p>
+              <p className="card muted">{t('post.deleted')}</p>
             ) : isRemote(thread.parent) ? (
               <RemotePostCard post={thread.parent} />
             ) : (
@@ -71,7 +72,7 @@ function Conversation({ id }: { id: string }) {
               }
             />
           )}
-          {thread.replies.length > 0 && <h2>Respuestas</h2>}
+          {thread.replies.length > 0 && <h2>{t('post.replies')}</h2>}
           {thread.replies.map((reply) =>
             isRemote(reply) ? (
               <RemotePostCard key={reply.id} post={reply} />

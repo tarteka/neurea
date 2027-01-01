@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toTop } from '../scroll';
 import { Icon } from './Icon';
+import { t } from '../i18n';
 
 /** Lo que hay que bajar para que aparezca: poco, para que salga también en las
  * páginas cortas. */
@@ -21,8 +22,8 @@ export function ToTopButton() {
     <button
       type="button"
       className="to-top"
-      aria-label="Volver arriba"
-      title="Volver arriba"
+      aria-label={t('common.toTop')}
+      title={t('common.toTop')}
       onClick={toTop}
     >
       <Icon name="up" />

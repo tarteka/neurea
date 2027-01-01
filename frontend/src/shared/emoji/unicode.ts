@@ -1,38 +1,39 @@
+import { t } from '../i18n';
 const list = (text: string) => text.split(' ');
 
 export const UNICODE_EMOJIS = [
   {
-    name: 'Caras',
+    name: t('emoji.faces'),
     items: list(
       '😀 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤭 🤔 🤐 🤨 😐 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤢 🥵 🥶 🥴 😵 🤯 🥳 😎 🤓 🧐 😕 🙁 😮 😲 😳 🥺 😨 😰 😢 😭 😱 😖 😞 😩 🥱 😤 😡 🤬 😈 💀 💩 🤡 👻 👽 🤖',
     ),
   },
   {
-    name: 'Gestos',
+    name: t('emoji.gestures'),
     items: list(
       '👍 👎 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🖐️ 👋 🤚 👏 🙌 👐 🤲 🤝 🙏 ✊ 👊 💪 🫶 👀 🧠 🤷 🤦 🙋 🙇',
     ),
   },
   {
-    name: 'Corazones y símbolos',
+    name: t('emoji.symbols'),
     items: list(
       '❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 💕 💖 ✨ ⭐ 🌟 💫 🔥 💥 💯 ✅ ❌ ❓ ❗ ⚠️ 💤 💬 💡 🔔 📌 🔗 🔒 🎵 🎶 ♻️ 🏳️‍🌈',
     ),
   },
   {
-    name: 'Naturaleza',
+    name: t('emoji.nature'),
     items: list(
       '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🐺 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🐙 🐬 🐳 🌵 🌲 🌳 🌴 🌱 🍀 🍁 🌷 🌹 🌻 🌞 🌙 ☁️ 🌧️ ⛈️ ❄️ 🌈 🌊',
     ),
   },
   {
-    name: 'Comida y bebida',
+    name: t('emoji.food'),
     items: list(
       '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥝 🍅 🥑 🥕 🌽 🌶️ 🍞 🥐 🧀 🍳 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🥗 🍝 🍜 🍣 🍩 🍪 🎂 🍫 🍿 ☕ 🍵 🍺 🍻 🥂 🍷 🥤',
     ),
   },
   {
-    name: 'Actividades y objetos',
+    name: t('emoji.objects'),
     items: list(
       '🎉 🎊 🎁 🎈 🏆 🥇 ⚽ 🏀 🎾 🚴 🏃 🏊 🧗 🎮 🎲 🎨 🎬 🎤 🎧 🎸 📷 💻 ⌨️ 🖥️ 📱 📚 📖 ✏️ 📝 🔧 🔨 🛠️ 🧪 🚀 ✈️ 🚗 🚲 🏠 🏔️ 🏖️ 🗺️ ⏰ 💰',
     ),

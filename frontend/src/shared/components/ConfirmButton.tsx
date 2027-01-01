@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { errorMessage } from '../api/client';
 import { ErrorMessage } from './Status';
+import { t } from '../i18n';
 
 interface ConfirmButtonProps {
   label: string;
@@ -41,10 +42,10 @@ export function ConfirmButton({ label, question, onConfirm }: ConfirmButtonProps
           disabled={busy}
           onClick={() => void confirm()}
         >
-          Sí, {label.toLowerCase()}
+          {t('common.yes', { action: label.toLowerCase() })}
         </button>
         <button type="button" onClick={() => setAsking(false)}>
-          Cancelar
+          {t('common.cancel')}
         </button>
       </div>
       {error && <ErrorMessage message={error} />}

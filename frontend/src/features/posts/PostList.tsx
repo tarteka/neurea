@@ -4,6 +4,7 @@ import { isRemote } from './api';
 import { PostCard } from './PostCard';
 import { RemotePostCard } from './RemotePostCard';
 import type { usePosts } from './usePosts';
+import { t } from '../../shared/i18n';
 
 export function PostList(posts: ReturnType<typeof usePosts>) {
   const { items, loading, error, hasMore, loadMore, retry, remove } = posts;
@@ -19,9 +20,7 @@ export function PostList(posts: ReturnType<typeof usePosts>) {
             toTop();
           }}
         >
-          {freshCount === 1
-            ? 'Ver 1 publicación nueva'
-            : `Ver ${freshCount} publicaciones nuevas`}
+          {t('post.showNew', { count: freshCount })}
         </button>
       )}
       {items.map((post) =>
@@ -34,11 +33,11 @@ export function PostList(posts: ReturnType<typeof usePosts>) {
       {loading && <Loading />}
       {error && <ErrorMessage message={error} onRetry={retry} />}
       {!loading && !error && items.length === 0 && !hasMore && (
-        <Empty icon="edit">Todavía no hay publicaciones.</Empty>
+        <Empty icon="edit">{t('post.none')}</Empty>
       )}
       {!loading && !error && hasMore && (
         <button type="button" onClick={() => void loadMore()}>
-          Cargar más
+          {t('common.loadMore')}
         </button>
       )}
     </>

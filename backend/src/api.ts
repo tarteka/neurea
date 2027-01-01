@@ -290,10 +290,13 @@ export function createApi(options: ApiOptions) {
     const post = await remotePosts.findById(id);
     const author = post && (await accounts.findById(post.accountId));
     if (!post || post.deletedAt || !author) {
-      throw new InvalidInputError('La publicación a la que respondes no existe.');
+      throw new InvalidInputError(
+        'La publicación a la que respondes no existe.',
+        'reply_target_missing',
+      );
     }
     if (await isBlocked(author.actorUri)) {
-      throw new InvalidInputError('Esa cuenta está bloqueada.');
+      throw new InvalidInputError('Esa cuenta está bloqueada.', 'account_blocked');
     }
     const { actorUri, handle } = author;
     const parent: RemoteParent = {

@@ -10,9 +10,10 @@ import { PostList } from '../posts/PostList';
 import { usePosts } from '../posts/usePosts';
 import { createList, deleteList, getList, getLists, setMember } from './api';
 import { useLoad } from './useLoad';
+import { t } from '../../shared/i18n';
 
 export function ListsPage() {
-  useDocumentTitle('Listas');
+  useDocumentTitle(t('nav.lists'));
   const { data, setData, error, setError } = useLoad(getLists);
   const [title, setTitle] = useState('');
 
@@ -30,10 +31,10 @@ export function ListsPage() {
 
   return (
     <>
-      <h1>Listas</h1>
+      <h1>{t('nav.lists')}</h1>
       <form className="card stack" onSubmit={submit}>
         <label>
-          Nombre de la lista nueva
+          {t('lists.newName')}
           <input
             value={title}
             maxLength={50}
@@ -41,12 +42,12 @@ export function ListsPage() {
           />
         </label>
         <button className="primary" type="submit" disabled={!title.trim()}>
-          Crear lista
+          {t('nav.createList')}
         </button>
       </form>
       {error && <ErrorMessage message={error} />}
       {!data && !error && <Loading />}
-      {data?.items.length === 0 && <Empty icon="list">No tienes listas.</Empty>}
+      {data?.items.length === 0 && <Empty icon="list">{t('lists.none')}</Empty>}
       <ul>
         {data?.items.map((list) => (
           <li key={list.id}>
@@ -76,7 +77,7 @@ function OneList({ id }: { id: string }) {
     [id],
   );
   const { data, error } = useLoad(load);
-  useDocumentTitle(data?.list.title ?? 'Lista');
+  useDocumentTitle(data?.list.title ?? t('lists.one'));
   // Al cambiar los miembros se vuelve a pedir la lista de publicaciones.
   const [version, setVersion] = useState(0);
 
@@ -85,17 +86,17 @@ function OneList({ id }: { id: string }) {
     <>
       <h1>{data.list.title}</h1>
       <Tabs
-        label="Lista"
+        label={t('lists.one')}
         tabs={[
           {
             id: 'publicaciones',
-            label: 'Publicaciones',
+            label: t('search.posts'),
             icon: 'edit',
             content: <ListPosts key={version} id={id} />,
           },
           {
             id: 'miembros',
-            label: 'Miembros',
+            label: t('lists.members'),
             icon: 'users',
             content: (
               <Members
@@ -109,8 +110,8 @@ function OneList({ id }: { id: string }) {
         ]}
       />
       <ConfirmButton
-        label="Borrar lista"
-        question="¿Borrar esta lista? Seguirás a sus cuentas."
+        label={t('lists.delete')}
+        question={t('lists.deleteQuestion')}
         onConfirm={async () => {
           await deleteList(id);
           await navigate('/listas');
@@ -154,8 +155,8 @@ function Members({ id, initial, following, onChange }: MembersProps) {
 
   return (
     <fieldset className="card stack">
-      <legend>Cuentas de la lista</legend>
-      {following.length === 0 && <p className="muted">Todavía no sigues a nadie.</p>}
+      <legend>{t('lists.accounts')}</legend>
+      {following.length === 0 && <p className="muted">{t('lists.nobody')}</p>}
       {following.map((account) => (
         <label key={account.id} className="choice">
           <input

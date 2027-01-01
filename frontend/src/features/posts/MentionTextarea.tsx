@@ -10,6 +10,9 @@ import {
 import { Avatar } from '../../shared/components/Avatar';
 import { type Account, listConnections } from '../accounts/api';
 
+import { language } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
+
 const MAX = 6;
 /** Una mención a medio escribir justo antes del cursor. */
 const TYPING = /(?<=^|[\s(])@([\p{L}\p{N}_.-]*(?:@[\p{L}\p{N}.-]*)?)$/u;
@@ -32,15 +35,15 @@ export function MentionTextarea({ ref, value, onChange, onKeyDown, ...rest }: Pr
   const moveTo = useRef<number | null>(null);
 
   const typed = TYPING.exec(value.slice(0, caret));
-  const query = typed?.[1]?.toLocaleLowerCase('es');
+  const query = typed?.[1]?.toLocaleLowerCase(language);
   const matches =
     query === undefined || closed
       ? []
       : contacts
           .filter(
             ({ handle, displayName }) =>
-              handle.toLocaleLowerCase('es').startsWith(query) ||
-              displayName.toLocaleLowerCase('es').includes(query),
+              handle.toLocaleLowerCase(language).startsWith(query) ||
+              displayName.toLocaleLowerCase(language).includes(query),
           )
           .slice(0, MAX);
   const chosen = Math.min(active, matches.length - 1);
@@ -128,7 +131,12 @@ export function MentionTextarea({ ref, value, onChange, onKeyDown, ...rest }: Pr
         onKeyDown={keys}
       />
       {matches.length > 0 && (
-        <ul id={list} className="mentions-list" role="listbox" aria-label="Contactos">
+        <ul
+          id={list}
+          className="mentions-list"
+          role="listbox"
+          aria-label={t('post.contacts')}
+        >
           {matches.map((account, i) => (
             <li
               key={account.id}

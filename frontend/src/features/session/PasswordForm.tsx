@@ -3,6 +3,7 @@ import { errorMessage } from '../../shared/api/client';
 import { Icon } from '../../shared/components/Icon';
 import { ErrorMessage } from '../../shared/components/Status';
 import { changePassword } from './api';
+import { t } from '../../shared/i18n';
 
 export function PasswordForm() {
   const [message, setMessage] = useState('');
@@ -17,14 +18,14 @@ export function PasswordForm() {
     setMessage('');
     setError('');
     if (next !== String(data.get('repeat'))) {
-      setError('Las contraseñas nuevas no coinciden.');
+      setError(t('password.mismatch'));
       return;
     }
     setBusy(true);
     try {
       await changePassword(String(data.get('current')), next);
       form.reset();
-      setMessage('Contraseña cambiada. Las demás sesiones se han cerrado.');
+      setMessage(t('password.changed'));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -34,13 +35,13 @@ export function PasswordForm() {
 
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="password-title">
-      <h2 id="password-title">Contraseña</h2>
+      <h2 id="password-title">{t('login.password')}</h2>
       <label>
-        Contraseña actual
+        {t('password.current')}
         <input name="current" type="password" autoComplete="current-password" required />
       </label>
       <label>
-        Contraseña nueva (12 caracteres como mínimo)
+        {t('password.new')}
         <input
           name="next"
           type="password"
@@ -51,14 +52,14 @@ export function PasswordForm() {
         />
       </label>
       <label>
-        Repite la contraseña nueva
+        {t('password.repeat')}
         <input name="repeat" type="password" autoComplete="new-password" required />
       </label>
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>
         <Icon name="check" />
-        Cambiar contraseña
+        {t('password.change')}
       </button>
     </form>
   );

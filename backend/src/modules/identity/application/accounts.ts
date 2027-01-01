@@ -28,7 +28,8 @@ export function accountUseCases(deps: {
     async changePassword(password: string): Promise<void> {
       assertValidPassword(password);
       const account = await accounts.findCredentials();
-      if (!account) throw new InvalidInputError('Todavía no hay ninguna cuenta.');
+      if (!account)
+        throw new InvalidInputError('Todavía no hay ninguna cuenta.', 'no_account');
       await accounts.setPasswordHash(account.accountId, await hasher.hash(password));
       await sessions.deleteAll(account.accountId);
     },

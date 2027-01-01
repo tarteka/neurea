@@ -3,6 +3,7 @@ import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { FollowTagButton } from '../discovery/FollowTagButton';
 import { PostList } from './PostList';
 import { usePosts } from './usePosts';
+import { t } from '../../shared/i18n';
 
 export function TagPage() {
   const { tag = '' } = useParams();
@@ -16,10 +17,7 @@ function Tagged({ tag }: { tag: string }) {
   return (
     <>
       <h1>#{tag}</h1>
-      <p className="muted">
-        Aquí salen las de esta instancia. Las de otros servidores, al seguirla, llegan al
-        inicio.
-      </p>
+      <p className="muted">{t('tags.localHint')}</p>
       <FollowTagButton tag={tag} />
       <PostList {...posts} />
     </>

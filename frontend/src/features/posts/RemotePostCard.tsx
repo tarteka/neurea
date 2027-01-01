@@ -14,6 +14,7 @@ import { PostComposer } from './PostComposer';
 import { LinkPreview } from './LinkPreview';
 import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
+import { t } from '../../shared/i18n';
 
 export function RemotePostCard({ post }: { post: RemotePost }) {
   const { author } = post;
@@ -25,7 +26,7 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
       <LinkPreview card={post.card} />
       <Attachments items={post.attachments} sensitive={post.sensitive ?? false} />
       {post.hasAttachments && post.attachments.length === 0 && (
-        <p className="muted">Tiene adjuntos: míralos en la publicación original.</p>
+        <p className="muted">{t('post.hasAttachments')}</p>
       )}
     </>
   );
@@ -37,7 +38,7 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
           <Link to={`/cuentas/${post.boostedBy.id}`}>
             {post.boostedBy.displayName || post.boostedBy.handle}
           </Link>{' '}
-          ha republicado
+          {t('post.boosted')}
         </p>
       )}
       <header>
@@ -75,8 +76,8 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
         <Link
           to={`/conversacion/${post.postId}`}
           className="action"
-          aria-label="Conversación"
-          title="Conversación"
+          aria-label={t('thread.short')}
+          title={t('thread.short')}
         >
           <Icon name="thread" />
         </Link>
@@ -88,7 +89,7 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
 
 function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
-  const label = copied ? 'Enlace copiado' : 'Copiar enlace';
+  const label = copied ? t('post.linkCopied') : t('post.copyLink');
   return (
     <button
       type="button"
@@ -108,8 +109,8 @@ function CopyLink({ url }: { url: string }) {
 }
 
 const BUTTONS = [
-  { kind: 'like', state: 'liked', label: 'Favorito', icon: 'heart' },
-  { kind: 'boost', state: 'boosted', label: 'Republicar', icon: 'repeat' },
+  { kind: 'like', state: 'liked', label: t('post.favourite'), icon: 'heart' },
+  { kind: 'boost', state: 'boosted', label: t('post.boost'), icon: 'repeat' },
 ] as const;
 
 function Reactions({ post }: { post: RemotePost }) {
@@ -168,7 +169,8 @@ function Reply({ postId, visibility }: { postId: string; visibility: Visibility 
   if (sentId) {
     return (
       <p role="status">
-        Respuesta publicada. <Link to={`/publicaciones/${sentId}`}>Ver conversación</Link>
+        {t('post.replySent')}{' '}
+        <Link to={`/publicaciones/${sentId}`}>{t('post.seeThread')}</Link>
       </p>
     );
   }
@@ -178,8 +180,8 @@ function Reply({ postId, visibility }: { postId: string; visibility: Visibility 
         <button
           type="button"
           className="action"
-          aria-label="Responder"
-          title="Responder"
+          aria-label={t('post.reply')}
+          title={t('post.reply')}
           onClick={() => setOpen(true)}
         >
           <Icon name="reply" />

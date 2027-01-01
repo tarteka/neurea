@@ -1,4 +1,5 @@
 import type { PostFormat } from './api';
+import { t } from '../../shared/i18n';
 
 export function FormatButton(props: {
   value: PostFormat;
@@ -10,7 +11,7 @@ export function FormatButton(props: {
       type="button"
       className="format"
       aria-pressed={active}
-      title={active ? 'Escribiendo en Markdown' : 'Escribir en Markdown'}
+      title={active ? t('post.writingMarkdown') : t('post.writeMarkdown')}
       onClick={() => props.onChange(active ? 'plain' : 'markdown')}
     >
       Markdown

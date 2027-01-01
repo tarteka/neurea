@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { useEmojis } from './context';
 import { UNICODE_EMOJIS } from './unicode';
+import { t } from '../i18n';
 
 interface EmojiPickerProps {
   onPick(emoji: string): void;
@@ -12,7 +13,7 @@ interface EmojiPickerProps {
 export function EmojiPicker({ onPick, target }: EmojiPickerProps) {
   const { emojis } = useEmojis();
   const [open, setOpen] = useState(false);
-  const label = target ? `Emoticonos para ${target}` : 'Emoticonos';
+  const label = target ?? t('emoji.title2');
 
   function pick(emoji: string) {
     onPick(emoji);
@@ -44,7 +45,7 @@ export function EmojiPicker({ onPick, target }: EmojiPickerProps) {
         <div className="emoji-panel" role="group" aria-label={label}>
           {emojis.length > 0 && (
             <>
-              <p>De esta instancia</p>
+              <p>{t('emoji.local')}</p>
               <div>
                 {emojis.map((emoji) => {
                   const code = `:${emoji.shortcode}:`;

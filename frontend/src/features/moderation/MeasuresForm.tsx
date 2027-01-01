@@ -4,12 +4,13 @@ import { errorMessage } from '../../shared/api/client';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { ErrorMessage } from '../../shared/components/Status';
 import type { Measures } from './api';
+import { t } from '../../shared/i18n';
 
 const OPTIONS: [keyof Measures, string][] = [
-  ['silenced', 'Silenciar: dejar de verlo, sin que lo sepa'],
-  ['sensitive', 'Forzar contenido sensible: sus adjuntos salen ocultos'],
-  ['rejectMedia', 'Rechazar multimedia: ni adjuntos ni imágenes de perfil'],
-  ['blocked', 'Bloquear: no entra ni sale nada'],
+  ['silenced', t('moderation.silenceOption')],
+  ['sensitive', t('moderation.sensitiveOption')],
+  ['rejectMedia', t('moderation.rejectMediaOption')],
+  ['blocked', t('moderation.blockOption')],
 ];
 
 interface MeasuresFormProps {
@@ -61,15 +62,18 @@ export function MeasuresForm({ initial, reason, onSave }: MeasuresFormProps) {
       ))}
       {reason !== undefined && (
         <label>
-          Motivo (opcional)
+          {t('moderation.reason')}
           <input
             value={text}
             maxLength={500}
             onChange={(event) => setText(event.target.value)}
           />
           <span className="muted">
-            Se ve en «Acerca de» si publicas los servidores moderados, en{' '}
-            <Link to="/configuracion?tab=instancia&seccion=acerca">Configuración</Link>.
+            {t('moderation.reasonHint')}{' '}
+            <Link to="/configuracion?tab=instancia&seccion=acerca">
+              {t('nav.settings')}
+            </Link>
+            .
           </span>
         </label>
       )}
@@ -77,13 +81,13 @@ export function MeasuresForm({ initial, reason, onSave }: MeasuresFormProps) {
         (measures.blocked && !saved.blocked ? (
           // Bloquear rompe los seguimientos y no se recuperan al desbloquear.
           <ConfirmButton
-            label="Bloquear"
-            question="Se perderán los seguimientos en ambos sentidos. ¿Bloquear?"
+            label={t('moderation.block')}
+            question={t('moderation.blockQuestion')}
             onConfirm={save}
           />
         ) : (
           <button type="button" className="primary" onClick={plain}>
-            Guardar medidas
+            {t('moderation.saveMeasures')}
           </button>
         ))}
       {error && <ErrorMessage message={error} />}

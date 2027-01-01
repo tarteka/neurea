@@ -31,11 +31,17 @@ export function profileUseCases(deps: {
       .filter((field) => field.name && field.value);
     const tooLong = (text: string) => [...text].length > PROFILE_FIELD_MAX_LENGTH;
     if (fields.length > MAX_PROFILE_FIELDS) {
-      throw new InvalidInputError(`Máximo ${MAX_PROFILE_FIELDS} campos.`);
+      throw new InvalidInputError(
+        `Máximo ${MAX_PROFILE_FIELDS} campos.`,
+        'too_many_fields',
+        { max: MAX_PROFILE_FIELDS },
+      );
     }
     if (fields.some((field) => tooLong(field.name) || tooLong(field.value))) {
       throw new InvalidInputError(
         `Cada campo admite ${PROFILE_FIELD_MAX_LENGTH} caracteres.`,
+        'field_too_long',
+        { max: PROFILE_FIELD_MAX_LENGTH },
       );
     }
     return Promise.all(
@@ -88,10 +94,16 @@ export function profileUseCases(deps: {
       ) {
         throw new InvalidInputError(
           `El nombre admite ${DISPLAY_NAME_MAX_LENGTH} caracteres.`,
+          'name_too_long',
+          { max: DISPLAY_NAME_MAX_LENGTH },
         );
       }
       if (bio !== undefined && [...bio].length > BIO_MAX_LENGTH) {
-        throw new InvalidInputError(`La biografía admite ${BIO_MAX_LENGTH} caracteres.`);
+        throw new InvalidInputError(
+          `La biografía admite ${BIO_MAX_LENGTH} caracteres.`,
+          'bio_too_long',
+          { max: BIO_MAX_LENGTH },
+        );
       }
       const fields = changes.fields && (await checkedFields(changes.fields));
       await accounts.updateProfile(accountId, {

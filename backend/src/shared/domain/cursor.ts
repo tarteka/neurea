@@ -13,7 +13,8 @@ export function decodeCursor(cursor: string): PageCursor {
   const match = /^(\d{1,15})_([0-9a-f-]{36})$/.exec(
     Buffer.from(cursor, 'base64url').toString(),
   );
-  if (!match?.[1] || !match[2]) throw new InvalidInputError('Cursor no válido.');
+  if (!match?.[1] || !match[2])
+    throw new InvalidInputError('Cursor no válido.', 'bad_cursor');
   return { createdAt: new Date(Number(match[1])), id: match[2] };
 }
 

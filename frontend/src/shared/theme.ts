@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export type Theme = 'system' | 'light' | 'dark';
 
 const KEY = 'theme';
@@ -14,12 +15,12 @@ export function applyTheme(theme: Theme): void {
 }
 
 export const ACCENTS = [
-  { id: 'green', label: 'Verde' },
-  { id: 'blue', label: 'Azul' },
-  { id: 'purple', label: 'Morado' },
-  { id: 'pink', label: 'Rosa' },
-  { id: 'orange', label: 'Naranja' },
-  { id: 'yellow', label: 'Ámbar' },
+  { id: 'green', label: t('accent.green') },
+  { id: 'blue', label: t('accent.blue') },
+  { id: 'purple', label: t('accent.purple') },
+  { id: 'pink', label: t('accent.pink') },
+  { id: 'orange', label: t('accent.orange') },
+  { id: 'yellow', label: t('accent.yellow') },
 ] as const;
 
 export type Accent = (typeof ACCENTS)[number]['id'];

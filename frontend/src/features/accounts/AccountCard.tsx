@@ -9,11 +9,12 @@ import { ProfileFields } from '../profile/ProfileFields';
 import { AccountModeration } from '../moderation/AccountModeration';
 import { type Account, setFollower, setFollowing } from './api';
 import { ConfirmButton } from '../../shared/components/ConfirmButton';
+import { t } from '../../shared/i18n';
 
 const LABELS = {
-  none: 'Seguir',
-  pending: 'Cancelar solicitud',
-  accepted: 'Dejar de seguir',
+  none: t('account.follow'),
+  pending: t('account.cancelRequest'),
+  accepted: t('account.unfollow'),
 };
 
 interface AccountCardProps {
@@ -57,8 +58,8 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
 
   const removeButton = account.followsYou && (
     <ConfirmButton
-      label="Expulsar"
-      question="¿Que deje de seguirte?"
+      label={t('account.removeFollower')}
+      question={t('account.removeQuestion')}
       onConfirm={async () => onChange(await setFollower(account.id, false))}
     />
   );
@@ -77,7 +78,12 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
         <Avatar url={account.avatarUrl} name={name} size={full ? 'large' : 'normal'} />
         <div>
           {full ? (
-            <h1>{name}</h1>
+            <div className="name-row">
+              <h1>{name}</h1>
+              {account.followsYou && (
+                <span className="state-tag">{t('account.followsYou')}</span>
+              )}
+            </div>
           ) : (
             <Link to={`/cuentas/${account.id}`}>
               <strong>{name}</strong>
@@ -91,14 +97,13 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
                 href={account.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Ver en su servidor"
-                title="Ver en su servidor"
+                aria-label={t('account.viewOnServer')}
+                title={t('account.viewOnServer')}
               >
                 <Icon name="external" />
               </a>
             )}
           </p>
-          {full && account.followsYou && <span className="state-tag">Te sigue</span>}
         </div>
         {full && (
           <div className="profile-actions">
@@ -109,40 +114,40 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
               aria-expanded={moderating}
               onClick={() => setModerating(!moderating)}
             >
-              Moderar
+              {t('account.moderate')}
             </button>
           </div>
         )}
       </div>
-      {!full && account.followsYou && <span className="state-tag">Te sigue</span>}
+      {!full && account.followsYou && (
+        <span className="state-tag">{t('account.followsYou')}</span>
+      )}
       {full && <RemoteHtml html={account.bioHtml} />}
       {full && <ProfileFields fields={account.fields} />}
-      {account.following === 'pending' && (
-        <p role="status">Solicitud enviada, pendiente de respuesta.</p>
-      )}
+      {account.following === 'pending' && <p role="status">{t('account.pending')}</p>}
       {!full && followButton}
       {account.followRequest && (
         <div className="actions">
-          <span>Quiere seguirte.</span>
+          <span>{t('account.wantsToFollow')}</span>
           <button
             type="button"
             className="primary"
             disabled={busy}
             onClick={() => void change(() => setFollower(account.id, true))}
           >
-            Aceptar
+            {t('account.accept')}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => void change(() => setFollower(account.id, false))}
           >
-            Rechazar
+            {t('account.reject')}
           </button>
         </div>
       )}
       {!full && removeButton}
-      {full && account.blocked && <p role="status">Cuenta bloqueada.</p>}
+      {full && account.blocked && <p role="status">{t('account.blocked')}</p>}
       {full && moderating && (
         <AccountModeration
           accountId={account.id}

@@ -33,7 +33,10 @@ export function parseDomain(input: string): string {
   const value = input.trim().toLowerCase();
   const url = `https://${value}`;
   if (!value.includes('.') || !URL.canParse(url) || new URL(url).host !== value) {
-    throw new InvalidInputError('Escribe solo el dominio, como ejemplo.social.');
+    throw new InvalidInputError(
+      'Escribe solo el dominio, como ejemplo.social.',
+      'domain_format',
+    );
   }
   return value;
 }

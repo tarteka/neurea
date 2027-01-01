@@ -7,19 +7,25 @@ import { Icon } from '../../shared/components/Icon';
 import { PostSearch } from '../discovery/PostSearch';
 import { AccountCard } from './AccountCard';
 import { type Account, searchAccount } from './api';
+import { t } from '../../shared/i18n';
 
 export function SearchPage() {
-  useDocumentTitle('Buscar');
+  useDocumentTitle(t('nav.search'));
   return (
     <>
-      <h1>Buscar</h1>
+      <h1>{t('nav.search')}</h1>
       <Tabs
-        label="Qué buscar"
+        label={t('search.what')}
         tabs={[
-          { id: 'cuentas', label: 'Cuentas', icon: 'users', content: <SearchForm /> },
+          {
+            id: 'cuentas',
+            label: t('search.accounts'),
+            icon: 'users',
+            content: <SearchForm />,
+          },
           {
             id: 'publicaciones',
-            label: 'Publicaciones',
+            label: t('search.posts'),
             icon: 'edit',
             content: <PostSearch />,
           },
@@ -53,7 +59,7 @@ function SearchForm() {
   return (
     <>
       <form className="card stack" onSubmit={submit} role="search">
-        <label htmlFor={id}>@usuario@dominio o dirección del perfil</label>
+        <label htmlFor={id}>{t('search.address')}</label>
         <input
           id={id}
           value={query}
@@ -64,7 +70,7 @@ function SearchForm() {
         />
         <button className="primary" type="submit" disabled={busy || !query.trim()}>
           <Icon name="search" />
-          Buscar
+          {t('nav.search')}
         </button>
       </form>
       {busy && <Loading />}

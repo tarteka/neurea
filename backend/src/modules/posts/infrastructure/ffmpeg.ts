@@ -21,7 +21,7 @@ const FORMATS: Record<string, [string, string]> = {
 
 export const cleanWithFfmpeg: AvCleaner = async (input, mediaType) => {
   const [from, to] = FORMATS[mediaType] ?? [];
-  if (!from || !to) throw new InvalidInputError('Formato no admitido.');
+  if (!from || !to) throw new InvalidInputError('Formato no admitido.', 'media_format');
   // Archivos y no tuberías: el MP4 necesita poder saltar dentro de ellos.
   const directory = await mkdtemp(join(tmpdir(), 'media-'));
   try {
@@ -46,9 +46,13 @@ export const cleanWithFfmpeg: AvCleaner = async (input, mediaType) => {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       throw new InvalidInputError(
         'Este servidor no puede procesar audio ni vídeo: le falta ffmpeg.',
+        'no_ffmpeg',
       );
     }
-    throw new InvalidInputError('No se ha podido procesar el audio o vídeo.');
+    throw new InvalidInputError(
+      'No se ha podido procesar el audio o vídeo.',
+      'av_failed',
+    );
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

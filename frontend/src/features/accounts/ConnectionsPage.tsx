@@ -7,9 +7,10 @@ import { Icon, type IconName } from '../../shared/components/Icon';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { AccountCard } from './AccountCard';
 import { type Account, listConnections } from './api';
+import { t } from '../../shared/i18n';
 
 export function ConnectionsPage() {
-  useDocumentTitle('Conexiones');
+  useDocumentTitle(t('nav.connections'));
   // Aceptar, rechazar o expulsar mueve cuentas de una lista a otra.
   const [version, setVersion] = useState(0);
   const moved = () => setVersion((value) => value + 1);
@@ -20,15 +21,15 @@ export function ConnectionsPage() {
   );
   return (
     <>
-      <h1>Conexiones</h1>
+      <h1>{t('nav.connections')}</h1>
       <p className="toolbar">
         <Link className="button" to="/buscar">
           <Icon name="search" />
-          Buscar cuentas
+          {t('connections.findAccounts')}
         </Link>
       </p>
       <Tabs
-        label="Conexiones"
+        label={t('nav.connections')}
         // Todas a la vez, para saber cuántas hay en cada una.
         eager
         tabs={SECTIONS.map(({ kind, id, title, icon, empty }) => ({
@@ -59,23 +60,23 @@ const SECTIONS = [
   {
     kind: 'following',
     id: 'siguiendo',
-    title: 'Siguiendo',
+    title: t('connections.following'),
     icon: 'users',
-    empty: 'No sigues a nadie.',
+    empty: t('connections.notFollowing'),
   },
   {
     kind: 'followers',
     id: 'seguidores',
-    title: 'Seguidores',
+    title: t('connections.followers'),
     icon: 'userPlus',
-    empty: 'Nadie te sigue aún.',
+    empty: t('connections.noFollowers'),
   },
   {
     kind: 'follow-requests',
     id: 'solicitudes',
-    title: 'Solicitudes',
+    title: t('connections.requests'),
     icon: 'clock',
-    empty: 'No hay solicitudes pendientes.',
+    empty: t('connections.noRequests'),
   },
 ] as const;
 

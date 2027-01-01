@@ -15,10 +15,11 @@ import { useOpenPost } from './useOpenPost';
 import { PostText } from './PostText';
 import { Warned } from './Warned';
 import { VISIBILITY_LABELS } from './visibility';
+import { t } from '../../shared/i18n';
 
 /** Cuántos lo han hecho; en lo propio no hay botón que pulsar. */
-function Count(props: { icon: IconName; value: number; one: string; many: string }) {
-  const label = `${props.value} ${props.value === 1 ? props.one : props.many}`;
+function Count(props: { icon: IconName; value: number; label: string }) {
+  const { label } = props;
   return (
     <span className="count" title={label}>
       <Icon name={props.icon} />
@@ -82,7 +83,7 @@ export function PostCard(props: PostCardProps) {
             <Link to={url} className="muted" title={formatDate(post.createdAt)}>
               <time dateTime={post.createdAt}>{formatAge(post.createdAt)}</time>
             </Link>
-            {post.editedAt && ' · editada'}
+            {post.editedAt && ` · ${t('post.edited')}`}
             {post.visibility !== 'public' && ` · ${VISIBILITY_LABELS[post.visibility]}`}
           </span>
           <Link to={profileUrl} className="muted author" tabIndex={-1}>
@@ -92,13 +93,13 @@ export function PostCard(props: PostCardProps) {
       </header>
       {post.inReplyToId && !focused && !inThread && (
         <p className="muted">
-          <Link to={`/publicaciones/${post.inReplyToId}`}>En respuesta a…</Link>
+          <Link to={`/publicaciones/${post.inReplyToId}`}>{t('post.replyingTo')}</Link>
         </p>
       )}
       {post.replyingTo && (
         <p className="muted">
           <a href={post.replyingTo.url} target="_blank" rel="noopener noreferrer">
-            En respuesta a @{post.replyingTo.handle}
+            {t('post.replyingToHandle', { handle: post.replyingTo.handle })}
           </a>
         </p>
       )}
@@ -120,23 +121,31 @@ export function PostCard(props: PostCardProps) {
       {status === 'authenticated' && (
         <div className="actions">
           {!focused && (
-            <Link to={url} className="action" aria-label="Responder" title="Responder">
+            <Link
+              to={url}
+              className="action"
+              aria-label={t('post.reply')}
+              title={t('post.reply')}
+            >
               <Icon name="reply" />
             </Link>
           )}
           <Count
             icon="repeat"
             value={post.boosts}
-            one="republicación"
-            many="republicaciones"
+            label={t('post.boostCount', { count: post.boosts })}
           />
-          <Count icon="heart" value={post.favourites} one="favorito" many="favoritos" />
+          <Count
+            icon="heart"
+            value={post.favourites}
+            label={t('post.favouriteCount', { count: post.favourites })}
+          />
           {!editing && (
             <button
               type="button"
               className="action"
-              aria-label="Editar"
-              title="Editar"
+              aria-label={t('post.edit')}
+              title={t('post.edit')}
               onClick={() => setEditing(true)}
             >
               <Icon name="edit" />
@@ -144,25 +153,25 @@ export function PostCard(props: PostCardProps) {
           )}
           {confirming ? (
             <>
-              <span>¿Eliminar definitivamente?</span>
+              <span>{t('post.deleteQuestion')}</span>
               <button
                 type="button"
                 className="danger"
                 disabled={busy}
                 onClick={() => void remove()}
               >
-                Sí, eliminar
+                {t('post.deleteConfirm')}
               </button>
               <button type="button" onClick={() => setConfirming(false)}>
-                Cancelar
+                {t('common.cancel')}
               </button>
             </>
           ) : (
             <button
               type="button"
               className="action"
-              aria-label="Eliminar"
-              title="Eliminar"
+              aria-label={t('post.delete')}
+              title={t('post.delete')}
               onClick={() => setConfirming(true)}
             >
               <Icon name="trash" />

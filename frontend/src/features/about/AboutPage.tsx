@@ -8,16 +8,17 @@ import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { DEFAULT_LOGO, useInstance } from '../../shared/instance';
 import { PostText } from '../posts/PostText';
 import { type About, getAbout, type ModeratedServer } from './api';
+import { t } from '../../shared/i18n';
 
 const MEASURES = [
-  ['blocked', 'Bloqueado', 'no entra ni sale nada'],
-  ['silenced', 'Silenciado', 'sus publicaciones no se muestran'],
-  ['sensitive', 'Contenido sensible', 'sus adjuntos salen ocultos'],
-  ['rejectMedia', 'Sin multimedia', 'no se muestran sus archivos'],
+  ['blocked', t('measure.blocked'), t('measure.blockedMeaning')],
+  ['silenced', t('measure.silenced'), t('measure.silencedMeaning')],
+  ['sensitive', t('measure.sensitive'), t('measure.sensitiveMeaning')],
+  ['rejectMedia', t('measure.rejectMedia'), t('measure.rejectMediaMeaning')],
 ] as const;
 
 export function AboutPage() {
-  useDocumentTitle('Acerca de');
+  useDocumentTitle(t('nav.about'));
   const instance = useInstance();
   const [about, setAbout] = useState<About | null>(null);
   const [error, setError] = useState('');
@@ -37,7 +38,7 @@ export function AboutPage() {
 
   return (
     <>
-      <h1>Acerca de</h1>
+      <h1>{t('nav.about')}</h1>
       <section className="card stack about-head">
         <img src={instance.logoUrl ?? DEFAULT_LOGO} alt="" width="72" height="72" />
         <h2>{instance.name}</h2>
@@ -45,7 +46,7 @@ export function AboutPage() {
       </section>
       {contact && (
         <section className="card stack" aria-labelledby="about-contact">
-          <h2 id="about-contact">Contacto</h2>
+          <h2 id="about-contact">{t('about.contact')}</h2>
           <div className="contact">
             <Avatar url={contact.avatarUrl} name={name} />
             <div>
@@ -65,12 +66,12 @@ export function AboutPage() {
       )}
       {about.aboutHtml && (
         <section className="card stack" aria-labelledby="about-text">
-          <h2 id="about-text">Sobre esta instancia</h2>
+          <h2 id="about-text">{t('about.instance')}</h2>
           <PostText html={about.aboutHtml} />
         </section>
       )}
       <section className="card stack" aria-labelledby="about-rules">
-        <h2 id="about-rules">Reglas del servidor</h2>
+        <h2 id="about-rules">{t('about.rules')}</h2>
         {about.rules.length > 0 ? (
           <ol className="rule-list">
             {about.rules.map((rule, i) => (
@@ -78,11 +79,11 @@ export function AboutPage() {
             ))}
           </ol>
         ) : (
-          <p className="muted">No hay reglas publicadas.</p>
+          <p className="muted">{t('about.noRules')}</p>
         )}
       </section>
       <section className="card stack" aria-labelledby="about-servers">
-        <h2 id="about-servers">Servidores moderados</h2>
+        <h2 id="about-servers">{t('about.servers')}</h2>
         <Servers servers={about.servers} />
       </section>
       <p className="muted about-version">
@@ -91,7 +92,7 @@ export function AboutPage() {
           <>
             {' · '}
             <a href={about.sourceUrl} target="_blank" rel="noopener noreferrer">
-              Código fuente
+              {t('about.source')}
             </a>
           </>
         )}
@@ -102,9 +103,9 @@ export function AboutPage() {
 
 function Servers({ servers }: { servers: ModeratedServer[] | null }) {
   if (!servers) {
-    return <p className="muted">Esta instancia no publica a quién modera.</p>;
+    return <p className="muted">{t('about.serversHidden')}</p>;
   }
-  if (!servers.length) return <p className="muted">No hay ningún servidor moderado.</p>;
+  if (!servers.length) return <p className="muted">{t('about.noServers')}</p>;
   return (
     <ul className="rows">
       {servers.map((server) => (
