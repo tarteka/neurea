@@ -1,0 +1,147 @@
+import { type KeyboardEvent, type SubmitEvent, useId, useState } from 'react';
+import { errorMessage } from '../../shared/api/client';
+import { Icon, type IconName } from '../../shared/components/Icon';
+import { ErrorMessage } from '../../shared/components/Status';
+import { WarningField } from './ContentMarks';
+import { createPost, type Post, type Visibility } from './api';
+import { AttachButton, MediaPreviews } from './MediaPicker';
+import { type PickedFile, releasePreviews } from './picked-file';
+import { VISIBILITY_LABELS } from './visibility';
+
+export const MAX_LENGTH = 500;
+
+const VISIBILITY_ICONS: Record<Visibility, IconName> = {
+  public: 'globe',
+  unlisted: 'eyeOff',
+  followers: 'users',
+  direct: 'mail',
+};
+
+interface PostComposerProps {
+  onPublished(post: Post): void;
+  inReplyToId?: string;
+  inReplyToRemoteId?: string;
+  defaultVisibility?: Visibility;
+}
+
+export function PostComposer(props: PostComposerProps) {
+  const { onPublished, inReplyToId, inReplyToRemoteId } = props;
+  const reply = Boolean(inReplyToId ?? inReplyToRemoteId);
+  const initial = props.defaultVisibility ?? 'public';
+  const id = useId();
+  const [content, setContent] = useState('');
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [visibility, setVisibility] = useState<Visibility>(initial);
+  const [busy, setBusy] = useState(false);
+  const [warning, setWarning] = useState('');
+  const [sensitive, setSensitive] = useState(false);
+  // Reinicia el aviso de contenido al publicar.
+  const [round, setRound] = useState(0);
+  const [error, setError] = useState('');
+  // Igual que el servidor: caracteres, no unidades UTF-16.
+  const length = [...content.trim()].length;
+  const canPublish = (length > 0 || files.length > 0) && length <= MAX_LENGTH && !busy;
+
+  async function attempt(action: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (cause) {
+      // El texto se conserva para reintentar.
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event?: SubmitEvent) {
+    event?.preventDefault();
+    if (!canPublish) return;
+    await attempt(async () => {
+      onPublished(
+        await createPost({
+          content,
+          inReplyToId,
+          inReplyToRemoteId,
+          visibility,
+          contentWarning: warning.trim() || undefined,
+          sensitive: sensitive && files.length > 0,
+          media: files.map(({ id, description }) => ({ id, description })),
+        }),
+      );
+      setContent('');
+      releasePreviews(files);
+      setFiles([]);
+      setWarning('');
+      setSensitive(false);
+      setRound((value) => value + 1);
+    });
+  }
+
+  function shortcut(event: KeyboardEvent) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void submit();
+  }
+
+  const counter = `${id}-count`;
+  return (
+    <form className="card stack composer" onSubmit={submit}>
+      <label className="pill" title="Quién puede verlo">
+        <Icon name={VISIBILITY_ICONS[visibility]} />
+        <span className="sr-only">Quién puede verlo</span>
+        <select
+          value={visibility}
+          onChange={(event) => setVisibility(event.target.value as Visibility)}
+        >
+          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <WarningField key={round} value={warning} onChange={setWarning} />
+      <label htmlFor={id} className="sr-only">
+        {reply ? 'Tu respuesta' : '¿Qué estás pensando?'}
+      </label>
+      <textarea
+        id={id}
+        rows={3}
+        placeholder={reply ? 'Escribe tu respuesta' : '¿Qué estás pensando?'}
+        value={content}
+        onChange={(event) => setContent(event.target.value)}
+        onKeyDown={shortcut}
+        aria-describedby={counter}
+      />
+      <MediaPreviews
+        files={files}
+        onChange={setFiles}
+        sensitive={sensitive}
+        forced={warning.trim() !== ''}
+        onSensitive={setSensitive}
+      />
+      {visibility === 'direct' && (
+        <p className="note">
+          <Icon name="mail" />
+          Solo para las cuentas que menciones (@usuario@dominio). No va cifrado: quien
+          administre su servidor puede leerlo.
+        </p>
+      )}
+      {error && <ErrorMessage message={error} />}
+      <div className="composer-bar">
+        <AttachButton
+          count={files.length}
+          onChange={setFiles}
+          disabled={busy}
+          run={attempt}
+        />
+        <span id={counter} className={length > MAX_LENGTH ? 'counter over' : 'counter'}>
+          {length}/{MAX_LENGTH}
+        </span>
+        <button className="primary" type="submit" disabled={!canPublish}>
+          {reply ? 'Responder' : 'Publicar'}
+        </button>
+      </div>
+    </form>
+  );
+}

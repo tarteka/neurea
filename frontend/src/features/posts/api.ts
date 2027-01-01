@@ -1,0 +1,109 @@
+import { request } from '../../shared/api/client';
+
+export interface Author {
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export type Visibility = 'public' | 'unlisted' | 'followers' | 'direct';
+
+export interface Post {
+  visibility: Visibility;
+  id: string;
+  content: string;
+  inReplyToId: string | null;
+  replyingTo: { handle: string; url: string } | null;
+  mentions: { handle: string; url: string }[];
+  attachments: { id: string; url: string; mediaType: string; description: string }[];
+  contentWarning: string | null;
+  sensitive: boolean;
+  createdAt: string;
+  editedAt: string | null;
+  author: Author;
+  favourites: number;
+  boosts: number;
+}
+
+export interface RemoteAuthor {
+  id: string;
+  handle: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface RemotePost {
+  visibility: Visibility;
+  kind: 'remote';
+  /** Id de la entrada en el timeline. */
+  id: string;
+  postId: string;
+  liked: boolean;
+  boosted: boolean;
+  boostedBy?: RemoteAuthor | undefined;
+  /** Saneado por el servidor. */
+  contentHtml: string;
+  contentWarning: string | null;
+  url: string;
+  hasAttachments: boolean;
+  attachments: { url: string; mediaType: string; description: string }[];
+  /** Los adjuntos no se muestran hasta pedirlo. */
+  sensitive?: boolean;
+  createdAt: string;
+  author: RemoteAuthor;
+}
+
+export type Entry = Post | RemotePost;
+
+export const isRemote = (entry: Entry): entry is RemotePost => 'contentHtml' in entry;
+
+export interface PostPage {
+  items: Entry[];
+  nextCursor: string | null;
+}
+
+export interface Thread {
+  post: Post;
+  parent: Entry | { deleted: true } | null;
+  replies: Entry[];
+}
+
+export const listPosts = (path: string, cursor: string | null, signal?: AbortSignal) =>
+  request<PostPage>(
+    cursor
+      ? `${path}${path.includes('?') ? '&' : '?'}cursor=${encodeURIComponent(cursor)}`
+      : path,
+    signal ? { signal } : {},
+  );
+export const getThread = (id: string, signal: AbortSignal) =>
+  request<Thread>(`/posts/${encodeURIComponent(id)}`, { signal });
+export interface NewPost {
+  contentWarning?: string;
+  sensitive?: boolean;
+  content: string;
+  inReplyToId?: string | undefined;
+  inReplyToRemoteId?: string | undefined;
+  media?: { id: string; description: string }[];
+  visibility?: Visibility;
+}
+
+export const createPost = (body: NewPost) =>
+  request<Post>('/posts', { method: 'POST', body });
+export const editPost = (
+  id: string,
+  content: string,
+  media: { id: string; description: string }[],
+  marks: { contentWarning: string | null; sensitive: boolean },
+) =>
+  request<Post>(`/posts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: { content, media, ...marks },
+  });
+export const uploadMedia = (file: File) =>
+  request<{ id: string }>('/media', { method: 'POST', body: file });
+export const deletePost = (id: string) =>
+  request<void>(`/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const setReaction = (postId: string, kind: 'like' | 'boost', active: boolean) =>
+  request<void>(`/remote-posts/${encodeURIComponent(postId)}/${kind}`, {
+    method: active ? 'PUT' : 'DELETE',
+  });

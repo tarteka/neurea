@@ -1,0 +1,31 @@
+{$APP_ORIGIN} {
+	encode zstd gzip
+
+	# Lo que atiende el backend. No se tocan Host, Accept ni el cuerpo.
+	@backend path /api/* /.well-known/* /nodeinfo/* /users/* /inbox
+	handle @backend {
+		# Solo la subida de audio y vídeo admite archivos grandes.
+		@upload path /api/media
+		request_body @upload {
+			max_size 41MB
+		}
+		@other not path /api/media
+		request_body @other {
+			max_size 6MB
+		}
+		reverse_proxy app:3000
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			-Server
+		}
+		try_files {path} /index.html
+		file_server
+	}
+}

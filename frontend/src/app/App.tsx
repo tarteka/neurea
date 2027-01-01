@@ -1,0 +1,61 @@
+import { InstanceProvider } from '../features/instance/InstanceProvider';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { AccountPage } from '../features/accounts/AccountPage';
+import { FederatedPage } from '../features/federated/FederatedPage';
+import { ModerationPage } from '../features/moderation/ModerationPage';
+import { ConversationPage } from '../features/discovery/ConversationPage';
+import { FollowedTagsPage } from '../features/discovery/FollowedTagsPage';
+import { ListPage, ListsPage } from '../features/discovery/ListsPage';
+import { ConnectionsPage } from '../features/accounts/ConnectionsPage';
+import { SearchPage } from '../features/accounts/SearchPage';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import { PostPage } from '../features/posts/PostPage';
+import { MessagesPage } from '../features/posts/MessagesPage';
+import { TagPage } from '../features/posts/TagPage';
+import { TimelinePage } from '../features/posts/TimelinePage';
+import { ProfilePage } from '../features/profile/ProfilePage';
+import { SettingsPage } from '../features/profile/SettingsPage';
+import { SessionProvider } from '../features/session/SessionProvider';
+import { Layout } from './Layout';
+
+function NotFound() {
+  return (
+    <>
+      <h1>Página no encontrada</h1>
+      <Link to="/">Volver al inicio</Link>
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <InstanceProvider>
+      <BrowserRouter>
+        <SessionProvider>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<TimelinePage />} />
+              <Route path="fediverso" element={<FederatedPage />} />
+              <Route path="moderacion" element={<ModerationPage />} />
+              <Route path="perfil" element={<ProfilePage />} />
+              <Route path="publicaciones/:id" element={<PostPage />} />
+              <Route path="conversacion/:id" element={<ConversationPage />} />
+              <Route path="listas" element={<ListsPage />} />
+              <Route path="listas/:id" element={<ListPage />} />
+              <Route path="etiquetas" element={<FollowedTagsPage />} />
+              <Route path="etiquetas/:tag" element={<TagPage />} />
+              <Route path="mensajes" element={<MessagesPage />} />
+              <Route path="avisos" element={<NotificationsPage />} />
+              <Route path="buscar" element={<SearchPage />} />
+              <Route path="conexiones" element={<ConnectionsPage />} />
+              <Route path="cuentas/:id" element={<AccountPage />} />
+              <Route path="configuracion" element={<SettingsPage />} />
+              <Route path="acceso" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </SessionProvider>
+      </BrowserRouter>
+    </InstanceProvider>
+  );
+}

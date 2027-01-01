@@ -1,0 +1,20 @@
+import { request } from '../../shared/api/client';
+import type { Entry, RemoteAuthor } from '../posts/api';
+
+export interface Notice {
+  id: string;
+  kind: 'follow' | 'favourite' | 'boost' | 'mention';
+  createdAt: string;
+  read: boolean;
+  account: RemoteAuthor;
+  post: (Entry & { kind: 'local' | 'remote' }) | null;
+}
+
+export const listNotices = (cursor: string | null, signal?: AbortSignal) =>
+  request<{ items: Notice[]; nextCursor: string | null }>(
+    cursor ? `/notifications?cursor=${encodeURIComponent(cursor)}` : '/notifications',
+    signal ? { signal } : {},
+  );
+export const unreadCount = (signal: AbortSignal) =>
+  request<{ count: number }>('/notifications/unread', { signal });
+export const markRead = () => request<void>('/notifications/read', { method: 'POST' });

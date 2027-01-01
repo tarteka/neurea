@@ -1,0 +1,71 @@
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { Database } from '../../../shared/db/client.ts';
+import type { NotificationRepository } from '../domain/notification.ts';
+import { notification } from './notifications.schema.ts';
+
+export function drizzleNotificationRepository(db: Database): NotificationRepository {
+  return {
+    async add(data) {
+      await db.insert(notification).values(data).onConflictDoNothing();
+    },
+    async remove({ kind, accountId, postId }) {
+      await db
+        .delete(notification)
+        .where(
+          and(
+            eq(notification.kind, kind),
+            eq(notification.accountId, accountId),
+            postId ? eq(notification.postId, postId) : isNull(notification.postId),
+          ),
+        );
+    },
+    list(limit, after) {
+      return db
+        .select()
+        .from(notification)
+        .where(
+          after
+            ? sql`(${notification.createdAt}, ${notification.id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`
+            : undefined,
+        )
+        .orderBy(desc(notification.createdAt), desc(notification.id))
+        .limit(limit);
+    },
+    async unreadCount() {
+      const [row] = await db
+        .select({ value: count() })
+        .from(notification)
+        .where(isNull(notification.readAt));
+      return row?.value ?? 0;
+    },
+    async countByPost(ids) {
+      if (!ids.length) return [];
+      const rows = await db
+        .select({
+          postId: notification.postId,
+          kind: notification.kind,
+          total: count(),
+        })
+        .from(notification)
+        .where(inArray(notification.postId, ids))
+        .groupBy(notification.postId, notification.kind);
+      return rows.flatMap((row) => (row.postId ? [{ ...row, postId: row.postId }] : []));
+    },
+    async markAllRead() {
+      await db
+        .update(notification)
+        .set({ readAt: new Date() })
+        .where(isNull(notification.readAt));
+    },
+    async accountIds() {
+      const rows = await db
+        .selectDistinct({ id: notification.accountId })
+        .from(notification);
+      return rows.map((row) => row.id);
+    },
+    async removeByAccounts(ids) {
+      if (!ids.length) return;
+      await db.delete(notification).where(inArray(notification.accountId, ids));
+    },
+  };
+}

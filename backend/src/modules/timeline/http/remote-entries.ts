@@ -1,0 +1,60 @@
+/** Presentación de publicaciones remotas: autor y lo que hemos hecho con ellas. */
+import type {
+  RemoteAccount,
+  RemoteAccountRepository,
+} from '../../accounts/domain/remote-account.ts';
+import { presentAccount } from '../../accounts/http/present.ts';
+import type { ReactionRepository } from '../../posts/domain/reaction.ts';
+import type { RemotePost } from '../../posts/domain/remote-post.ts';
+
+export interface RemoteRef {
+  post: RemotePost;
+  /** Id de la entrada: el de la publicación o el de la republicación. */
+  entryId: string;
+  boostedById?: string;
+}
+
+export function remotePresenter(deps: {
+  accounts: RemoteAccountRepository;
+  reactions: ReactionRepository;
+  /** Medidas de moderación que afectan a cómo se muestra. */
+  measures: () => Promise<
+    (actorUri: string) => { sensitive: boolean; rejectMedia: boolean }
+  >;
+}) {
+  return async (refs: RemoteRef[]) => {
+    const ids = refs.flatMap((ref) => [ref.post.accountId, ref.boostedById ?? []]).flat();
+    const accounts = new Map<string, RemoteAccount>(
+      (await deps.accounts.findByIds([...new Set(ids)])).map((a) => [a.id, a]),
+    );
+    const reactions = await deps.reactions.forPosts(refs.map((ref) => ref.post.id));
+    const has = (postId: string, kind: string) =>
+      reactions.some((r) => r.postId === postId && r.kind === kind);
+    const measures = await deps.measures();
+    const of = (id: string) => measures(accounts.get(id)?.actorUri ?? '');
+    const account = (id: string) => {
+      const found = accounts.get(id);
+      if (!found) return found;
+      const shown = presentAccount(found);
+      return of(id).rejectMedia ? { ...shown, avatarUrl: null, headerUrl: null } : shown;
+    };
+
+    return ({ post, entryId, boostedById }: RemoteRef) => ({
+      kind: 'remote' as const,
+      id: entryId,
+      postId: post.id,
+      contentHtml: post.contentHtml,
+      contentWarning: post.contentWarning,
+      url: post.url,
+      visibility: post.visibility,
+      hasAttachments: post.hasAttachments,
+      attachments: of(post.accountId).rejectMedia ? [] : post.attachments,
+      sensitive: post.sensitive || of(post.accountId).sensitive,
+      createdAt: post.createdAt.toISOString(),
+      author: account(post.accountId),
+      boostedBy: boostedById ? account(boostedById) : undefined,
+      liked: has(post.id, 'like'),
+      boosted: has(post.id, 'boost'),
+    });
+  };
+}

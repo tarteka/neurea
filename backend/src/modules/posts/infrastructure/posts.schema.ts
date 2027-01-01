@@ -1,0 +1,153 @@
+import { sql } from 'drizzle-orm';
+import {
+  type AnyPgColumn,
+  boolean,
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { remoteAccount } from '../../accounts/infrastructure/accounts.schema.ts';
+import { localAccount } from '../../identity/infrastructure/identity.schema.ts';
+import type { Attachment } from '../domain/media.ts';
+import type { Mention } from '../domain/mention.ts';
+import type { RemoteParent } from '../domain/post.ts';
+import type { RemoteAttachment } from '../domain/remote-post.ts';
+import { VISIBILITIES } from '../domain/visibility.ts';
+
+// Milisegundos: la precisión de Date, necesaria para que el cursor sea exacto.
+const instant = (name: string) => timestamp(name, { withTimezone: true, precision: 3 });
+
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => 'bytea',
+  toDriver: (value) => Buffer.from(value),
+});
+
+export const post = pgTable(
+  'post',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => localAccount.id, { onDelete: 'cascade' }),
+    content: text('content').notNull(),
+    // Las filas no se borran (quedan como lápida), así que la referencia no se rompe.
+    inReplyToId: uuid('in_reply_to_id').references((): AnyPgColumn => post.id),
+    mentions: jsonb('mentions').$type<Mention[]>().notNull().default([]),
+    visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('public'),
+    remoteParent: jsonb('remote_parent').$type<RemoteParent>(),
+    tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    attachments: jsonb('attachments').$type<Attachment[]>().notNull().default([]),
+    contentWarning: text('content_warning'),
+    sensitive: boolean('sensitive').notNull().default(false),
+    createdAt: instant('created_at').notNull().defaultNow(),
+    editedAt: instant('edited_at'),
+    deletedAt: instant('deleted_at'),
+  },
+  (table) => [
+    index('post_tags_idx').using('gin', table.tags),
+    index('post_timeline_idx')
+      .on(table.createdAt.desc(), table.id.desc())
+      .where(sql`${table.deletedAt} is null`),
+    index('post_in_reply_to_idx').on(table.inReplyToId),
+  ],
+);
+
+/** Publicaciones de otros servidores. */
+export const remotePost = pgTable(
+  'remote_post',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => remoteAccount.id, { onDelete: 'cascade' }),
+    uri: text('uri').notNull().unique(),
+    contentHtml: text('content_html').notNull(),
+    contentWarning: text('content_warning'),
+    url: text('url').notNull(),
+    hasAttachments: boolean('has_attachments').notNull().default(false),
+    /** La marca su autor. */
+    sensitive: boolean('sensitive').notNull().default(false),
+    attachments: jsonb('attachments').$type<RemoteAttachment[]>().notNull().default([]),
+    visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('public'),
+    inReplyToUri: text('in_reply_to_uri'),
+    tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    /** Publicación propia a la que responde. */
+    replyToPostId: uuid('reply_to_post_id').references(() => post.id),
+    createdAt: instant('created_at').notNull(),
+    deletedAt: instant('deleted_at'),
+  },
+  (table) => [
+    index('remote_post_reply_idx').on(table.replyToPostId),
+    index('remote_post_public_idx')
+      .on(table.createdAt.desc(), table.id.desc())
+      .where(sql`${table.visibility} = 'public' and ${table.deletedAt} is null`),
+    index('remote_post_reply_uri_idx').on(table.inReplyToUri),
+    index('remote_post_tags_idx').using('gin', table.tags),
+    index('remote_post_account_idx').on(
+      table.accountId,
+      table.createdAt.desc(),
+      table.id.desc(),
+    ),
+  ],
+);
+
+/** Favoritos y republicaciones propios sobre publicaciones remotas. */
+export const reaction = pgTable(
+  'reaction',
+  {
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => remotePost.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['like', 'boost'] }).notNull(),
+    activityUri: text('activity_uri').notNull(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.kind] })],
+);
+
+/** Republicaciones recibidas de las cuentas que seguimos. */
+export const boost = pgTable(
+  'boost',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => remoteAccount.id, { onDelete: 'cascade' }),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => remotePost.id, { onDelete: 'cascade' }),
+    activityUri: text('activity_uri').notNull().unique(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    unique('boost_once').on(table.accountId, table.postId),
+    index('boost_timeline_idx').on(table.createdAt.desc(), table.id.desc()),
+  ],
+);
+
+export const media = pgTable('media', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => localAccount.id, { onDelete: 'cascade' }),
+  data: bytea('data').notNull(),
+  mediaType: text('media_type').notNull().default('image/webp'),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  // Null mientras no se publica.
+  postId: uuid('post_id').references(() => post.id, { onDelete: 'cascade' }),
+  createdAt: instant('created_at').notNull().defaultNow(),
+});

@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { Icon } from '../../shared/components/Icon';
+
+interface Attachment {
+  url: string;
+  description: string;
+  mediaType?: string;
+}
+
+interface AttachmentsProps {
+  items: Attachment[];
+  /** Difuminados hasta pedir verlos. */
+  sensitive?: boolean;
+}
+
+export function Attachments({ items, sensitive = false }: AttachmentsProps) {
+  const [revealed, setRevealed] = useState(false);
+  if (items.length === 0) return null;
+  const hidden = sensitive && !revealed;
+  return (
+    <div className={hidden ? 'media-set veiled' : 'media-set'}>
+      <ul className="attachments">
+        {items.map((item) => (
+          <li key={item.url}>
+            <Media {...item} hidden={hidden} />
+          </li>
+        ))}
+      </ul>
+      {hidden && (
+        <button type="button" className="reveal" onClick={() => setRevealed(true)}>
+          <Icon name="eye" />
+          Contenido sensible · Mostrar
+        </button>
+      )}
+      {sensitive && revealed && (
+        <button type="button" onClick={() => setRevealed(false)}>
+          Ocultar
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Audio y vídeo se reproducen aquí; nada se descarga entero hasta darle al play. */
+function Media(props: Attachment & { hidden: boolean }) {
+  const { url, description, mediaType = 'image/webp', hidden } = props;
+  const [showAlt, setShowAlt] = useState(false);
+  const kind = mediaType.split('/')[0];
+  if (kind === 'video' || kind === 'audio') {
+    const Player = kind;
+    return (
+      <figure inert={hidden}>
+        <Player
+          src={url}
+          controls={!hidden}
+          preload="metadata"
+          aria-label={description || kind}
+        />
+        {description && !hidden && (
+          <figcaption className="muted">{description}</figcaption>
+        )}
+      </figure>
+    );
+  }
+  if (kind !== 'image') {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" inert={hidden}>
+        {description || 'Ver archivo adjunto'}
+      </a>
+    );
+  }
+  return (
+    <figure inert={hidden}>
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        <img
+          src={url}
+          alt={hidden ? '' : description || 'Imagen sin descripción'}
+          title={hidden ? undefined : description}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      </a>
+      {description && !hidden && (
+        <>
+          <button
+            type="button"
+            className="alt-badge"
+            aria-expanded={showAlt}
+            onClick={() => setShowAlt(!showAlt)}
+          >
+            ALT
+          </button>
+          {showAlt && <figcaption className="muted">{description}</figcaption>}
+        </>
+      )}
+    </figure>
+  );
+}

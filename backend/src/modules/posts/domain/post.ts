@@ -1,0 +1,135 @@
+import type { PageCursor } from '../../../shared/domain/cursor.ts';
+import { InvalidInputError } from '../../../shared/domain/errors.ts';
+import type { Attachment } from './media.ts';
+import type { Mention } from './mention.ts';
+import type { Visibility } from './visibility.ts';
+
+/** Publicación de otro servidor a la que se responde. */
+export interface RemoteParent {
+  id: string;
+  uri: string;
+  url: string;
+  actorUri: string;
+  handle: string;
+  /** Página del autor. */
+  authorUrl: string;
+}
+
+export interface Post {
+  id: string;
+  authorId: string;
+  /** Texto plano. Vacío si la publicación se eliminó o solo tiene imágenes. */
+  content: string;
+  inReplyToId: string | null;
+  visibility: Visibility;
+  remoteParent: RemoteParent | null;
+  mentions: Mention[];
+  tags: string[];
+  attachments: Attachment[];
+  /** Texto que se ve antes que la publicación, que queda plegada. */
+  contentWarning: string | null;
+  /** Los adjuntos se muestran difuminados. */
+  sensitive: boolean;
+  createdAt: Date;
+  editedAt: Date | null;
+  deletedAt: Date | null;
+}
+
+export const POST_MAX_LENGTH = 500;
+export const WARNING_MAX_LENGTH = 200;
+
+/** El aviso de contenido va en una línea; vacío es no tenerlo. */
+export function normalizeWarning(input: string | null | undefined): string | null {
+  const warning = (input ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if ([...warning].length > WARNING_MAX_LENGTH) {
+    throw new InvalidInputError(
+      `El aviso de contenido admite hasta ${WARNING_MAX_LENGTH} caracteres.`,
+    );
+  }
+  if (/\p{Cc}/u.test(warning)) {
+    throw new InvalidInputError('El aviso contiene caracteres no válidos.');
+  }
+  return warning || null;
+}
+
+/** Normaliza el texto y comprueba que se puede publicar. */
+export function normalizeContent(input: string, allowEmpty = false): string {
+  const content = input.replace(/\r\n?/g, '\n').normalize('NFC').trim();
+  if (!content && !allowEmpty) {
+    throw new InvalidInputError('La publicación está vacía.');
+  }
+  if ([...content].length > POST_MAX_LENGTH) {
+    throw new InvalidInputError(`Máximo ${POST_MAX_LENGTH} caracteres.`);
+  }
+  // Caracteres de control, salvo salto de línea y tabulador.
+  if (/[^\P{Cc}\n\t]/u.test(content)) {
+    throw new InvalidInputError('El texto contiene caracteres no válidos.');
+  }
+  return content;
+}
+
+/** Aviso a quien quiera difundir los cambios (federación). */
+export interface PostPublisher {
+  postPublished(post: Post): Promise<void>;
+  /** `previous`: a quién se mencionaba antes, para que también reciba el cambio. */
+  postUpdated(post: Post, previous: Mention[]): Promise<void>;
+  postDeleted(post: Post): Promise<void>;
+}
+
+export type NewPost = Pick<
+  Post,
+  | 'authorId'
+  | 'content'
+  | 'inReplyToId'
+  | 'visibility'
+  | 'remoteParent'
+  | 'mentions'
+  | 'tags'
+  | 'attachments'
+  | 'contentWarning'
+  | 'sensitive'
+>;
+
+export interface PostFilter {
+  /** Solo las de visibilidad pública, sin las «no listadas». */
+  publicOnly?: boolean;
+  tag?: string | undefined;
+  /** Solo las que puede leer cualquiera. */
+  open?: boolean;
+  direct?: boolean;
+  /** Búsqueda por texto: incluye cualquier visibilidad. */
+  text?: string;
+}
+
+export interface PostRepository {
+  insert(post: NewPost): Promise<Post>;
+  findById(id: string): Promise<Post | null>;
+  /**
+   * No eliminadas, de más reciente a más antigua, posteriores a `after`. Los
+   * mensajes directos solo salen si se piden.
+   */
+  list(limit: number, after: PageCursor | null, filter?: PostFilter): Promise<Post[]>;
+  /** Respuestas directas no eliminadas, de más antigua a más reciente. */
+  listReplies(id: string, limit: number): Promise<Post[]>;
+  /** Null si no existe, no es suya o está eliminada. */
+  update(
+    id: string,
+    authorId: string,
+    changes: Pick<
+      Post,
+      | 'content'
+      | 'mentions'
+      | 'tags'
+      | 'attachments'
+      | 'contentWarning'
+      | 'sensitive'
+      | 'editedAt'
+    >,
+  ): Promise<Post | null>;
+  /** Respuestas directas, también las eliminadas, para recomponer conversaciones. */
+  children(parent: { id?: string; remoteUri?: string }): Promise<Post[]>;
+  /** Borra el texto y marca la fecha. False si no había nada que borrar. */
+  markDeleted(id: string, authorId: string): Promise<boolean>;
+  /** Las que puede leer cualquiera. */
+  count(): Promise<number>;
+}

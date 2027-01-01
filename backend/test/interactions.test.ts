@@ -1,0 +1,308 @@
+import { InProcessMessageQueue, MemoryKvStore } from '@fedify/fedify';
+import { Announce, Create, Follow, Like, Note, Undo } from '@fedify/vocab';
+import { sql } from 'drizzle-orm';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { createDatabase } from '../src/shared/db/client.ts';
+import { freePort, startFakeRemote, until } from './fake-remote.ts';
+import { createTestApi } from './test-api.ts';
+import { testDatabaseUrl } from './test-database.ts';
+
+const PASSWORD = 'una-contraseña-de-prueba';
+
+const { client, db } = createDatabase(testDatabaseUrl());
+type Remote = Awaited<ReturnType<typeof startFakeRemote>>;
+let remote: Remote;
+/** Un tercer servidor, para publicaciones republicadas por bob. */
+let other: Remote;
+beforeAll(async () => {
+  remote = await startFakeRemote();
+  other = await startFakeRemote();
+});
+afterAll(async () => {
+  await remote.close();
+  await other.close();
+  await client.end();
+});
+
+let stop: () => Promise<void>;
+beforeEach(async () => {
+  await db.execute(sql`truncate local_account, follower, remote_account, block cascade`);
+  for (const server of [remote, other]) {
+    server.received.length = 0;
+    server.state.requests = 0;
+  }
+});
+afterEach(async () => {
+  await stop();
+});
+
+interface Entry {
+  kind: 'local' | 'remote';
+  id: string;
+  postId: string;
+  contentHtml: string;
+  liked: boolean;
+  boosted: boolean;
+  author: { handle: string };
+  boostedBy?: { handle: string };
+}
+interface Notice {
+  kind: string;
+  read: boolean;
+  account: { id: string; handle: string };
+  post: { kind: string; id: string } | null;
+}
+
+async function setup() {
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const api = createTestApi(db, {
+    origin,
+    kv: new MemoryKvStore(),
+    queue: new InProcessMessageQueue({ pollInterval: { milliseconds: 50 } }),
+    allowPrivateAddress: true,
+  });
+  const app = await createApp({
+    production: false,
+    appOrigin: origin,
+    checkReadiness: () => Promise.resolve(),
+    apiRoutes: api.routes,
+    federationRoutes: api.federationRoutes,
+  });
+  await app.listen({ port, host: '127.0.0.1' });
+  const controller = new AbortController();
+  const running = api.federation.startQueue(undefined, { signal: controller.signal });
+  stop = async () => {
+    controller.abort();
+    await app.close();
+    await running;
+  };
+  await api.identity.accounts.create('ana', PASSWORD);
+  const { id } = (await api.identity.profile.find())!;
+  const login = await app.inject({
+    method: 'POST',
+    url: '/api/session',
+    headers: { origin },
+    payload: { username: 'ana', password: PASSWORD },
+  });
+  const cookie = String(login.headers['set-cookie']).split(';')[0]!;
+
+  const request = async <T>(
+    method: 'GET' | 'PUT' | 'DELETE' | 'POST',
+    url: string,
+    payload?: object,
+  ) => {
+    const response = await app.inject({
+      method,
+      url,
+      headers: { origin, cookie },
+      ...(payload && { payload }),
+    });
+    const body = (response.body ? response.json() : undefined) as T;
+    return { status: response.statusCode, body };
+  };
+  const actorId = new URL(`${origin}/users/${id}`);
+  const me = { actorId, inbox: new URL(`${origin}/inbox`) };
+
+  const find = async (server: Remote) =>
+    (
+      await request<{ id: string }>(
+        'GET',
+        `/api/accounts/search?q=${encodeURIComponent(server.actorUri.href)}`,
+      )
+    ).body.id;
+  const timeline = async () =>
+    (await request<{ items: Entry[] }>('GET', '/api/timeline')).body.items;
+  const notices = async () =>
+    (await request<{ items: Notice[] }>('GET', '/api/notifications')).body.items;
+  const publish = async (content: string) =>
+    (await request<{ id: string }>('POST', '/api/posts', { content })).body.id;
+  const followBob = async () => {
+    const bob = await find(remote);
+    await request('PUT', `/api/accounts/${bob}/follow`);
+    await until(async () => {
+      const { body } = await request<{ following: string }>(
+        'GET',
+        `/api/accounts/${bob}`,
+      );
+      return body.following === 'accepted';
+    });
+    return bob;
+  };
+
+  return { app, origin, request, me, find, timeline, notices, publish, followBob };
+}
+
+type Instance = Awaited<ReturnType<typeof setup>>;
+
+let sequence = 0;
+const wrap = <T>(
+  type: new (values: { id: URL; actor: URL; object: never }) => T,
+  object: unknown,
+) =>
+  new type({
+    id: new URL(`${remote.origin}/activities/${++sequence}`),
+    actor: remote.actorUri,
+    object: object as never,
+  });
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
+async function deliver(instance: Instance, activity: Parameters<Remote['send']>[1]) {
+  await remote.send(instance.me, activity);
+  await settle();
+}
+const receivedOf = (server: Remote, type: new (...args: never[]) => object) =>
+  server.received.filter((activity) => activity instanceof type);
+const noteUri = (instance: Instance, id: string) =>
+  new URL(`${instance.me.actorId.href}/posts/${id}`);
+
+describe('menciones', () => {
+  it('enlaza la mención y la entrega aunque no nos siga', async () => {
+    const instance = await setup();
+    await instance.find(remote);
+    const host = new URL(remote.origin).host;
+    const id = await instance.publish(`hola @bob@${host} https://a.example`);
+
+    await until(() => receivedOf(remote, Create).length === 1);
+    const note = await (receivedOf(remote, Create)[0] as Create).getObject();
+    expect(String((note as Note).content)).toContain('class="u-url mention">@<span>bob');
+    expect(String((note as Note).content)).toContain('href="https://a.example"');
+    expect((note as Note).ccIds.map(String)).toContain(remote.actorUri.href);
+
+    const stored = await fetch(noteUri(instance, id), {
+      headers: { accept: 'application/activity+json' },
+    });
+    expect(await stored.text()).toContain('"Mention"');
+  });
+
+  it('avisa cuando nos mencionan sin seguir a nadie', async () => {
+    const instance = await setup();
+    const note = remote.note('m1', '<p>hola ana</p>', { mention: instance.me.actorId });
+    await deliver(instance, wrap(Create, note));
+    await deliver(instance, wrap(Create, note));
+    expect(await instance.notices()).toMatchObject([
+      { kind: 'mention', read: false, post: { kind: 'remote' } },
+    ]);
+    // No la seguimos: no entra en el inicio.
+    expect(await instance.timeline()).toHaveLength(0);
+  });
+});
+
+describe('favoritos y republicaciones', () => {
+  it('envía y deshace los nuestros', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    await deliver(instance, wrap(Create, remote.note('r1', 'para reaccionar')));
+    const [entry] = await instance.timeline();
+    const url = `/api/remote-posts/${entry!.postId}`;
+
+    for (const kind of ['like', 'boost']) {
+      expect((await instance.request('PUT', `${url}/${kind}`)).status).toBe(204);
+      await instance.request('PUT', `${url}/${kind}`);
+    }
+    await until(() => receivedOf(remote, Announce).length >= 1);
+    await settle();
+    expect(receivedOf(remote, Like)).toHaveLength(1);
+    expect((await instance.timeline())[0]).toMatchObject({ liked: true, boosted: true });
+
+    await instance.request('DELETE', `${url}/like`);
+    await instance.request('DELETE', `${url}/boost`);
+    await until(() => receivedOf(remote, Undo).length === 2);
+    expect((await instance.timeline())[0]).toMatchObject({
+      liked: false,
+      boosted: false,
+    });
+  });
+
+  it('avisa de los que recibimos y los retira al deshacerlos', async () => {
+    const instance = await setup();
+    const id = await instance.publish('mía');
+    const like = wrap(Like, noteUri(instance, id));
+    const announce = wrap(Announce, noteUri(instance, id));
+    await deliver(instance, like);
+    await deliver(instance, announce);
+    const kinds = async () => (await instance.notices()).map((n) => n.kind).sort();
+    expect(await kinds()).toEqual(['boost', 'favourite']);
+    expect((await instance.notices())[0]?.post).toMatchObject({ kind: 'local', id });
+
+    const unread = () =>
+      instance.request<{ count: number }>('GET', '/api/notifications/unread');
+    expect((await unread()).body.count).toBe(2);
+    await instance.request('POST', '/api/notifications/read');
+    expect((await unread()).body.count).toBe(0);
+
+    await deliver(instance, wrap(Undo, like));
+    await deliver(instance, wrap(Undo, announce));
+    expect(await kinds()).toEqual([]);
+  });
+
+  it('muestra lo que republica alguien a quien seguimos', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    const note = other.note('o1', '<p>de fuera<script>x</script></p>');
+    const announce = wrap(Announce, note.id);
+    await deliver(instance, announce);
+    expect(await instance.timeline()).toMatchObject([
+      {
+        contentHtml: '<p>de fuera</p>',
+        boostedBy: { handle: expect.any(String) as string },
+      },
+    ]);
+    await deliver(instance, wrap(Undo, announce));
+    expect(await instance.timeline()).toHaveLength(0);
+  });
+});
+
+describe('bloqueos', () => {
+  const follow = (instance: Instance) => wrap(Follow, instance.me.actorId);
+
+  it('no deja entrar ni salir nada de una cuenta bloqueada', async () => {
+    const instance = await setup();
+    const bob = await instance.followBob();
+    await deliver(instance, follow(instance));
+    await deliver(instance, wrap(Create, remote.note('b1', 'antes')));
+    expect(await instance.timeline()).toHaveLength(1);
+
+    const { status } = await instance.request('POST', '/api/blocks', { accountId: bob });
+    expect(status).toBe(201);
+    expect((await instance.request('GET', `/api/accounts/${bob}`)).body).toMatchObject({
+      blocked: true,
+    });
+    expect(await instance.timeline()).toHaveLength(0);
+    expect(await instance.notices()).toHaveLength(0);
+    remote.received.length = 0;
+
+    const id = await instance.publish(`adiós @bob@${new URL(remote.origin).host}`);
+    await remote.send(instance.me, follow(instance)).catch(() => {});
+    await remote.send(instance.me, wrap(Like, noteUri(instance, id))).catch(() => {});
+    await settle();
+    expect(remote.received).toHaveLength(0);
+    expect(await instance.notices()).toHaveLength(0);
+    expect((await instance.request('PUT', `/api/accounts/${bob}/follow`)).status).toBe(
+      400,
+    );
+    expect((await instance.request('GET', '/api/following')).body).toEqual({ items: [] });
+  });
+
+  it('no deja bloquear el dominio propio', async () => {
+    const instance = await setup();
+    const result = await instance.request('POST', '/api/blocks', { domain: '127.0.0.1' });
+    expect(result.status).toBe(400);
+  });
+
+  it('rechaza el envío antes de pedir la clave al firmante', async () => {
+    const instance = await setup();
+    await db.execute(
+      sql`insert into block (kind, value, label) values ('domain', '127.0.0.1', 'local')`,
+    );
+    await expect(remote.send(instance.me, follow(instance))).rejects.toThrow('403');
+    expect(remote.state.requests).toBe(0);
+    const search = await instance.request(
+      'GET',
+      `/api/accounts/search?q=${encodeURIComponent(remote.actorUri.href)}`,
+    );
+    expect(search.status).toBe(400);
+    expect(remote.state.requests).toBe(0);
+  });
+});

@@ -1,0 +1,187 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { errorMessage } from '../../shared/api/client';
+import { Avatar } from '../../shared/components/Avatar';
+import { RemoteHtml } from '../../shared/components/RemoteHtml';
+import { ErrorMessage } from '../../shared/components/Status';
+import { Icon } from '../../shared/components/Icon';
+import { formatAge, formatDate } from '../../shared/format';
+import { useSession } from '../session/session-context';
+import { type RemotePost, setReaction, type Visibility } from './api';
+import { VISIBILITY_LABELS } from './visibility';
+import { Attachments } from './Attachments';
+import { PostComposer } from './PostComposer';
+import { Warned } from './Warned';
+
+export function RemotePostCard({ post }: { post: RemotePost }) {
+  const { author } = post;
+  const name = author.displayName || author.handle;
+  const content = (
+    <>
+      <RemoteHtml html={post.contentHtml} />
+      <Attachments items={post.attachments} sensitive={post.sensitive ?? false} />
+      {post.hasAttachments && post.attachments.length === 0 && (
+        <p className="muted">Tiene adjuntos: míralos en la publicación original.</p>
+      )}
+    </>
+  );
+
+  return (
+    <article className="card post">
+      {post.boostedBy && (
+        <p className="muted">
+          <Link to={`/cuentas/${post.boostedBy.id}`}>
+            {post.boostedBy.displayName || post.boostedBy.handle}
+          </Link>{' '}
+          ha republicado
+        </p>
+      )}
+      <header>
+        <Avatar url={author.avatarUrl} name={name} />
+        <div>
+          <Link to={`/cuentas/${author.id}`} className="name">
+            <strong>{name}</strong>
+          </Link>
+          <span className="muted">
+            {' · '}
+            <a
+              href={post.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="muted"
+              title={formatDate(post.createdAt)}
+            >
+              <time dateTime={post.createdAt}>{formatAge(post.createdAt)}</time>
+            </a>
+            {post.visibility !== 'public' && ` · ${VISIBILITY_LABELS[post.visibility]}`}
+          </span>
+          <span className="muted author">@{author.handle}</span>
+        </div>
+      </header>
+      <Warned warning={post.contentWarning}>{content}</Warned>
+      <div className="post-actions">
+        <Reply postId={post.postId} visibility={post.visibility} />
+        <Reactions post={post} />
+        <Link
+          to={`/conversacion/${post.postId}`}
+          className="action"
+          aria-label="Conversación"
+          title="Conversación"
+        >
+          <Icon name="thread" />
+        </Link>
+        <CopyLink url={post.url} />
+      </div>
+    </article>
+  );
+}
+
+function CopyLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const label = copied ? 'Enlace copiado' : 'Copiar enlace';
+  return (
+    <button
+      type="button"
+      className={copied ? 'action end active' : 'action end'}
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        navigator.clipboard.writeText(url).then(
+          () => setCopied(true),
+          () => {},
+        );
+      }}
+    >
+      <Icon name="link" />
+    </button>
+  );
+}
+
+const BUTTONS = [
+  { kind: 'like', state: 'liked', label: 'Favorito', icon: 'heart' },
+  { kind: 'boost', state: 'boosted', label: 'Republicar', icon: 'repeat' },
+] as const;
+
+function Reactions({ post }: { post: RemotePost }) {
+  const [active, setActive] = useState({ liked: post.liked, boosted: post.boosted });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function toggle({ kind, state }: (typeof BUTTONS)[number]) {
+    const next = !active[state];
+    setBusy(true);
+    setError('');
+    try {
+      await setReaction(post.postId, kind, next);
+      setActive((current) => ({ ...current, [state]: next }));
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="actions">
+        {BUTTONS.filter(
+          // Republicar algo privado lo haría público.
+          ({ kind }) =>
+            kind !== 'boost' ||
+            post.visibility === 'public' ||
+            post.visibility === 'unlisted',
+        ).map((button) => (
+          <button
+            key={button.kind}
+            type="button"
+            className={active[button.state] ? 'action active' : 'action'}
+            aria-label={button.label}
+            title={button.label}
+            aria-pressed={active[button.state]}
+            disabled={busy}
+            onClick={() => void toggle(button)}
+          >
+            <Icon name={button.icon} />
+          </button>
+        ))}
+      </div>
+      {error && <ErrorMessage message={error} />}
+    </>
+  );
+}
+
+function Reply({ postId, visibility }: { postId: string; visibility: Visibility }) {
+  const { status } = useSession();
+  const [open, setOpen] = useState(false);
+  const [sentId, setSentId] = useState('');
+  if (status !== 'authenticated') return null;
+  if (sentId) {
+    return (
+      <p role="status">
+        Respuesta publicada. <Link to={`/publicaciones/${sentId}`}>Ver conversación</Link>
+      </p>
+    );
+  }
+  if (!open) {
+    return (
+      <div className="actions">
+        <button
+          type="button"
+          className="action"
+          aria-label="Responder"
+          title="Responder"
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="reply" />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <PostComposer
+      inReplyToRemoteId={postId}
+      defaultVisibility={visibility}
+      onPublished={(post) => setSentId(post.id)}
+    />
+  );
+}

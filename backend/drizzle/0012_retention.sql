@@ -1,0 +1,1 @@
+ALTER TABLE "instance_settings" ADD COLUMN "retention_days" integer DEFAULT 90 NOT NULL;

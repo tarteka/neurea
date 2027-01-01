@@ -1,0 +1,49 @@
+/** Lo que la federación necesita saber de los demás módulos. */
+export interface ActorProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  avatarUpdatedAt: Date | null;
+  manuallyApprovesFollowers: boolean;
+  fields: { name: string; value: string }[];
+  headerUpdatedAt: Date | null;
+  createdAt: Date;
+}
+
+import type { Attachment } from '../../posts/domain/media.ts';
+import type { Mention } from '../../posts/domain/mention.ts';
+import type { Visibility } from '../../posts/domain/visibility.ts';
+
+export interface LocalPost {
+  visibility: Visibility;
+  mentions: Mention[];
+  tags: string[];
+  attachments: Attachment[];
+  contentWarning: string | null;
+  sensitive: boolean;
+  remoteParent: { uri: string } | null;
+  editedAt: Date | null;
+  id: string;
+  authorId: string;
+  content: string;
+  inReplyToId: string | null;
+  createdAt: Date;
+  deletedAt: Date | null;
+}
+
+export interface ActorSource {
+  find(): Promise<ActorProfile | null>;
+}
+
+export interface PostSource {
+  findById(id: string): Promise<LocalPost | null>;
+  list(
+    limit: number,
+    cursor: string | undefined,
+  ): Promise<{
+    items: LocalPost[];
+    nextCursor: string | null;
+  }>;
+  count(): Promise<number>;
+}

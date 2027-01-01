@@ -1,0 +1,11 @@
+packages:
+  - frontend
+  - backend
+allowBuilds:
+  esbuild: true
+overrides:
+  # GHSA-67mh-4wv8-2f99: drizzle-kit arrastra un esbuild antiguo.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
+  # Fedify 2.4.7 fija versiones con avisos (GHSA-mc5p-3gj7-h877, GHSA-8988-4f7v-96qf).
+  es-toolkit: ^1.53.1
+  '@opentelemetry/core': ^2.8.0

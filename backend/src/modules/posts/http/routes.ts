@@ -1,0 +1,145 @@
+import type { FastifyPluginAsync, onRequestAsyncHookHandler } from 'fastify';
+import { z } from 'zod';
+import { parseInput } from '../../../shared/http/parse.ts';
+import type { PostUseCases } from '../application/posts.ts';
+import type { Post } from '../domain/post.ts';
+import { VISIBILITIES } from '../domain/visibility.ts';
+
+export interface PostAuthor {
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface PostCounts {
+  favourites: number;
+  boosts: number;
+}
+
+/** Lo que aporta una publicación de otro servidor a una conversación. */
+export interface RemoteThread {
+  parent: object | null;
+  replies: { createdAt: Date; view: object }[];
+}
+
+export interface PostRoutesDependencies {
+  posts: PostUseCases;
+  /** Publicaciones propias con su autor y contadores. */
+  present: (posts: Post[]) => Promise<object[]>;
+  remoteThread: (post: Post) => Promise<RemoteThread>;
+  requireSession: onRequestAsyncHookHandler;
+}
+
+const listSchema = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+const mediaSchema = z
+  .array(z.strictObject({ id: z.uuid(), description: z.string().max(5000) }))
+  .max(10)
+  .optional();
+const createSchema = z.strictObject({
+  content: z.string().max(5000),
+  inReplyToId: z.uuid().nullish(),
+  inReplyToRemoteId: z.uuid().nullish(),
+  media: mediaSchema,
+  visibility: z.enum(VISIBILITIES).optional(),
+  contentWarning: z.string().max(1000).nullish(),
+  sensitive: z.boolean().optional(),
+});
+const editSchema = z.strictObject({
+  content: z.string().max(5000),
+  media: mediaSchema,
+  contentWarning: z.string().max(1000).nullish(),
+  sensitive: z.boolean().optional(),
+});
+const paramsSchema = z.object({ id: z.uuid() });
+const tagSchema = z.object({ tag: z.string().min(1).max(100) });
+
+export const presentPost = (
+  post: Post,
+  author: PostAuthor | null,
+  counts: PostCounts,
+) => ({
+  id: post.id,
+  content: post.content,
+  inReplyToId: post.inReplyToId,
+  visibility: post.visibility,
+  replyingTo: post.remoteParent && {
+    handle: post.remoteParent.handle,
+    url: post.remoteParent.url,
+  },
+  mentions: post.mentions.map(({ handle, url }) => ({ handle, url })),
+  attachments: post.attachments.map((file) => ({
+    ...file,
+    mediaType: file.mediaType ?? 'image/webp',
+    url: `/api/media/${file.id}`,
+  })),
+  contentWarning: post.contentWarning,
+  sensitive: post.sensitive,
+  createdAt: post.createdAt.toISOString(),
+  editedAt: post.editedAt?.toISOString() ?? null,
+  author,
+  ...counts,
+});
+
+export function postRoutes(deps: PostRoutesDependencies): FastifyPluginAsync {
+  const { posts, present, requireSession } = deps;
+  const authenticated = { onRequest: requireSession };
+  const one = async (post: Post) => (await present([post]))[0]!;
+
+  async function page(query: unknown, tag?: string) {
+    const { cursor, limit } = parseInput(listSchema, query);
+    const found = await posts.list(limit, cursor, { tag });
+    return { items: await present(found.items), nextCursor: found.nextCursor };
+  }
+
+  return async (app) => {
+    app.get('/posts', authenticated, async (request) => page(request.query));
+
+    app.get('/tags/:tag', authenticated, async (request) => {
+      const { tag } = parseInput(tagSchema, request.params);
+      return page(request.query, tag.normalize('NFC').toLowerCase());
+    });
+
+    app.post('/posts', authenticated, async (request, reply) => {
+      const body = parseInput(createSchema, request.body);
+      const post = await posts.create(request.accountId, body);
+      reply.code(201);
+      return one(post);
+    });
+
+    app.patch('/posts/:id', authenticated, async (request) => {
+      const { id } = parseInput(paramsSchema, request.params);
+      const { content, media, ...marks } = parseInput(editSchema, request.body);
+      return one(await posts.edit(request.accountId, id, content, media, marks));
+    });
+
+    app.get('/posts/:id', authenticated, async (request) => {
+      const { id } = parseInput(paramsSchema, request.params);
+      const { post, parent, replies } = await posts.thread(id);
+      const remote = await deps.remoteThread(post);
+      const local = await present(replies);
+      return {
+        post: await one(post),
+        parent: parent
+          ? parent.deletedAt
+            ? { deleted: true }
+            : await one(parent)
+          : remote.parent,
+        replies: [
+          ...replies.map((reply, i) => ({ createdAt: reply.createdAt, view: local[i] })),
+          ...remote.replies,
+        ]
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .map((reply) => reply.view),
+      };
+    });
+
+    app.delete('/posts/:id', authenticated, async (request, reply) => {
+      const { id } = parseInput(paramsSchema, request.params);
+      await posts.delete(request.accountId, id);
+      return reply.code(204).send();
+    });
+  };
+}

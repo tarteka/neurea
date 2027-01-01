@@ -1,0 +1,93 @@
+# Instancia completa. Ver docs/despliegue.md.
+name: neurea
+
+x-app: &app
+  image: neurea/app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    target: app
+  environment:
+    APP_ORIGIN: ${APP_ORIGIN:?Falta deploy/.env}
+    KEY_ENCRYPTION_KEY: ${KEY_ENCRYPTION_KEY:?Falta deploy/.env}
+    DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    HOST: 0.0.0.0
+    PORT: 3000
+    # Solo Caddy, desde la red privada de Docker, puede indicar la IP del cliente.
+    TRUSTED_PROXY: uniquelocal
+    SOURCE_URL: ${SOURCE_URL:-}
+  read_only: true
+  # ffmpeg necesita archivos temporales para limpiar el audio y el vídeo.
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Falta deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?Falta deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ['node', 'dist/shared/db/migrate-cli.js']
+    networks: [database]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    networks: [database, web]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  web:
+    image: neurea/web
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    restart: unless-stopped
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?Falta deploy/.env}
+    ports:
+      - '${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80'
+      - '${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:${HTTPS_PORT:-443}'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [web]
+    depends_on:
+      app: { condition: service_healthy }
+
+networks:
+  database:
+    internal: true
+  web:
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

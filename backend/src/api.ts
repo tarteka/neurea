@@ -1,0 +1,644 @@
+import cookiePlugin from '@fastify/cookie';
+import type { KvStore, MessageQueue, RetryPolicy } from '@fedify/fedify';
+import type { FastifyPluginAsync } from 'fastify';
+import { searchAccount } from './modules/accounts/application/search.ts';
+import { presentAccount } from './modules/accounts/http/present.ts';
+import { drizzleRemoteAccountRepository } from './modules/accounts/infrastructure/drizzle-remote-account-repository.ts';
+import { inboundUseCases } from './modules/federation/application/inbound.ts';
+import { actorKeyStore } from './modules/federation/infrastructure/actor-keys.ts';
+import { createActivityPub } from './modules/federation/infrastructure/federation.ts';
+import { federationPlugin } from './modules/federation/http/plugin.ts';
+import { identityRoutes } from './modules/identity/http/routes.ts';
+import { sessionGuard } from './modules/identity/http/session-guard.ts';
+import { linkVerifier } from './modules/identity/infrastructure/link-verifier.ts';
+import { createIdentityServices } from './modules/identity/infrastructure/identity-services.ts';
+import { postUseCases, REPLIES_LIMIT } from './modules/posts/application/posts.ts';
+import { postRoutes, presentPost } from './modules/posts/http/routes.ts';
+import { drizzleRemotePostRepository } from './modules/posts/infrastructure/drizzle-remote-post-repository.ts';
+import { drizzlePostRepository } from './modules/posts/infrastructure/drizzle-post-repository.ts';
+import { drizzleFollowerRepository } from './modules/relationships/infrastructure/drizzle-follower-repository.ts';
+import { followingUseCases } from './modules/relationships/application/following.ts';
+import { relationshipRoutes } from './modules/relationships/http/routes.ts';
+import { drizzleFollowingRepository } from './modules/relationships/infrastructure/drizzle-following-repository.ts';
+import { conversationUseCases } from './modules/federation/application/conversation.ts';
+import { listUseCases } from './modules/relationships/application/lists.ts';
+import { drizzleListRepository } from './modules/relationships/infrastructure/drizzle-list-repository.ts';
+import { followedTagUseCases } from './modules/timeline/application/followed-tags.ts';
+import { discoveryRoutes } from './modules/timeline/http/discovery-routes.ts';
+import { drizzleFollowedTagRepository } from './modules/timeline/infrastructure/drizzle-followed-tag-repository.ts';
+import { mastodonTagFeed } from './modules/timeline/infrastructure/mastodon-tag-feed.ts';
+import { mergedTimeline } from './modules/timeline/application/timeline.ts';
+import { type TimelineEntry, timelineRoutes } from './modules/timeline/http/routes.ts';
+import { moderationUseCases } from './modules/moderation/application/moderation.ts';
+import { moderationRoutes } from './modules/moderation/http/routes.ts';
+import { drizzleBlockRepository } from './modules/moderation/infrastructure/drizzle-block-repository.ts';
+import type { Notification } from './modules/notifications/domain/notification.ts';
+import { notificationRoutes } from './modules/notifications/http/routes.ts';
+import { drizzleNotificationRepository } from './modules/notifications/infrastructure/drizzle-notification-repository.ts';
+import { instanceUseCases } from './modules/instance/application/settings.ts';
+import { instanceRoutes } from './modules/instance/http/routes.ts';
+import { drizzleSettingsRepository } from './modules/instance/infrastructure/drizzle-settings-repository.ts';
+import { followerUseCases } from './modules/relationships/application/followers.ts';
+import { mediaUseCases } from './modules/posts/application/media.ts';
+import { reactionUseCases } from './modules/posts/application/reactions.ts';
+import type { Post, RemoteParent } from './modules/posts/domain/post.ts';
+import type { AvCleaner } from './modules/posts/domain/media.ts';
+import { mediaRoutes } from './modules/posts/http/media-routes.ts';
+import { cleanWithFfmpeg } from './modules/posts/infrastructure/ffmpeg.ts';
+import { drizzleMediaRepository } from './modules/posts/infrastructure/drizzle-media-repository.ts';
+import { extractHandles, type Mention } from './modules/posts/domain/mention.ts';
+import { reactionRoutes } from './modules/posts/http/reaction-routes.ts';
+import { drizzleBoostRepository } from './modules/posts/infrastructure/drizzle-boost-repository.ts';
+import { drizzleReactionRepository } from './modules/posts/infrastructure/drizzle-reaction-repository.ts';
+import { remotePresenter } from './modules/timeline/http/remote-entries.ts';
+import type { Database } from './shared/db/client.ts';
+import { restrictionUseCases } from './modules/moderation/application/restrictions.ts';
+import { drizzleRestrictionRepository } from './modules/moderation/infrastructure/drizzle-restriction-repository.ts';
+import { DEFAULTS } from './modules/instance/domain/settings.ts';
+import { pruneRemotePosts } from './modules/posts/infrastructure/prune-remote-posts.ts';
+import { relayUseCases } from './modules/federation/application/relays.ts';
+import { relayRoutes } from './modules/federation/http/relay-routes.ts';
+import { drizzleRelayRepository } from './modules/federation/infrastructure/drizzle-relay-repository.ts';
+import { InvalidInputError } from './shared/domain/errors.ts';
+import { sanitizeRemoteHtml } from './shared/html/sanitize.ts';
+import { toWebp } from './shared/images/webp.ts';
+
+export interface ApiOptions {
+  db: Database;
+  /** Las pruebas lo sustituyen para no depender de ffmpeg. */
+  cleanAudioVideo?: AvCleaner;
+  origin: string;
+  kv: KvStore;
+  queue: MessageQueue;
+  keyEncryptionKey: string;
+  /** Dónde se publica el código fuente. */
+  sourceUrl?: string | undefined;
+  /** Solo pruebas. */
+  allowPrivateAddress?: boolean;
+  outboxRetryPolicy?: RetryPolicy;
+}
+
+const MENTION_TIMEOUT_MS = 5000;
+
+/** Compone los módulos que forman la API y la federación. */
+export function createApi(options: ApiOptions) {
+  const { db, origin, kv, queue, keyEncryptionKey } = options;
+  const postRepository = drizzlePostRepository(db);
+  // La federación difunde los cambios y a la vez lee de los módulos: se enlaza tarde.
+  const identity = createIdentityServices(
+    db,
+    { profileChanged: () => activityPub.publisher.profileChanged() },
+    linkVerifier({
+      // La página enlazada puede apuntar al perfil web o al identificador del actor.
+      profileUrls: [new URL('/perfil', origin).href],
+      ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
+    }),
+  );
+  const accounts = drizzleRemoteAccountRepository(db);
+  const followers = drizzleFollowerRepository(db);
+  const following = drizzleFollowingRepository(db);
+  const remotePosts = drizzleRemotePostRepository(db);
+  const boosts = drizzleBoostRepository(db);
+  const reactions = drizzleReactionRepository(db);
+  const notifications = drizzleNotificationRepository(db);
+  const moderation = moderationUseCases({
+    blocks: drizzleBlockRepository(db),
+    accounts,
+    followers,
+    following,
+    notifications,
+    ownHost: new URL(origin).hostname,
+  });
+  const { isBlocked } = moderation;
+  const restrictions = restrictionUseCases({
+    restrictions: drizzleRestrictionRepository(db),
+    moderation,
+    accounts,
+    following,
+  });
+  const media = drizzleMediaRepository(db);
+  const relayRepository = drizzleRelayRepository(db);
+  const posts = postUseCases({
+    posts: postRepository,
+    media,
+    remoteParent,
+    publisher: {
+      postUpdated: (post, previous) => activityPub.publisher.postUpdated(post, previous),
+      postPublished: (post) => activityPub.publisher.postPublished(post),
+      postDeleted: (post) => activityPub.publisher.postDeleted(post),
+    },
+    mentions: { resolve: resolveMentions },
+  });
+  const inbound = inboundUseCases({
+    accounts,
+    followers,
+    following,
+    posts: remotePosts,
+    localPosts: postRepository,
+    boosts,
+    // Lo silenciado no genera avisos.
+    notifications: {
+      ...notifications,
+      async add(data) {
+        if (!(await restrictions.mutes(data.accountId))) await notifications.add(data);
+      },
+    },
+    isBlocked,
+    sanitize: sanitizeRemoteHtml,
+    relayActive: async () =>
+      (await relayRepository.list()).some((relay) => relay.state === 'accepted'),
+    approvalRequired: async () =>
+      (await identity.profile.find())?.manuallyApprovesFollowers ?? false,
+  });
+  const activityPub = createActivityPub({
+    sourceUrl: options.sourceUrl,
+    inbound,
+    relays: relayRepository,
+    origin,
+    kv,
+    queue,
+    actors: { find: () => identity.profile.find() },
+    posts: {
+      findById: (id) => posts.findById(id),
+      // Solo se publica en el outbox lo que puede leer cualquiera.
+      list: (limit, cursor) => posts.list(limit, cursor, { open: true }),
+      count: () => posts.count(),
+    },
+    followers,
+    accounts,
+    keys: actorKeyStore(db, keyEncryptionKey),
+    ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
+    ...(options.outboxRetryPolicy && { outboxRetryPolicy: options.outboxRetryPolicy }),
+  });
+  const search = searchAccount({
+    accounts,
+    directory: activityPub.directory,
+    isBlocked,
+  });
+
+  const relays = relayUseCases({
+    relays: relayRepository,
+    publisher: activityPub.relayPublisher,
+    isBlocked,
+    ownOrigin: origin,
+    ...(options.allowPrivateAddress && { allowInsecure: true }),
+  });
+
+  const lists = listUseCases({ lists: drizzleListRepository(db), following });
+  const followedTags = drizzleFollowedTagRepository(db);
+  const tags = followedTagUseCases({
+    repository: followedTags,
+    feed: mastodonTagFeed({
+      ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
+    }),
+    async bring(uri) {
+      if (await remotePosts.findByUri(uri)) return false;
+      const found = await activityPub.remoteNotes.fetch(uri);
+      return (
+        found !== null && (await inbound.imported(found.note, found.loadAuthor)) !== null
+      );
+    },
+  });
+
+  const ownPostUri = new RegExp(`^${origin}/users/[0-9a-f-]{36}/posts/([0-9a-f-]{36})$`);
+  const conversations = conversationUseCases({
+    posts: postRepository,
+    remotePosts,
+    remoteNotes: { fetch: (uri) => activityPub.remoteNotes.fetch(uri) },
+    imported: (note, loadAuthor) => inbound.imported(note, loadAuthor),
+    localUri: (post) => `${origin}/users/${post.authorId}/posts/${post.id}`,
+    localId: (uri) => ownPostUri.exec(uri)?.[1] ?? null,
+    hiddenAccountIds: () => hiddenEverywhere(),
+  });
+
+  async function conversation(id: string) {
+    const { items, partial } = await conversations.of(id);
+    const visible = items.filter((item) => !item.hidden);
+    const locals = visible.flatMap(({ node }) =>
+      node.kind === 'local' ? [node.post] : [],
+    );
+    const views = await presentLocal(locals);
+    const remotes = visible.flatMap(({ node }) =>
+      node.kind === 'remote' ? [{ post: node.post, entryId: node.post.id }] : [],
+    );
+    const present = await presentRemote(remotes);
+    return {
+      partial,
+      items: items.map(({ node, depth, hidden }) => ({
+        depth,
+        id: node.post.id,
+        post: hidden
+          ? null
+          : node.kind === 'local'
+            ? { kind: 'local', ...views[locals.indexOf(node.post)] }
+            : present({ post: node.post, entryId: node.post.id }),
+      })),
+    };
+  }
+
+  async function remoteParent(id: string) {
+    const post = await remotePosts.findById(id);
+    const author = post && (await accounts.findById(post.accountId));
+    if (!post || post.deletedAt || !author) {
+      throw new InvalidInputError('La publicación a la que respondes no existe.');
+    }
+    if (await isBlocked(author.actorUri)) {
+      throw new InvalidInputError('Esa cuenta está bloqueada.');
+    }
+    const { actorUri, handle } = author;
+    const parent: RemoteParent = {
+      id,
+      uri: post.uri,
+      url: post.url,
+      actorUri,
+      handle,
+      authorUrl: author.url,
+    };
+    return { ...parent, visibility: post.visibility };
+  }
+
+  /** Publicaciones propias con su autor y lo que han recibido. */
+  async function presentLocal(items: Post[]) {
+    const author = await localAuthor();
+    const totals = await notifications.countByPost(items.map((post) => post.id));
+    const total = (postId: string, kind: string) =>
+      totals.find((t) => t.postId === postId && t.kind === kind)?.total ?? 0;
+    return items.map((post) =>
+      presentPost(post, author, {
+        favourites: total(post.id, 'favourite'),
+        boosts: total(post.id, 'boost'),
+      }),
+    );
+  }
+
+  /** La parte de una conversación que viene de otros servidores. */
+  async function remoteThread(post: Post) {
+    const hidden = await hiddenEverywhere();
+    const parent = post.remoteParent
+      ? await remotePosts.findById(post.remoteParent.id)
+      : null;
+    const replies = await remotePosts.listReplies(post.id, hidden, REPLIES_LIMIT);
+    const visible =
+      parent && !parent.deletedAt && !hidden.includes(parent.accountId) ? parent : null;
+    const present = await presentRemote(
+      [...replies, ...(visible ? [visible] : [])].map((p) => ({
+        post: p,
+        entryId: p.id,
+      })),
+    );
+    return {
+      parent: visible
+        ? present({ post: visible, entryId: visible.id })
+        : post.remoteParent
+          ? { deleted: true }
+          : null,
+      replies: replies.map((reply) => ({
+        createdAt: reply.createdAt,
+        view: present({ post: reply, entryId: reply.id }),
+      })),
+    };
+  }
+
+  /** Las menciones que no se pueden resolver a tiempo se quedan como texto. */
+  async function resolveMentions(content: string): Promise<Mention[]> {
+    const found = await Promise.all(
+      extractHandles(content).map(async (handle) => {
+        const account = await Promise.race([
+          accounts.findByHandle(handle).then((known) => known ?? search(`@${handle}`)),
+          new Promise<null>((done) => setTimeout(done, MENTION_TIMEOUT_MS, null).unref()),
+        ]).catch(() => null);
+        if (!account || (await isBlocked(account.actorUri))) return null;
+        return { handle, actorUri: account.actorUri, url: account.url };
+      }),
+    );
+    return found.filter((mention) => mention !== null);
+  }
+
+  const guard = sessionGuard(identity.sessions, origin.startsWith('https://'));
+
+  const relationships = followingUseCases({
+    accounts,
+    following,
+    publisher: activityPub.followPublisher,
+    isBlocked,
+  });
+  const followerActions = followerUseCases({
+    accounts,
+    followers,
+    publisher: activityPub.followerPublisher,
+  });
+  const reacting = reactionUseCases({
+    posts: remotePosts,
+    accounts,
+    reactions,
+    publisher: activityPub.reactionPublisher,
+    isBlocked,
+  });
+  const presentRemote = remotePresenter({
+    accounts,
+    reactions,
+    measures: () => restrictions.lookup(),
+  });
+
+  /** Bloqueadas y cuentas silenciadas. */
+  async function hiddenEverywhere() {
+    const { everywhere } = await restrictions.silencedIds();
+    return [...(await moderation.blockedAccountIds()), ...everywhere];
+  }
+
+  /** Además, las de dominios silenciados. */
+  async function hiddenPublicly() {
+    const { publicly } = await restrictions.silencedIds();
+    return [...(await moderation.blockedAccountIds()), ...publicly];
+  }
+
+  async function localAuthor() {
+    const profile = await identity.profile.getPublic();
+    if (!profile) return null;
+    const { username, displayName, avatarUrl } = profile;
+    return { username, displayName, avatarUrl };
+  }
+
+  type After = Parameters<typeof remotePosts.list>[2];
+
+  async function toEntries(
+    refs: (Parameters<Awaited<ReturnType<typeof presentRemote>>>[0] & {
+      createdAt: Date;
+    })[],
+  ): Promise<TimelineEntry[]> {
+    const present = await presentRemote(refs);
+    return refs.map((ref) => ({
+      id: ref.entryId,
+      createdAt: ref.createdAt,
+      present: () => present(ref),
+    }));
+  }
+
+  /** Publicaciones de cuentas remotas como fuente del timeline. */
+  const postSource =
+    (accountIds: string[], followed?: Parameters<typeof remotePosts.list>[3]) =>
+    async (limit: number, after: After) =>
+      toEntries(
+        (await remotePosts.list(accountIds, limit, after, followed)).map((post) => ({
+          post,
+          entryId: post.id,
+          createdAt: post.createdAt,
+        })),
+      );
+
+  /** Publicaciones propias y remotas que contienen un texto. */
+  async function searchPosts(text: string) {
+    const hidden = await hiddenPublicly();
+    return mergedTimeline<TimelineEntry>([
+      localSource({ text }),
+      async (limit, after) =>
+        toEntries(
+          (await remotePosts.search(text, hidden, limit, after)).map((post) => ({
+            post,
+            entryId: post.id,
+            createdAt: post.createdAt,
+          })),
+        ),
+    ]);
+  }
+
+  const localSource =
+    (filter: Parameters<typeof posts.listAfter>[2] = {}) =>
+    async (limit: number, after: After): Promise<TimelineEntry[]> => {
+      const rows = await posts.listAfter(limit, after, filter);
+      const views = await presentLocal(rows);
+      return rows.map((post, i) => ({
+        id: post.id,
+        createdAt: post.createdAt,
+        present: () => ({ kind: 'local', ...views[i] }),
+      }));
+    };
+
+  async function listTimeline(memberIds: string[]) {
+    const hidden = await hiddenEverywhere();
+    const followed = new Set(
+      (await following.list())
+        .filter((entry) => entry.state === 'accepted')
+        .map((entry) => entry.accountId),
+    );
+    const members = memberIds.filter((id) => followed.has(id) && !hidden.includes(id));
+    return mergedTimeline<TimelineEntry>([
+      postSource(members),
+      boostSource(members, hidden),
+    ]);
+  }
+
+  const boostSource =
+    (accountIds: string[], excluded: string[]) => async (limit: number, after: After) =>
+      toEntries(
+        (await boosts.list(accountIds, excluded, limit, after)).map((boost) => ({
+          post: boost.post,
+          entryId: boost.id,
+          createdAt: boost.createdAt,
+          boostedById: boost.accountId,
+        })),
+      );
+
+  /** Los avisos, con la cuenta y la publicación de cada uno. */
+  async function presentNotifications(items: Notification[]) {
+    const remote = await remotePosts.findByIds(
+      items.flatMap((item) => item.remotePostId ?? []),
+    );
+    const present = await presentRemote(
+      remote.map((post) => ({ post, entryId: post.id })),
+    );
+    const who = new Map(
+      (await accounts.findByIds(items.map((item) => item.accountId))).map((a) => [
+        a.id,
+        presentAccount(a),
+      ]),
+    );
+    const own = await Promise.all(
+      items.flatMap((item) => (item.postId ? posts.findById(item.postId) : [])),
+    );
+    const local = await presentLocal(
+      own.filter((p) => p !== null && !p.deletedAt) as Post[],
+    );
+    return Promise.all(
+      items.map(async (item) => {
+        const mention = remote.find((post) => post.id === item.remotePostId);
+        const mine = local.find((post) => post.id === item.postId);
+        return {
+          id: item.id,
+          kind: item.kind,
+          createdAt: item.createdAt.toISOString(),
+          read: item.readAt !== null,
+          account: who.get(item.accountId),
+          post:
+            mention && !mention.deletedAt
+              ? present({ post: mention, entryId: mention.id })
+              : mine
+                ? { kind: 'local', ...mine }
+                : null,
+        };
+      }),
+    );
+  }
+
+  /** Mensajes directos, enviados y recibidos, por fecha. */
+  async function messages() {
+    const hidden = await hiddenEverywhere();
+    return mergedTimeline<TimelineEntry>([
+      localSource({ direct: true }),
+      async (limit, after) =>
+        toEntries(
+          (await remotePosts.listDirect(limit, after))
+            .filter((post) => !hidden.includes(post.accountId))
+            .map((post) => ({ post, entryId: post.id, createdAt: post.createdAt })),
+        ),
+    ]);
+  }
+
+  async function federatedTimeline() {
+    const hidden = await hiddenPublicly();
+    return mergedTimeline<TimelineEntry>([
+      localSource({ publicOnly: true }),
+      async (limit, after) =>
+        toEntries(
+          (await remotePosts.listPublic(hidden, limit, after)).map((post) => ({
+            post,
+            entryId: post.id,
+            createdAt: post.createdAt,
+          })),
+        ),
+    ]);
+  }
+
+  async function homeTimeline() {
+    const hidden = await hiddenEverywhere();
+    const accepted = (await following.list())
+      .filter((entry) => entry.state === 'accepted')
+      .map((entry) => entry.accountId)
+      .filter((id) => !hidden.includes(id));
+    return mergedTimeline<TimelineEntry>([
+      localSource(),
+      postSource(accepted, {
+        tags: await followedTags.tags(),
+        // Por etiqueta llegan desconocidos: ahí cuenta también el dominio silenciado.
+        excludedAccountIds: await hiddenPublicly(),
+      }),
+      boostSource(accepted, hidden),
+    ]);
+  }
+
+  const routes: FastifyPluginAsync = async (api) => {
+    await api.register(cookiePlugin);
+    api.decorateRequest('accountId', '');
+    await api.register(
+      instanceRoutes({
+        ...instanceUseCases({
+          settings: drizzleSettingsRepository(db),
+          processLogo: async (input) =>
+            (await toWebp(input, { width: 512, height: 512, fit: 'inside' })).data,
+        }),
+        requireSession: guard.requireSession,
+        sourceUrl: options.sourceUrl ?? null,
+        handle: async () => {
+          const owner = await identity.profile.getPublic();
+          return owner && `@${owner.username}@${new URL(origin).host}`;
+        },
+      }),
+    );
+    await api.register(identityRoutes({ ...identity, guard }));
+    await api.register(
+      postRoutes({
+        posts,
+        requireSession: guard.requireSession,
+        present: presentLocal,
+        remoteThread,
+      }),
+    );
+    await api.register(
+      mediaRoutes({
+        ...mediaUseCases({
+          media,
+          process: (input) => toWebp(input, { width: 1920, height: 1920, fit: 'inside' }),
+          clean: options.cleanAudioVideo ?? cleanWithFfmpeg,
+        }),
+        requireSession: guard.requireSession,
+      }),
+    );
+    await api.register(
+      relationshipRoutes({
+        ...relationships,
+        approveFollower: (id) => followerActions.approve(id),
+        removeFollower: (id) => followerActions.remove(id),
+        search,
+        accounts,
+        following,
+        followers,
+        isBlocked,
+        rejectsMedia: async (uri) => (await restrictions.lookup())(uri).rejectMedia,
+        requireSession: guard.requireSession,
+      }),
+    );
+    await api.register(
+      timelineRoutes({
+        federated: federatedTimeline,
+        home: homeTimeline,
+        messages,
+        account: async (id) => {
+          const hidden = (await moderation.blockedAccountIds()).includes(id);
+          return mergedTimeline([postSource(hidden ? [] : [id])]);
+        },
+        requireSession: guard.requireSession,
+      }),
+    );
+    await api.register(
+      discoveryRoutes({
+        search: searchPosts,
+        listTimeline,
+        conversation,
+        lists,
+        members: async (ids) => (await accounts.findByIds(ids)).map(presentAccount),
+        tags,
+        requireSession: guard.requireSession,
+      }),
+    );
+    await api.register(
+      reactionRoutes({ ...reacting, requireSession: guard.requireSession }),
+    );
+    await api.register(
+      notificationRoutes({
+        notifications,
+        present: presentNotifications,
+        requireSession: guard.requireSession,
+      }),
+    );
+    await api.register(
+      moderationRoutes({
+        ...moderation,
+        restrictions,
+        requireSession: guard.requireSession,
+      }),
+    );
+    await api.register(relayRoutes({ ...relays, requireSession: guard.requireSession }));
+  };
+
+  const keys = actorKeyStore(db, keyEncryptionKey);
+
+  return {
+    identity,
+    async verifyKeys(): Promise<void> {
+      const actor = await identity.profile.find();
+      if (actor) await keys.getKeyPairs(actor.id);
+    },
+    routes,
+    /** Trae lo nuevo de las etiquetas seguidas. */
+    refreshFollowedTags: () => tags.refresh(),
+    /** Borra lo remoto que ha superado el plazo. Devuelve cuántas publicaciones. */
+    async pruneRemotePosts(now = new Date()): Promise<number> {
+      const settings = await drizzleSettingsRepository(db).find();
+      const days = settings?.retentionDays ?? DEFAULTS.retentionDays;
+      if (!days) return 0;
+      return pruneRemotePosts(db, new Date(now.getTime() - days * 86_400_000));
+    },
+    federation: activityPub.federation,
+    federationRoutes: federationPlugin(activityPub.federation, origin, isBlocked),
+  };
+}

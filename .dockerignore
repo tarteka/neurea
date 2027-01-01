@@ -1,0 +1,7 @@
+# Nada de secretos, copias ni artefactos dentro de las imágenes.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+backups
