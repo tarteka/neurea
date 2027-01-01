@@ -96,6 +96,7 @@ Requisitos, órdenes, variables y API en [docs/development.es.md](docs/developme
 - [Despliegue](docs/deployment.es.md)
 - [Desarrollo](docs/development.es.md)
 - [Colaborar y traducir](CONTRIBUTING.es.md)
+- [Avisar de un fallo de seguridad](SECURITY.es.md)
 - [Arquitectura y decisiones](docs/architecture.es.md)
 - [Reglas para agentes](AGENTS.md)
 

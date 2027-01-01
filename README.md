@@ -96,6 +96,7 @@ Requirements, commands, variables and API in [docs/development.md](docs/developm
 - [Deployment](docs/deployment.md)
 - [Development](docs/development.md)
 - [Contributing and translating](CONTRIBUTING.md)
+- [Reporting a security issue](SECURITY.md)
 - [Architecture and decisions](docs/architecture.md)
 - [Rules for agents](AGENTS.md) (in Spanish)
 
