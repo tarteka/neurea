@@ -124,7 +124,7 @@ function Connections(props: ConnectionsProps) {
   }
 
   return (
-    <section className="stack" aria-label={title}>
+    <section className="account-list" aria-label={title}>
       {error && <ErrorMessage message={error} />}
       {!items && !error && <Loading />}
       {items?.length === 0 && <Empty icon={icon}>{empty}</Empty>}

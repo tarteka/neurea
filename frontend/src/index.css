@@ -687,6 +687,49 @@ main.welcome {
   }
 }
 
+/* Listas de cuentas: una fila por cuenta, con los botones a la derecha. */
+.account-list {
+  display: flex;
+  flex-direction: column;
+}
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.account-list > .account-row {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  padding: 0.6rem 0.25rem;
+}
+.account-row > p,
+.account-row .profile p {
+  margin: 0;
+}
+.account-row > .profile {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.account-row > button {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.875rem;
+}
+.account-row > .actions,
+.account-row > .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.chip {
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.8rem;
+}
 .relay {
   display: flex;
   flex-wrap: wrap;

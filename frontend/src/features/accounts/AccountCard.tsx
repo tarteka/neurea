@@ -43,7 +43,7 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
   }
 
   return (
-    <article className="card stack">
+    <article className={full ? 'card stack' : 'card account-row'}>
       {full && account.headerUrl && (
         <img
           className="header-image"
@@ -63,9 +63,10 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
             </Link>
           )}
           <p className="muted">@{account.handle}</p>
-          {account.followsYou && <p className="muted">Te sigue</p>}
+          {full && account.followsYou && <p className="muted">Te sigue</p>}
         </div>
       </div>
+      {!full && account.followsYou && <span className="chip muted">Te sigue</span>}
       {full && <RemoteHtml html={account.bioHtml} />}
       {full && <ProfileFields fields={account.fields} />}
       {full && (

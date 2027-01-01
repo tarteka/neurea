@@ -62,6 +62,20 @@ el archivo queda a nombre de root.
 Para actualizar, trae el código nuevo y repite la segunda orden; las migraciones se
 aplican solas. Haz antes una copia.
 
+## Actualizar a una versión nueva
+
+Mira antes el [CHANGELOG](../CHANGELOG.md) y haz una copia (ver abajo). En el servidor,
+desde un clon del repositorio:
+
+```bash
+git fetch --tags
+git checkout v0.2.0
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
+```
+
+Las migraciones de la base de datos se aplican solas. `/nodeinfo/2.1` muestra la versión
+que está funcionando. Volver a una versión anterior puede exigir restaurar la copia.
+
 ## Copia y restauración
 
 Los scripts leen las mismas variables que Docker Compose:
