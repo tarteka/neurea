@@ -2,6 +2,13 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Cambiado
+
+- El botón de volver arriba va en el color principal, junto a la columna de
+  publicaciones.
+
 ## 0.4.0 - 2027-01-01
 
 Al actualizar se aplican migraciones nuevas de la base de datos.
