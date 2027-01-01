@@ -1057,11 +1057,3 @@ label.attach.disabled {
 .counter.over {
   color: var(--danger);
 }
-
-.source {
-  padding-inline: 0.85rem;
-  font-size: 0.85rem;
-}
-.hero .source {
-  padding: 0;
-}

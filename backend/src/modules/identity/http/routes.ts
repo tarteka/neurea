@@ -18,6 +18,10 @@ const loginSchema = z.strictObject({
   username: z.string().max(100),
   password: z.string().max(1000),
 });
+const passwordSchema = z.strictObject({
+  currentPassword: z.string().max(1000),
+  newPassword: z.string().max(1000),
+});
 const profileSchema = z.strictObject({
   displayName: z.string().max(1000).optional(),
   bio: z.string().max(5000).optional(),
@@ -65,6 +69,27 @@ export function identityRoutes(deps: IdentityRoutesDependencies): FastifyPluginA
       const token = request.cookies[cookie];
       if (token) await sessions.logout(token);
       return reply.clearCookie(cookie, cookieOptions).code(204).send();
+    });
+
+    app.put('/session/password', authenticated, async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      const { currentPassword, newPassword } = parseInput(passwordSchema, request.body);
+      const token = await sessions.changePassword(
+        currentPassword,
+        newPassword,
+        request.ip,
+      );
+      // No es un 401: la sesión sigue siendo válida.
+      if (!token) {
+        return reply.code(403).send({
+          error: 'wrong_password',
+          message: 'La contraseña actual no es correcta.',
+        });
+      }
+      return reply
+        .setCookie(cookie, token, { ...cookieOptions, maxAge: SESSION_TTL_SECONDS })
+        .code(204)
+        .send();
     });
 
     app.get('/profile', authenticated, async (_request, reply) => {

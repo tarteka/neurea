@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { SourceLink } from '../shared/components/SourceLink';
 import { Link, NavLink, useLocation } from 'react-router';
 import { getLists, type AccountList } from '../features/discovery/api';
 import { NotificationsLink } from '../features/notifications/NotificationsLink';
@@ -117,7 +116,6 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
         <button type="button" className="logout" onClick={onLogout}>
           <Icon name="logout" /> Salir
         </button>
-        <SourceLink />
       </div>
     </header>
   );

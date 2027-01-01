@@ -22,7 +22,7 @@ está planificado por fases se sigue en el [roadmap](roadmap.md).
 
 ## Cuenta y sesiones
 
-- Contraseña olvidada: solo se puede cambiar con `pnpm account:password` en el servidor.
+- Contraseña olvidada: desde la web hace falta la actual; si no, solo con `pnpm account:password` en el servidor.
 - El límite de intentos vive en memoria: se reinicia con el proceso y no sirve para
   varias réplicas. Su techo global permite que un atacante bloquee el acceso un rato.
 
@@ -218,7 +218,8 @@ está planificado por fases se sigue en el [roadmap](roadmap.md).
 
 ## Licencia
 
-- Sin `SOURCE_URL` no se ofrece el código. El repositorio aún no está publicado.
+- La web no enlaza al código fuente; solo se anuncia en NodeInfo si hay `SOURCE_URL`.
+  Los repositorios son privados.
 - Los archivos no llevan cabecera de licencia.
 
 ## Limpieza

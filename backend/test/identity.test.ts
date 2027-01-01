@@ -138,6 +138,29 @@ describe('sesión', () => {
     expect(await sessionStatus(cookie)).toBe(401);
   });
 
+  it('cambia la contraseña desde la web y solo conserva esa sesión', async () => {
+    const other = await login();
+    const cookie = await login();
+    const change = (currentPassword: string, newPassword: string, auth = cookie) =>
+      request(
+        'PUT',
+        '/api/session/password',
+        json({ currentPassword, newPassword }, { cookie: auth }),
+      );
+    const next = 'otra-contraseña-distinta';
+
+    expect((await change(PASSWORD, next, '')).statusCode).toBe(401);
+    expect((await change('mal', next)).statusCode).toBe(403);
+    expect((await change(PASSWORD, 'corta')).statusCode).toBe(400);
+    const response = await change(PASSWORD, next);
+    expect(response.statusCode).toBe(204);
+
+    const renewed = String(response.headers['set-cookie']).split(';')[0]!;
+    expect(await sessionStatus(renewed)).toBe(200);
+    expect(await sessionStatus(cookie)).toBe(401);
+    expect(await sessionStatus(other)).toBe(401);
+  });
+
   it('responde 429 tras demasiados fallos, aunque luego acierte', async () => {
     const attempt = (password: string) =>
       request('POST', '/api/session', json({ username: 'ana', password }));

@@ -10,6 +10,7 @@ import { applyTheme, storedTheme, type Theme } from '../../shared/theme';
 import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
 import { RetentionForm } from '../instance/RetentionForm';
+import { PasswordForm } from '../session/PasswordForm';
 import { useSession } from '../session/session-context';
 import {
   type Profile,
@@ -69,6 +70,12 @@ export function SettingsPage() {
                 <RetentionForm />
               </>
             ),
+          },
+          {
+            id: 'seguridad',
+            label: 'Seguridad',
+            icon: 'shield',
+            content: <PasswordForm />,
           },
           {
             id: 'apariencia',

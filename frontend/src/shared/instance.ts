@@ -5,8 +5,6 @@ export interface Instance {
   description: string;
   handle: string | null;
   logoUrl: string | null;
-  /** Código fuente de esta instancia, si se ha indicado. */
-  sourceUrl?: string | null;
 }
 
 export interface InstanceState extends Instance {

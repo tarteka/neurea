@@ -77,7 +77,7 @@ sobrescribe uno existente.
 | --- | --- |
 | `pnpm dev` | Backend y frontend con recarga |
 | `pnpm account:create` | Crea la única cuenta (pide usuario, contraseña y nombre de la instancia) |
-| `pnpm account:password` | Cambia la contraseña y cierra todas las sesiones |
+| `pnpm account:password` | Cambia la contraseña sin saber la anterior y cierra todas las sesiones |
 | `pnpm build` | Compila ambos |
 | `pnpm check` | Formato, lint, tipos, pruebas unitarias y compilación |
 | `pnpm test` | Pruebas unitarias |
@@ -98,7 +98,7 @@ sobrescribe uno existente.
 | `DATABASE_URL` | Conexión de la aplicación |
 | `KEY_ENCRYPTION_KEY` | Cifra las claves del actor. La genera `pnpm run setup` |
 | `TEST_DATABASE_URL` | Base de pruebas; el nombre debe acabar en `_test` |
-| `SOURCE_URL` | Dónde está publicado el código; muestra el enlace en la web y en NodeInfo |
+| `SOURCE_URL` | Dónde está publicado el código; se anuncia en NodeInfo y en `/api/instance`; la web no lo muestra |
 | `TRUSTED_PROXY` | Dirección del proxy propio (`loopback`, `uniquelocal`, IP o CIDR). Sin definirla se ignora `X-Forwarded-For` |
 | `LOG_LEVEL` | `debug`, `info`, `warning` o `error` |
 | `POSTGRES_*` | Usados por Docker Compose |

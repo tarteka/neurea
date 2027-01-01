@@ -1,6 +1,5 @@
 import { type SubmitEvent, useState } from 'react';
 import { errorMessage, ApiError } from '../../shared/api/client';
-import { SourceLink } from '../../shared/components/SourceLink';
 import { ErrorMessage } from '../../shared/components/Status';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { DEFAULT_LOGO, useInstance } from '../../shared/instance';
@@ -41,7 +40,6 @@ export function LoginPage() {
           Una red social conectada con otras instancias del Fediverso mediante el
           protocolo ActivityPub.
         </p>
-        <SourceLink />
       </section>
       <form className="card stack" onSubmit={submit} aria-label="Acceder">
         <h2>Acceder</h2>

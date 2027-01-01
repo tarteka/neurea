@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { PASSWORD_MAX_LENGTH } from '../domain/account.ts';
+import { assertValidPassword, PASSWORD_MAX_LENGTH } from '../domain/account.ts';
 import type {
   AccountRepository,
   PasswordHasher,
@@ -23,7 +23,33 @@ export function sessionUseCases(deps: {
   // Se verifica contra él cuando el usuario no existe, para tardar lo mismo.
   let decoy: Promise<string> | undefined;
 
+  async function open(accountId: string) {
+    const token = randomBytes(32).toString('base64url');
+    await sessions.create({
+      tokenHash: hashToken(token),
+      accountId,
+      expiresAt: new Date(now().getTime() + SESSION_TTL_SECONDS * 1000),
+    });
+    return token;
+  }
+
   return {
+    /**
+     * Cierra todas las sesiones y devuelve el token de una nueva, o null si la
+     * contraseña actual no es correcta. Comparte el límite de intentos del acceso.
+     */
+    async changePassword(current: string, next: string, client: string) {
+      assertValidPassword(next);
+      throttle.attempt(client);
+      const account = await accounts.findCredentials();
+      if (!account || current.length > PASSWORD_MAX_LENGTH * 2) return null;
+      if (!(await hasher.verify(current, account.passwordHash))) return null;
+
+      throttle.succeeded(client);
+      await accounts.setPasswordHash(account.accountId, await hasher.hash(next));
+      await sessions.deleteAll(account.accountId);
+      return open(account.accountId);
+    },
     /** Devuelve el token de la nueva sesión, o null si las credenciales fallan. */
     async login(username: string, password: string, client: string) {
       throttle.attempt(client);
@@ -39,14 +65,8 @@ export function sessionUseCases(deps: {
       if (!account || !matches || !valid) return null;
 
       throttle.succeeded(client);
-      const token = randomBytes(32).toString('base64url');
       await sessions.deleteExpired(now());
-      await sessions.create({
-        tokenHash: hashToken(token),
-        accountId: account.accountId,
-        expiresAt: new Date(now().getTime() + SESSION_TTL_SECONDS * 1000),
-      });
-      return token;
+      return open(account.accountId);
     },
     authenticate(token: string): Promise<string | null> {
       return sessions.findAccountId(hashToken(token), now());
