@@ -25,25 +25,38 @@ const author = {
 
 describe('NotificationsPage', () => {
   it('muestra los avisos y los marca como leídos', async () => {
-    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+    const account = {
+      ...author,
+      bioHtml: '',
+      headerUrl: null,
+      fields: [],
+      url: 'https://otro.example/@bob',
+      following: 'none',
+      followsYou: true,
+      followRequest: false,
+      blocked: false,
+    };
+    const fetchMock = vi.fn((url: string, init?: RequestInit) =>
       Promise.resolve(
-        init?.method === 'POST'
-          ? new Response(null, { status: 204 })
-          : new Response(
-              JSON.stringify({
-                items: [
-                  {
-                    id: 'n1',
-                    kind: 'follow',
-                    createdAt: '2026-01-01T10:00:00.000Z',
-                    read: false,
-                    account: author,
-                    post: null,
-                  },
-                ],
-                nextCursor: null,
-              }),
-            ),
+        url === '/api/accounts/1'
+          ? new Response(JSON.stringify(account))
+          : init?.method === 'POST'
+            ? new Response(null, { status: 204 })
+            : new Response(
+                JSON.stringify({
+                  items: [
+                    {
+                      id: 'n1',
+                      kind: 'follow',
+                      createdAt: '2026-01-01T10:00:00.000Z',
+                      read: false,
+                      account: author,
+                      post: null,
+                    },
+                  ],
+                  nextCursor: null,
+                }),
+              ),
       ),
     );
     vi.stubGlobal('fetch', fetchMock);
@@ -54,9 +67,12 @@ describe('NotificationsPage', () => {
         </MemoryRouter>
       </SessionContext>,
     );
-    expect(await screen.findByText('te sigue')).toBeDefined();
+    expect(await screen.findByText('Te sigue')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Seguir' })).toBeDefined();
     await waitFor(() =>
-      expect(fetchMock.mock.lastCall?.[0]).toBe('/api/notifications/read'),
+      expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+        '/api/notifications/read',
+      ),
     );
   });
 });

@@ -22,9 +22,12 @@ interface AccountCardProps {
   onChange(account: Account): void;
   /** En su propia página se muestra la biografía y el nombre es el título. */
   full?: boolean;
+  /** Dato junto al usuario, como la fecha de un aviso. */
+  meta?: string;
 }
 
-export function AccountCard({ account, onChange, full = false }: AccountCardProps) {
+export function AccountCard(props: AccountCardProps) {
+  const { account, onChange, full = false, meta } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [moderating, setModerating] = useState(false);
@@ -100,6 +103,7 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
           )}
           <p className="muted">
             @{account.handle}
+            {meta && ` · ${meta}`}
             {full && (
               <a
                 className="action server-link"

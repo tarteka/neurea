@@ -2,6 +2,18 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.6.1 - 2027-01-01
+
+### Cambiado
+
+- Los avisos se ven en filas con avatar; un seguidor nuevo, como en «Conexiones», con «Te sigue»
+  y sus botones.
+
+### Corregido
+
+- El botón de emoticonos queda alineado con el resto al escribir.
+- El aviso de las notificaciones tiene más aire sobre las pestañas.
+
 ## 0.6.0 - 2027-01-01
 
 ### Añadido

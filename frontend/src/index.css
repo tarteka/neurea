@@ -1560,6 +1560,14 @@ img.emoji {
 .composer-bar {
   flex-wrap: wrap;
 }
+/* Mismo tamaño y altura que el resto de iconos de la barra. */
+.composer-bar .emoji-picker button.emoji-toggle {
+  align-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
 .composer-bar .emoji-panel {
   flex-shrink: 0;
   order: 10;
@@ -1770,6 +1778,7 @@ a.server-link > .icon {
 }
 
 .push-toggle {
+  padding-block: 1rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -1807,4 +1816,30 @@ a.server-link > .icon {
 }
 .emoji-panel .emoji-grid > div {
   display: block;
+}
+
+/* Avisos: una fila por aviso, como las listas de cuentas. */
+.notice {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.notice-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.notice-head p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.notice > .card {
+  margin: 0.25rem 0 0 3.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+@media (max-width: 30rem) {
+  .notice > .card {
+    margin-left: 0;
+  }
 }

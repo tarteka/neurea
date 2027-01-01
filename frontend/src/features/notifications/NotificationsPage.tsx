@@ -5,6 +5,9 @@ import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
 import { Tabs } from '../../shared/components/Tabs';
 import type { IconName } from '../../shared/components/Icon';
 import { formatDate } from '../../shared/format';
+import { Avatar } from '../../shared/components/Avatar';
+import { AccountCard } from '../accounts/AccountCard';
+import { type Account, getAccount } from '../accounts/api';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { isRemote } from '../posts/api';
 import { RemotePostCard } from '../posts/RemotePostCard';
@@ -138,18 +141,57 @@ function Notices() {
   );
 }
 
+/** Un seguidor nuevo se ve como en «Conexiones», con su distintivo y sus botones. */
+function FollowNotice({ notice }: { notice: Notice }) {
+  const [account, setAccount] = useState<Account | null>(null);
+  const id = notice.account.id;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getAccount(id, controller.signal).then(setAccount, () => {
+      // Sin la cuenta completa queda la línea de texto.
+    });
+    return () => controller.abort();
+  }, [id]);
+
+  if (!account) return <NoticeText notice={notice} />;
+  return (
+    <div className={notice.read ? 'account-list' : 'account-list unread'}>
+      <AccountCard
+        account={account}
+        onChange={setAccount}
+        meta={
+          formatDate(notice.createdAt) +
+          (notice.read ? '' : ` · ${t('notifications.new')}`)
+        }
+      />
+    </div>
+  );
+}
+
 function NoticeItem({ notice }: { notice: Notice }) {
+  return notice.kind === 'follow' ? (
+    <FollowNotice notice={notice} />
+  ) : (
+    <NoticeText notice={notice} />
+  );
+}
+
+function NoticeText({ notice }: { notice: Notice }) {
   const { account, post } = notice;
   return (
-    <section className={notice.read ? 'stack' : 'stack unread'}>
-      <p>
-        <Link to={`/cuentas/${account.id}`}>
-          <strong>{account.displayName || account.handle}</strong>
-        </Link>{' '}
-        {ACTIONS[notice.kind]}{' '}
-        <span className="muted">· {formatDate(notice.createdAt)}</span>
-        {!notice.read && <span className="muted"> · {t('notifications.new')}</span>}
-      </p>
+    <section className={notice.read ? 'notice' : 'notice unread'}>
+      <div className="notice-head">
+        <Avatar url={account.avatarUrl} name={account.displayName || account.handle} />
+        <p>
+          <Link to={`/cuentas/${account.id}`}>
+            <strong>{account.displayName || account.handle}</strong>
+          </Link>{' '}
+          {ACTIONS[notice.kind]}{' '}
+          <span className="muted">· {formatDate(notice.createdAt)}</span>
+          {!notice.read && <span className="muted"> · {t('notifications.new')}</span>}
+        </p>
+      </div>
       {post &&
         (isRemote(post) ? (
           <RemotePostCard post={post} />
