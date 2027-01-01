@@ -1,12 +1,11 @@
 # Limitaciones conocidas y mejoras pendientes
 
-Se añade aquí cada limitación que se encuentre, y se quita al resolverla. Lo que ya
-está planificado por fases se sigue en el [roadmap](roadmap.md).
+Se añade aquí cada limitación que se encuentre, y se quita al resolverla.
 
 ## Sin verificar
 
-- Interoperabilidad con Mastodon, Pleroma, Akkoma u otros: las pruebas usan un
-  segundo servidor Fedify en local. Requiere un dominio HTTPS público.
+- Con Mastodon solo se ha probado lo básico; con Pleroma, Akkoma u otros, nada. Ver la
+  [matriz de interoperabilidad](interoperabilidad.md).
 - En una consola real solo se ha usado `account:create`, en Windows.
   `account:password` y Linux, solo con un terminal simulado.
 - La copia y restauración se probó en contenedores Linux, no en un servidor.
@@ -153,11 +152,6 @@ está planificado por fases se sigue en el [roadmap](roadmap.md).
 - Si se cambia `KEY_ENCRYPTION_KEY`, los códigos de la app dejan de poder comprobarse;
   se arregla con `account:disable-2fa`.
 
-## Pruebas
-
-- `timeline federado > ignora lo que no es público, ajeno o de cuentas no seguidas`
-  (`relationships.test.ts`) ha fallado una vez y ha pasado al repetir: sin investigar.
-
 ## Perfil
 
 - Los enlaces se verifican solo al guardar el perfil; si la página cambia después, la
@@ -234,8 +228,8 @@ está planificado por fases se sigue en el [roadmap](roadmap.md).
 
 ## Licencia
 
-- La web no enlaza al código fuente; solo se anuncia en NodeInfo si hay `SOURCE_URL`.
-  Los repositorios son privados.
+- La web no enlaza al código fuente; solo se anuncia en NodeInfo.
+- El repositorio anunciado es privado: a otras personas el enlace les da error.
 - Los archivos no llevan cabecera de licencia.
 
 ## Limpieza

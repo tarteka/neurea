@@ -1,197 +1,159 @@
 # Arquitectura
 
-Monolito modular con arquitectura hexagonal ligera. Un solo proceso backend, un
-PostgreSQL y un frontend estático.
+Neurea es un monolito modular con arquitectura hexagonal ligera: un proceso backend,
+un PostgreSQL y un frontend estático.
 
-```
-Navegador ─┐                        ┌─ /api/*   API propia del frontend
-           ├─ Caddy (HTTPS) ─ Fastify ┤
-Fediverso ─┘   (producción)         └─ Fedify   WebFinger, NodeInfo, actor, inbox, outbox
-                                          │
-                                     PostgreSQL  datos, sesiones, KV y cola de Fedify
+```mermaid
+flowchart LR
+  navegador([Navegador])
+  caddy["Caddy (HTTPS)"]
+  web["Frontend · React"]
+  api["API · Fastify"]
+  ap["Federación · Fedify"]
+  db[(PostgreSQL)]
+
+  navegador --> caddy
+  caddy --> web
+  caddy -->|/api| api
+  caddy -->|ActivityPub| ap
+  api --> ap
+  api --> db
+  ap --> db
 ```
 
-En producción todo se sirve desde **un único origen** (`APP_ORIGIN`): no hace
-falta CORS y las cookies pueden ser `SameSite`. En desarrollo, Vite (puerto 5173)
-reenvía `/api` al backend (puerto 3000).
+- Todo se sirve desde **un único origen** (`APP_ORIGIN`): no hace falta CORS y las
+  cookies son `SameSite`.
+- PostgreSQL guarda los datos, las sesiones, los archivos subidos y el almacén y la
+  cola de Fedify. No hay otros servicios.
+- En desarrollo no hay Caddy: Vite (puerto 5173) reenvía al backend (puerto 3000).
 
 ## Backend
 
 ```
 backend/src/
-  main.ts          Composición: configuración, conexiones, servidor, apagado
-  app.ts           Aplicación Fastify (no escucha; recibe sus dependencias)
+  main.ts          Configuración, conexiones, servidor y apagado
+  app.ts           Aplicación Fastify (recibe sus dependencias, no escucha)
+  api.ts           Compone los módulos
   config/          Variables de entorno validadas
-  shared/          Código transversal: base de datos, logs, HTTP
+  shared/          Base de datos, cifrado, HTML, imágenes, red, HTTP y logs
   modules/<módulo>/
-    domain/          Entidades, reglas y puertos. Sin librerías de infraestructura
-    application/     Casos de uso. Dependen solo de domain
+    domain/          Entidades, reglas y puertos
+    application/     Casos de uso
     infrastructure/  Adaptadores de salida (Drizzle, Fedify, ficheros)
     http/            Adaptadores de entrada (plugins de Fastify)
 ```
 
-Las dependencias apuntan hacia dentro: `http` e `infrastructure` →
-`application` → `domain`. ESLint impide que `domain` y `application` importen
-Fastify, Drizzle, Fedify, postgres.js o `infrastructure`.
+Las dependencias apuntan hacia dentro: `http` e `infrastructure` → `application` →
+`domain`. ESLint impide que `domain` y `application` importen librerías de
+infraestructura. Cada módulo tiene solo las capas que necesita.
 
-Una carpeta se crea cuando tiene contenido. Un caso de uso que sea un simple
-CRUD no necesita capas vacías.
+| Módulo | Responsabilidad |
+| --- | --- |
+| `identity` | Cuenta local, sesiones, verificación en dos pasos y perfil propio |
+| `instance` | Nombre, descripción, logotipo y plazo de limpieza |
+| `accounts` | Cuentas remotas conocidas y búsqueda |
+| `posts` | Publicaciones propias y sus archivos |
+| `relationships` | Seguidores, seguidos, solicitudes, listas y relays |
+| `timeline` | Cronologías, búsqueda de publicaciones y etiquetas seguidas |
+| `notifications` | Avisos |
+| `moderation` | Bloqueos y medidas sobre cuentas e instancias |
+| `federation` | Fedify y traducción entre ActivityStreams y el dominio |
 
-| Módulo          | Responsabilidad                                          |
-| --------------- | -------------------------------------------------------- |
-| `identity`      | Cuenta local, credenciales, sesiones, perfil propio      |
-| `accounts`      | Cuentas conocidas (locales y remotas), búsqueda          |
-| `posts`         | Publicaciones, respuestas, borrado, saneado de contenido |
-| `relationships` | Seguidores, seguidos, solicitudes de seguimiento         |
-| `timeline`      | Lectura cronológica paginada                             |
-| `notifications` | Menciones, favoritos, republicaciones, seguimientos      |
-| `federation`    | Fedify, identidad de la instancia, entrada/salida AP     |
-| `moderation`    | Bloqueo de cuentas y dominios                            |
-
-Los módulos se comunican por casos de uso o puertos, nunca leyendo las tablas de
-otro. `federation` traduce ActivityStreams ↔ dominio; el dominio no conoce
-ActivityPub.
+Los módulos se comunican por casos de uso o puertos. El dominio no conoce ActivityPub.
 
 ## Frontend
 
 ```
 frontend/src/
-  app/             Arranque, rutas, proveedores
-  features/<x>/    components/, hooks/, api.ts, types.ts
-  shared/          Componentes reutilizables, cliente HTTP, estilos
+  app/             Rutas, disposición y menú
+  features/<x>/    Componentes y acceso a la API de cada funcionalidad
+  shared/          Componentes reutilizables, cliente HTTP y utilidades
 ```
 
-Funcionalidades actuales: `session`, `profile` y `posts`. El estado compartido
-(sesión y perfil) va en contextos de React; las listas, en hooks. No hay librería
-de estado ni de datos. El tema sigue al sistema y se puede fijar en
-Configuración.
-
-`backend/src/api.ts` compone los módulos. `posts` no lee las tablas de
-`identity`: recibe el autor por una función.
+El estado compartido (sesión, perfil, instancia) va en contextos de React y las listas
+en hooks; no hay librería de estado ni de datos. El tema sigue al sistema y se puede
+fijar en Configuración. El único HTML que se inserta como tal es el saneado por el
+backend.
 
 ## Decisiones
 
 | Tema | Decisión | Motivo |
 | --- | --- | --- |
-| Servidor HTTP | Fastify 5 (antes Hono) | `@fedify/fastify` 2.4.7 admite `fastify ^5.2.0`; `@fedify/hono` se quedaba en Hono 4, con parches solo hasta abril de 2027 |
-| TypeScript | 6.0.x, no 7.x | `typescript-eslint` 8 exige `<6.1.0` |
-| Drizzle | 0.45.x estable | 1.0 sigue en candidata |
-| postgres.js | 3.4.x, no 4.x | Lo exige `@fedify/postgres` |
-| PostgreSQL | 18 | 19.0 acaba de publicarse; 18 tiene ya varios parches |
-| Ejecución TS | Nativa de Node 26 en desarrollo, `tsc` para producción | Sin herramientas extra |
-| Logs | LogTape | Es lo que usa Fedify; una sola configuración |
-| Migraciones | `drizzle-kit` genera, el backend aplica | Producción no necesita `drizzle-kit` |
-| Proxy inverso | Origen fijo en `APP_ORIGIN` | Las URL no se deducen de cabeceras `X-Forwarded-*` |
-| IP del cliente | `X-Forwarded-For` solo si la conexión llega de `TRUSTED_PROXY` | El límite de intentos necesita la IP real tras Caddy, sin que se pueda suplantar |
-| Contraseña | Argon2id de `node:crypto` (19 MiB, 2 pasadas), formato PHC | Mínimo de OWASP, sin dependencias |
-| Sesiones | Token opaco; en la base solo su SHA-256; 30 días | Se revocan en el servidor |
-| Cookie | `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Lax` (sin prefijo ni `Secure` en HTTP local) | El navegador no la envía desde otros sitios |
-| CSRF | `Origin` debe ser `APP_ORIGIN` en todo método que modifica bajo `/api` | Simple y estricto |
-| Intentos de acceso | En memoria: 5 por IP cada 15 min y 30 globales por minuto | Un solo proceso; se reinicia con él |
-| Avatar | En PostgreSQL, recodificado con `sharp` a WebP 400×400 | Entra en el volcado y pierde EXIF/GPS |
-| Publicaciones | Texto plano de hasta 500 caracteres; identificador UUIDv7 | El HTML se generará al federar |
-| Borrado | Lógico: se vacía el texto y queda la fila | Conserva los hilos y permite responder `Tombstone` |
-| Paginación | Cursor sobre (`created_at`, `id`), fechas en milisegundos | Sin duplicados ni huecos al publicar o borrar |
-| Rutas del frontend | `react-router`, en español | `/users/*` queda libre para el actor |
-| Dominio | Se guarda en la base de datos en el primer arranque | Cambiarlo rompe la identidad federada |
+| Servidor HTTP | Fastify 5 | Es compatible con `@fedify/fastify` |
+| TypeScript | 6.0.x | `typescript-eslint` 8 exige `<6.1.0` |
+| Ejecución | Node 26 ejecuta TypeScript en desarrollo; `tsc` compila para producción | Sin herramientas extra |
+| Base de datos | PostgreSQL 18 | Sirve también de almacén y cola de Fedify |
+| ORM | Drizzle 0.45.x | Versión estable |
+| Controlador | postgres.js 3.4.x | Lo exige `@fedify/postgres` |
+| Migraciones | `drizzle-kit` las genera y el backend las aplica | Producción no necesita `drizzle-kit` |
+| Logs | LogTape | Es lo que usa Fedify |
+| URL propias | Salen de `APP_ORIGIN`, guardado en el primer arranque | No dependen de cabeceras; cambiar de dominio rompe la identidad |
+| Rutas del frontend | `react-router`, en español; el perfil propio en `/@usuario` | `/users/*` queda para ActivityPub |
+
+## Seguridad
+
+| Tema | Decisión |
+| --- | --- |
+| Contraseña | Argon2id de `node:crypto`, formato PHC |
+| Segundo factor | TOTP opcional; secreto cifrado, códigos de un solo uso y de recuperación |
+| Sesiones | Token opaco de 30 días; en la base solo su SHA-256 |
+| Cookie | `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Lax` (sin prefijo ni `Secure` en HTTP local) |
+| CSRF | Todo lo que modifica bajo `/api` exige `Origin` igual a `APP_ORIGIN` |
+| Intentos de acceso | 5 por IP cada 15 minutos y 30 globales por minuto, en memoria |
+| IP del cliente | `X-Forwarded-For` solo si la conexión llega de `TRUSTED_PROXY` |
+| Peticiones salientes | Fuera de Fedify, siempre por `shared/net/safe-get.ts`: HTTPS, direcciones públicas, tamaño y tiempo limitados |
+| HTML remoto | Se sanea en el backend antes de guardarlo |
+
+Sin sesión, la web solo muestra la pantalla de acceso. La API responde además a la
+presentación de la instancia y a las imágenes, que otros servidores necesitan.
 
 ## Federación
 
 | Tema | Decisión |
 | --- | --- |
-| Actor | `/users/{uuid}`: el identificador no cambia; `acct:usuario@dominio` se traduce a él |
-| Objetos | `/users/{uuid}/posts/{id}`; eliminados responden 410 con `Tombstone` |
-| Claves | RSA y Ed25519, generadas una vez; la privada cifrada con AES-256-GCM (`KEY_ENCRYPTION_KEY`) |
-| Cola y KV | `PostgresMessageQueue` y `PostgresKvStore`, con conexiones propias; el proceso web también trabaja la cola |
-| Orden | `orderingKey` por publicación: un `Delete` no adelanta a su `Create` |
-| Repetidos | Fedify descarta actividades ya vistas; además `follower.actor_uri` es único |
-| Firmas | Las verifica Fedify; no se desactiva nada |
-| SSRF | Cargadores de Fedify; `allowPrivateAddress` solo lo activan las pruebas, no hay variable de entorno |
+| Actor | `/users/{uuid}`, permanente; `acct:usuario@dominio` se traduce a él |
+| Objetos | `/users/{uuid}/posts/{id}`; los eliminados responden 410 con `Tombstone` |
+| Claves | RSA y Ed25519; la privada cifrada con AES-256-GCM (`KEY_ENCRYPTION_KEY`) |
+| Cola | `PostgresMessageQueue`, atendida por el proceso web |
+| Orden | Las entregas de una publicación van en orden: un borrado no adelanta al alta |
+| Firmas | Las verifica Fedify |
+| SSRF | Cargadores de Fedify; las direcciones privadas solo se permiten en las pruebas |
 | Límites del inbox | 256 KB, `Content-Length` obligatorio y 300 POST por minuto e IP |
-| HTML saliente | Texto escapado en párrafos; sin enlaces automáticos todavía |
 
-`federation` lee perfil, publicaciones y seguidores por puertos, y los módulos le
-avisan de los cambios por `PostPublisher` y `ProfilePublisher`.
+Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
+`Announce` y `Undo`.
 
-Se atiende: `Follow`, `Undo(Follow)`, `Accept`, `Reject`, `Create`, `Update` y
-`Delete`, `Like` y `Announce`. Lo demás se ignora.
+## Publicaciones y archivos
 
-## Relaciones y timeline
+- Texto plano de hasta 500 caracteres; los enlaces, menciones y etiquetas se resuelven
+  al publicar. Identificador UUIDv7.
+- Visibilidad pública, sin listar, solo seguidores o directa. Las dos últimas solo se
+  entregan a sus destinatarios.
+- El borrado vacía el texto y conserva la fila, para no romper los hilos.
+- Las imágenes se recodifican a WebP, y al audio y al vídeo se les quitan los metadatos
+  con ffmpeg. Todo se guarda en PostgreSQL y entra en la copia de seguridad.
+- De los archivos remotos se guarda la dirección, no el archivo.
 
-| Tema | Decisión |
-| --- | --- |
-| Búsqueda | `@usuario@dominio` o URL; solo con sesión, porque consulta otros servidores |
-| Seguimiento | `pending` hasta recibir `Accept`; `Reject` lo elimina |
-| Qué se guarda | Solo publicaciones públicas, escritas por una cuenta seguida y de su mismo origen |
-| Borrados | Dejan una lápida: un `Create` tardío o repetido no las resucita |
-| HTML remoto | Se sanea en el backend antes de guardarlo (`sanitize-html`): texto y enlaces, sin imágenes |
-| Timeline | `/api/timeline` mezcla propias y remotas con un cursor por fecha e id |
+## Cronologías, conversaciones y etiquetas
 
-El frontend inserta como HTML únicamente `contentHtml` y `bioHtml`, ya saneados.
+- Inicio: lo propio y lo de las cuentas seguidas. «Fediverso»: todo lo público que hay
+  en la base. Se paginan con un cursor por fecha e identificador.
+- Las conversaciones se completan al abrirlas, con consultas firmadas y un límite de
+  peticiones y de tiempo.
+- Las etiquetas seguidas preguntan a la API pública de los servidores elegidos qué
+  publicaciones hay; cada una se pide después a su origen.
+- Lo remoto antiguo se borra según el plazo configurado (90 días por defecto).
 
-## Imágenes, etiquetas y edición
+## Relays y moderación
 
-Las imágenes propias se recodifican a WebP y se guardan en PostgreSQL, así que entran
-en la copia de seguridad. `/api/media/:id` solo sirve las ya publicadas. De los
-adjuntos remotos se guarda la dirección, no el archivo. Las etiquetas se extraen al
-publicar. Editar envía un `Update` a seguidores y mencionados, antes y después del
-cambio. Responder a otro servidor guarda en la publicación una copia de a qué se
-responde, para que `posts` no dependa de las tablas remotas.
+- A un relay se le envía un `Follow` de lo público. Lo que reenvía se acepta por la
+  firma del autor; si solo lo anuncia, se pide a su origen.
+- Bloquear una cuenta o un dominio (con sus subdominios) corta las relaciones, y sus
+  envíos se rechazan antes de procesarlos. Sus borrados sí se atienden.
+- Silenciar, forzar contenido sensible y rechazar multimedia solo cambian lo que ves.
 
-## Acceso
+## Reparto de rutas en producción
 
-Sin sesión la web solo muestra la pantalla de acceso, y la API solo responde a
-`/api/instance`, al inicio de sesión y a las imágenes, que otros servidores necesitan.
-El módulo `instance` guarda
-nombre, descripción y logotipo, que se editan en Configuración. ActivityPub
-no cambia: lo publicado sigue siendo público.
-
-## Visibilidad y seguidores
-
-Una publicación es pública, sin listar, solo para seguidores o directa. Las dos
-últimas no se sirven por ActivityPub ni salen en el outbox; se entregan a sus
-destinatarios, igual que sus ediciones y borrados. `follower.state` distingue las
-solicitudes pendientes, que no reciben nada. Al audio y al vídeo ffmpeg les quita los
-metadatos sin recodificarlos, antes de guardarlos; se sirven por tramos.
-
-## Conversaciones, etiquetas y enlaces
-
-Las conversaciones se recomponen al pedirlas (`federation/application/conversation.ts`)
-con consultas firmadas y un presupuesto de peticiones y tiempo. Las etiquetas
-seguidas preguntan a la API pública de los servidores elegidos solo qué direcciones
-hay; cada publicación se pide después a su origen y pasa las mismas reglas que lo
-recibido. Toda petición HTTP fuera de Fedify usa `shared/net/safe-get.ts`: HTTPS, solo
-direcciones públicas y tamaño y tiempo limitados.
-
-## Interacciones, avisos y bloqueos
-
-| Tema | Decisión |
-| --- | --- |
-| Menciones | Se resuelven al publicar y se guardan con la publicación; se entregan también a quien no nos sigue |
-| Enlaces | URL y menciones resueltas salen como HTML enlazado |
-| Favorito | `Like` al autor |
-| Republicación | `Announce` público a los seguidores y al autor |
-| Recibidas | Se guardan las republicaciones de cuentas seguidas; la publicación se pide a su servidor |
-| Avisos | Seguimiento, favorito, republicación y mención; sin duplicados |
-| Bloqueo | Por cuenta o dominio (con subdominios); corta las relaciones sin avisar |
-| Envíos bloqueados | Se rechazan por el `keyId` de la firma, antes de pedir la clave al firmante |
-
-Los borrados de una cuenta bloqueada sí se atienden: solo eliminan datos.
-
-Las limitaciones conocidas están en [limitaciones.md](limitaciones.md).
-
-## Fediverso, relays y moderación
-
-- «Fediverso» es todo lo público que hay en la base: lo propio y lo remoto.
-- A un relay se le envía un `Follow` de «todo lo público». Lo que reenvía se acepta por
-  la firma del autor, que comprueba Fedify; si solo lo anuncia, se pide a su origen.
-- Las publicaciones públicas propias se envían también a los relays aceptados.
-- El bloqueo corta la relación. Las medidas suaves (`restriction`) no: silenciar oculta,
-  «sensible» y «rechazar multimedia» cambian cómo se presenta. Un dominio silenciado solo
-  desaparece de lo público y de los avisos de quien no se sigue.
-
-## Producción: reparto de rutas
-
-El proxy sirve el frontend estático y envía al backend `/api/*`, `/.well-known/*`,
-`/nodeinfo/*`, `/users/*` e `/inbox`. No debe modificar `Host`, `Accept`,
-`Content-Type` ni el cuerpo.
+El proxy sirve el frontend y envía al backend `/api/*`, `/.well-known/*`,
+`/nodeinfo/*`, `/users/*` e `/inbox`, sin modificar `Host`, `Accept`, `Content-Type`
+ni el cuerpo.

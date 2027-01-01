@@ -20,10 +20,11 @@ const envSchema = z
     }),
     // Dirección del proxy inverso propio: "loopback", "uniquelocal", IP o CIDR.
     TRUSTED_PROXY: z.string().min(1).optional(),
-    // Dónde está el código de esta instancia; la AGPL pide ofrecerlo. Vacío: sin enlace.
+    // Dónde está el código de esta instancia; la AGPL pide ofrecerlo. Quien lo
+    // modifique debe poner aquí el suyo. Vacío: el repositorio original.
     SOURCE_URL: z.preprocess(
       (value) => value || undefined,
-      z.url({ protocol: /^https?$/ }).optional(),
+      z.url({ protocol: /^https?$/ }).default('https://github.com/tarteka/neurea'),
     ),
   })
   .refine(

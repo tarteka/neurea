@@ -119,7 +119,9 @@ del certificado interno.
 
 ## Código fuente (AGPL-3.0)
 
-Publica el código que ejecutas y añade su dirección a `deploy/.env`:
+NodeInfo anuncia dónde está el código. Sin configurar nada es
+`https://github.com/tarteka/neurea`; si modificas el programa, publica tu versión y
+pon su dirección en `deploy/.env`:
 
 ```
 SOURCE_URL=https://ejemplo.org/tu-usuario/neurea

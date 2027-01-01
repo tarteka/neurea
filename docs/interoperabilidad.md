@@ -4,10 +4,10 @@ Solo se marca lo que se ha probado de verdad.
 
 | Función | Servidor de pruebas (Fedify 2.4.7) | Mastodon | Pleroma / Akkoma |
 | --- | --- | --- | --- |
-| WebFinger, actor, NodeInfo | Probado | Sin probar | Sin probar |
-| Recibir y deshacer seguimientos | Probado | Sin probar | Sin probar |
-| Buscar y seguir cuentas | Probado | Sin probar | Sin probar |
-| Publicar, borrar, actualizar perfil | Probado | Sin probar | Sin probar |
+| WebFinger, actor, NodeInfo | Probado | Probado (WebFinger y actor) | Sin probar |
+| Recibir y deshacer seguimientos | Probado | Probado (recibir) | Sin probar |
+| Buscar y seguir cuentas | Probado | Probado | Sin probar |
+| Publicar, borrar, actualizar perfil | Probado | Probado (publicar) | Sin probar |
 | Recibir publicaciones, ediciones y borrados | Probado | Sin probar | Sin probar |
 | Menciones | Probado | Sin probar | Sin probar |
 | Favoritos y republicaciones | Probado | Sin probar | Sin probar |
@@ -24,3 +24,6 @@ Solo se marca lo que se ha probado de verdad.
 
 "Probado" significa en la misma máquina, por HTTP y contra un servidor construido
 con la misma biblioteca: no anticipa las particularidades de otros programas.
+
+La columna de Mastodon recoge lo comprobado el 2027-01-01 entre una instancia
+desplegada y mastodon.social.

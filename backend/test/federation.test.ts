@@ -71,7 +71,9 @@ async function start({ worker = true, ssrfProtection = false } = {}) {
 }
 
 beforeEach(async () => {
-  await db.execute(sql`truncate local_account, follower, remote_account, block cascade`);
+  await db.execute(
+    sql`truncate local_account, follower, remote_account, block, relay cascade`,
+  );
   await db.execute(sql`drop table if exists fedify_kv_v2, fedify_message_v2`);
   port = await freePort();
   origin = `http://127.0.0.1:${port}`;

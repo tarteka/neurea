@@ -16,7 +16,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate local_account, remote_account, instance_settings cascade`,
+    sql`truncate local_account, remote_account, instance_settings, relay cascade`,
   );
 });
 

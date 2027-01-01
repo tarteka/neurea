@@ -2,6 +2,15 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.3.1 - 2027-01-01
+
+### Cambiado
+
+- NodeInfo anuncia por defecto el repositorio de GitHub.
+- El consejo de añadir un relay en «Fediverso» desaparece cuando ya hay alguno.
+- README nuevo, con capturas, insignias y diagrama de arquitectura.
+- Documento de arquitectura actualizado; se retira el roadmap.
+
 ## 0.3.0 - 2027-01-01
 
 ### Añadido

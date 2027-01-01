@@ -29,7 +29,7 @@ afterAll(async () => {
 let stop: () => Promise<void>;
 beforeEach(async () => {
   await db.execute(
-    sql`truncate local_account, follower, remote_account, block, account_list, followed_tag, tag_server cascade`,
+    sql`truncate local_account, follower, remote_account, block, relay, account_list, followed_tag, tag_server cascade`,
   );
   remote.received.length = 0;
 });

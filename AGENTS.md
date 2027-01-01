@@ -1,8 +1,8 @@
 # Instrucciones para agentes
 
 Servidor ActivityPub de microblogging, autoalojado y con un único usuario local.
-No es un cliente de Mastodon. Lee [docs/architecture.md](docs/architecture.md) y
-[docs/roadmap.md](docs/roadmap.md) antes de cambiar código.
+No es un cliente de Mastodon. Lee [docs/architecture.md](docs/architecture.md) antes de
+cambiar código.
 
 ## Entorno
 
@@ -49,3 +49,7 @@ encuentres, y quítala cuando se resuelva.
 Antes de añadir o actualizar: documentación oficial, versión estable, compatible
 y sin avisos de seguridad (`pnpm audit`). Las restricciones de versión están
 explicadas en la tabla de decisiones de la arquitectura.
+
+## Versiones
+
+Al subir de versión, actualiza también `docs/images/badges/version.svg`.
