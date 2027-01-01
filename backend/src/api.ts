@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import cookiePlugin from '@fastify/cookie';
 import type { KvStore, MessageQueue, RetryPolicy } from '@fedify/fedify';
 import type { FastifyPluginAsync } from 'fastify';
@@ -46,16 +47,29 @@ import { mastodonTagFeed } from './modules/timeline/infrastructure/mastodon-tag-
 import { mergedTimeline } from './modules/timeline/application/timeline.ts';
 import { type TimelineEntry, timelineRoutes } from './modules/timeline/http/routes.ts';
 import { moderationUseCases } from './modules/moderation/application/moderation.ts';
+import { filterUseCases } from './modules/moderation/application/filters.ts';
+import { filterRoutes } from './modules/moderation/http/filter-routes.ts';
+import { drizzleFilterRepository } from './modules/moderation/infrastructure/drizzle-filter-repository.ts';
 import { moderationRoutes } from './modules/moderation/http/routes.ts';
 import { drizzleBlockRepository } from './modules/moderation/infrastructure/drizzle-block-repository.ts';
 import type { Notification } from './modules/notifications/domain/notification.ts';
 import { notificationRoutes } from './modules/notifications/http/routes.ts';
+import { pushUseCases } from './modules/notifications/application/push.ts';
+import { pushRoutes } from './modules/notifications/http/push-routes.ts';
+import { drizzlePushRepository } from './modules/notifications/infrastructure/drizzle-push-repository.ts';
+import { webPushSender } from './modules/notifications/infrastructure/web-push-sender.ts';
 import { drizzleNotificationRepository } from './modules/notifications/infrastructure/drizzle-notification-repository.ts';
 import { instanceUseCases } from './modules/instance/application/settings.ts';
 import { instanceRoutes } from './modules/instance/http/routes.ts';
 import { drizzleSettingsRepository } from './modules/instance/infrastructure/drizzle-settings-repository.ts';
 import { followerUseCases } from './modules/relationships/application/followers.ts';
 import { mediaUseCases } from './modules/posts/application/media.ts';
+import { bookmarkUseCases } from './modules/posts/application/bookmarks.ts';
+import { drizzleBookmarkRepository } from './modules/posts/infrastructure/drizzle-bookmark-repository.ts';
+import { bookmarkRoutes } from './modules/posts/http/bookmark-routes.ts';
+import { pollUseCases } from './modules/posts/application/polls.ts';
+import { drizzlePollRepository } from './modules/posts/infrastructure/drizzle-poll-repository.ts';
+import { pollRoutes } from './modules/posts/http/poll-routes.ts';
 import { reactionUseCases } from './modules/posts/application/reactions.ts';
 import type { Post, RemoteParent } from './modules/posts/domain/post.ts';
 import type { AvCleaner } from './modules/posts/domain/media.ts';
@@ -127,6 +141,15 @@ export function createApi(options: ApiOptions) {
   const boosts = drizzleBoostRepository(db);
   const reactions = drizzleReactionRepository(db);
   const notifications = drizzleNotificationRepository(db);
+  const push = pushUseCases({
+    subscriptions: drizzlePushRepository(db),
+    sender: webPushSender({
+      db,
+      encryptionKey: keyEncryptionKey,
+      origin,
+      ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
+    }),
+  });
   const moderation = moderationUseCases({
     blocks: drizzleBlockRepository(db),
     accounts,
@@ -142,7 +165,10 @@ export function createApi(options: ApiOptions) {
     accounts,
     following,
   });
+  const filters = filterUseCases(drizzleFilterRepository(db));
   const media = drizzleMediaRepository(db);
+  const pollVotes = drizzlePollRepository(db);
+  const bookmarks = drizzleBookmarkRepository(db);
   const emojis = emojiUseCases({
     emojis: drizzleEmojiRepository(db),
     processImage: async (input) =>
@@ -179,6 +205,7 @@ export function createApi(options: ApiOptions) {
       DEFAULTS.maxPostLength,
   });
   const inbound = inboundUseCases({
+    voted: (postId, actorUri, option) => polls.received(postId, actorUri, option),
     accounts,
     followers,
     following,
@@ -189,7 +216,22 @@ export function createApi(options: ApiOptions) {
     notifications: {
       ...notifications,
       async add(data) {
-        if (!(await restrictions.mutes(data.accountId))) await notifications.add(data);
+        if (await restrictions.mutes(data.accountId)) return false;
+        const added = await notifications.add(data);
+        // El aviso al móvil no retrasa ni hace fallar lo que llega.
+        if (added) {
+          void accounts
+            .findByIds([data.accountId])
+            .then(([from]) =>
+              push.notify(data.kind, from?.displayName || from?.handle || ''),
+            )
+            .catch((error: unknown) => {
+              getLogger(['neurea', 'push']).error('No se pudo avisar: {error}', {
+                error,
+              });
+            });
+        }
+        return added;
       },
     },
     isBlocked,
@@ -207,7 +249,10 @@ export function createApi(options: ApiOptions) {
     kv,
     queue,
     actors: { find: () => identity.profile.find() },
+    instance: async () => (await drizzleSettingsRepository(db).find()) ?? DEFAULTS,
     emojis: () => emojis.list(),
+    pollResults: async (id, options) =>
+      (await pollVotes.results([{ id, options }])).get(id)!,
     posts: {
       findById: (id) => posts.findById(id),
       // Solo se publica en el outbox lo que puede leer cualquiera.
@@ -219,6 +264,18 @@ export function createApi(options: ApiOptions) {
     keys: actorKeyStore(db, keyEncryptionKey),
     ...(options.allowPrivateAddress && { allowPrivateAddress: true }),
     ...(options.outboxRetryPolicy && { outboxRetryPolicy: options.outboxRetryPolicy }),
+  });
+  const polls = pollUseCases({
+    posts: remotePosts,
+    localPosts: postRepository,
+    accounts,
+    votes: pollVotes,
+    followers,
+    publisher: {
+      vote: (post, author, options) =>
+        activityPub.votePublisher.vote(post, author, options),
+    },
+    isBlocked,
   });
   const search = searchAccount({
     accounts,
@@ -316,6 +373,12 @@ export function createApi(options: ApiOptions) {
     const totals = await notifications.countByPost(items.map((post) => post.id));
     const total = (postId: string, kind: string) =>
       totals.find((t) => t.postId === postId && t.kind === kind)?.total ?? 0;
+    const results = await pollVotes.results(
+      items.flatMap((post) =>
+        post.poll ? [{ id: post.id, options: post.poll.options.length }] : [],
+      ),
+    );
+    const saved = await bookmarks.among(items.map((post) => post.id));
     const links = new Map(items.map((post) => [post.id, cardLink(post)]));
     const found = await cards.forUrls([...links.values()].filter((url) => url !== null));
     const images = new Map(
@@ -331,6 +394,8 @@ export function createApi(options: ApiOptions) {
         },
         presentCard(found.get(links.get(post.id) ?? '')),
         images,
+        saved.has(post.id),
+        results.get(post.id),
       ),
     );
   }
@@ -398,7 +463,16 @@ export function createApi(options: ApiOptions) {
     publisher: activityPub.reactionPublisher,
     isBlocked,
   });
+  const bookmarking = bookmarkUseCases({
+    bookmarks,
+    async exists({ kind, id }) {
+      const post = await (kind === 'local' ? posts : remotePosts).findById(id);
+      return Boolean(post && !post.deletedAt);
+    },
+  });
   const presentRemote = remotePresenter({
+    filters: () => filters.list(),
+    bookmarks,
     cards,
     accounts,
     reactions,
@@ -450,6 +524,34 @@ export function createApi(options: ApiOptions) {
           createdAt: post.createdAt,
         })),
       );
+
+  /** Los marcadores, en el orden en que se guardaron. */
+  async function bookmarkedPosts() {
+    const hidden = await moderation.blockedAccountIds();
+    return mergedTimeline<TimelineEntry>([
+      async (limit, after) => {
+        const saved = await bookmarks.list(limit, after, hidden);
+        const ids = (kind: 'local' | 'remote') =>
+          saved.flatMap(({ target }) => (target.kind === kind ? [target.id] : []));
+        const own = await Promise.all(ids('local').map((id) => posts.findById(id)));
+        const views = await presentLocal(own.filter((post) => post !== null));
+        const remote = (await remotePosts.findByIds(ids('remote'))).map((post) => ({
+          post,
+          entryId: post.id,
+        }));
+        const present = await presentRemote(remote);
+        const shown = new Map<string, object>([
+          ...views.map((view) => [view.id, { kind: 'local', ...view }] as const),
+          ...remote.map((ref) => [ref.entryId, present(ref)] as const),
+        ]);
+        return saved.map(({ id, createdAt, target }) => ({
+          id,
+          createdAt,
+          present: () => shown.get(target.id)!,
+        }));
+      },
+    ]);
+  }
 
   /** Publicaciones propias y remotas que contienen un texto. */
   async function searchPosts(text: string) {
@@ -686,6 +788,7 @@ export function createApi(options: ApiOptions) {
         federated: federatedTimeline,
         home: homeTimeline,
         messages,
+        bookmarks: bookmarkedPosts,
         account: async (id) => {
           const hidden = (await moderation.blockedAccountIds()).includes(id);
           return mergedTimeline([postSource(hidden ? [] : [id])]);
@@ -708,6 +811,11 @@ export function createApi(options: ApiOptions) {
       reactionRoutes({ ...reacting, requireSession: guard.requireSession }),
     );
     await api.register(
+      bookmarkRoutes({ ...bookmarking, requireSession: guard.requireSession }),
+    );
+    await api.register(pollRoutes({ ...polls, requireSession: guard.requireSession }));
+    await api.register(pushRoutes({ ...push, requireSession: guard.requireSession }));
+    await api.register(
       notificationRoutes({
         notifications,
         present: presentNotifications,
@@ -721,6 +829,9 @@ export function createApi(options: ApiOptions) {
         requireSession: guard.requireSession,
       }),
     );
+    await api.register(
+      filterRoutes({ ...filters, requireSession: guard.requireSession }),
+    );
     await api.register(relayRoutes({ ...relays, requireSession: guard.requireSession }));
   };
 
@@ -733,6 +844,17 @@ export function createApi(options: ApiOptions) {
       if (actor) await keys.getKeyPairs(actor.id);
     },
     routes,
+    /** Envía los resultados de las encuestas propias que han cambiado. */
+    async publishPollResults(now = new Date()): Promise<number> {
+      const ids = await pollVotes.pending(now);
+      for (const id of ids) {
+        const post = await posts.findById(id);
+        if (!post) continue;
+        await activityPub.publisher.pollUpdated(post, await pollVotes.voters(id));
+        await pollVotes.sent(id, now);
+      }
+      return ids.length;
+    },
     /** Trae lo nuevo de las etiquetas seguidas. */
     refreshFollowedTags: () => tags.refresh(),
     /** Borra lo remoto que ha superado el plazo. Devuelve cuántas publicaciones. */

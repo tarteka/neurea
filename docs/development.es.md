@@ -99,7 +99,7 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `PATCH /api/posts/:id` | Sí | Editar texto, adjuntos, aviso y marca de sensible |
 | `POST /api/media` | Sí | Subir imagen, audio o vídeo (cuerpo binario) |
 | `GET /api/emojis`, `GET /api/emojis/:nombre` | No | Emoticonos propios |
-| `PUT`, `DELETE /api/emojis/:nombre` | Sí | Añadir (imagen como cuerpo) o quitar |
+| `PUT`, `DELETE /api/emojis/:nombre` | Sí | Añadir (imagen como cuerpo, con `?category=` opcional) o quitar |
 | `GET /api/link-cards/:id/image` | Sí | Miniatura de una vista previa |
 | `GET /api/instance/manifest`, `/api/instance/icons/:id` | No | Instalación como aplicación |
 | `GET /api/about` | No | Datos de la página «Acerca de» |
@@ -141,8 +141,16 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `GET /api/instance/logo` | No | Logotipo subido |
 | `GET /api/posts/:id` | Sí | Publicación, su padre y respuestas (410 si se eliminó) |
 | `DELETE /api/posts/:id` | Sí | Elimina una publicación propia |
+| `PUT`, `DELETE /api/posts/:id/bookmark` y `/api/remote-posts/:id/bookmark` | Sí | Guardar o quitar un marcador |
+| `GET /api/bookmarks` | Sí | Publicaciones guardadas |
+| `GET`, `POST /api/filters`; `DELETE /api/filters/:id` | Sí | Filtros por palabras o etiquetas |
+| `POST /api/remote-posts/:id/vote` | Sí | Votar en una encuesta (`{ choices }`); las propias se crean con `poll` en `POST /api/posts` |
+| `GET /api/push/key`; `PUT`, `DELETE /api/push/subscription` | Sí | Notificaciones del navegador |
 
 Las peticiones que modifican deben enviar `Origin` igual a `APP_ORIGIN`.
+
+Las notificaciones del navegador solo funcionan con la web compilada, servida por HTTPS o en
+`localhost`; no con el servidor de desarrollo de Vite.
 
 ## Copia de seguridad y restauración
 

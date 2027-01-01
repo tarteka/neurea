@@ -1,0 +1,1 @@
+ALTER TABLE "custom_emoji" ADD COLUMN "category" text DEFAULT '' NOT NULL;

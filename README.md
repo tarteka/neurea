@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.svg" alt="Version 0.5.0">
+  <img src="docs/images/badges/version.svg" alt="Version 0.6.0">
   <img src="docs/images/badges/license.svg" alt="AGPL-3.0 licence">
   <img src="docs/images/badges/activitypub.svg" alt="ActivityPub protocol">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
@@ -30,6 +30,9 @@ to the fediverse through [ActivityPub](https://www.w3.org/TR/activitypub/).
 Write in plain text or Markdown, with link previews and your own custom emoji, and install
 it as an app on your phone or computer from the browser. The interface is available in
 Spanish, Basque and English, and [you can help translate it](CONTRIBUTING.md).
+
+It also has polls, bookmarks, word and tag filters, and notifications on your phone or
+computer even with the site closed.
 
 ![Home, with your own posts and posts from other instances](docs/images/inicio.png)
 

@@ -19,6 +19,7 @@ import {
   Person,
   Reject,
   PUBLIC_COLLECTION,
+  Question,
   Undo,
   Update,
 } from '@fedify/vocab';
@@ -193,10 +194,26 @@ export async function startFakeRemote() {
     return created;
   };
 
+  /** Una encuesta de bob, con los totales que él dice tener. */
+  const question = (id: string, options: Record<string, number>) =>
+    new Question({
+      id: new URL(`${origin}/notes/${id}`),
+      attribution: actorUri,
+      to: PUBLIC_COLLECTION,
+      content: '<p>¿Té o café?</p>',
+      exclusiveOptions: Object.entries(options).map(
+        ([name, totalItems]) =>
+          new Note({ name, replies: new Collection({ totalItems }) }),
+      ),
+      endTime: Temporal.Now.instant().add({ hours: 1 }),
+      voters: Object.values(options).reduce((a, b) => a + b, 0),
+    });
+
   const relayInbox = new URL(`${origin}/users/relay/inbox`);
 
   return {
     note,
+    question,
     origin,
     actorUri,
     relayUri: context.getActorUri('relay'),

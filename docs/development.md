@@ -99,7 +99,7 @@ refuses to start in production; in development it only warns.
 | `PATCH /api/posts/:id` | Yes | Edit text, attachments, warning and sensitive flag |
 | `POST /api/media` | Yes | Upload image, audio or video (binary body) |
 | `GET /api/emojis`, `GET /api/emojis/:name` | No | Custom emoji |
-| `PUT`, `DELETE /api/emojis/:name` | Yes | Add (image as body) or remove |
+| `PUT`, `DELETE /api/emojis/:name` | Yes | Add (image as body, optional `?category=`) or remove |
 | `GET /api/link-cards/:id/image` | Yes | Thumbnail of a link preview |
 | `GET /api/instance/manifest`, `/api/instance/icons/:id` | No | Installation as an app |
 | `GET /api/about` | No | Data of the “About” page |
@@ -141,8 +141,16 @@ refuses to start in production; in development it only warns.
 | `GET /api/instance/logo` | No | Uploaded logo |
 | `GET /api/posts/:id` | Yes | Post, its parent and replies (410 if deleted) |
 | `DELETE /api/posts/:id` | Yes | Deletes one of your posts |
+| `PUT`, `DELETE /api/posts/:id/bookmark` and `/api/remote-posts/:id/bookmark` | Yes | Add or remove a bookmark |
+| `GET /api/bookmarks` | Yes | Bookmarked posts |
+| `GET`, `POST /api/filters`; `DELETE /api/filters/:id` | Yes | Word and tag filters |
+| `POST /api/remote-posts/:id/vote` | Yes | Vote in a poll (`{ choices }`); your own are created with `poll` in `POST /api/posts` |
+| `GET /api/push/key`; `PUT`, `DELETE /api/push/subscription` | Yes | Browser notifications |
 
 Modifying requests must send `Origin` equal to `APP_ORIGIN`.
+
+Browser notifications only work with the built web app, served over HTTPS or on `localhost`;
+not with the Vite development server.
 
 ## Backup and restore
 

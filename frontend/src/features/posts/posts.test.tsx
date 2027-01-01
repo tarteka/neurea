@@ -31,6 +31,7 @@ const post = (id: string, content = `texto ${id}`): Post => ({
   editedAt: null,
   favourites: 0,
   boosts: 0,
+  bookmarked: false,
   author: { username: 'ana', displayName: 'Ana', avatarUrl: null },
 });
 

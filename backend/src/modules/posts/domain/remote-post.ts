@@ -1,4 +1,5 @@
 import type { PageCursor } from '../../../shared/domain/cursor.ts';
+import type { RemotePoll } from './poll.ts';
 import type { Visibility } from './visibility.ts';
 
 export interface RemoteAttachment {
@@ -26,9 +27,11 @@ export interface RemotePost {
   sensitive: boolean;
   createdAt: Date;
   deletedAt: Date | null;
+  poll: RemotePoll | null;
+  ownVotes: number[] | null;
 }
 
-export type RemotePostData = Omit<RemotePost, 'id' | 'deletedAt'>;
+export type RemotePostData = Omit<RemotePost, 'id' | 'deletedAt' | 'ownVotes'>;
 
 export interface Boost {
   id: string;
@@ -65,6 +68,8 @@ export interface RemotePostRepository {
   ): Promise<RemotePost[]>;
   findByUri(uri: string): Promise<RemotePost | null>;
   findByIds(ids: string[]): Promise<RemotePost[]>;
+  /** False si ya se había votado. */
+  saveOwnVotes(id: string, options: number[]): Promise<boolean>;
   /** No sobrescribe: un Create repetido o tardío no resucita nada. */
   insert(post: RemotePostData): Promise<void>;
   /** Solo si es de esa cuenta y no está eliminada. */

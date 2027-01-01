@@ -56,12 +56,20 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
         )
         .orderBy(asc(remotePost.createdAt))
         .limit(limit),
+    async saveOwnVotes(id, options) {
+      const rows = await db
+        .update(remotePost)
+        .set({ ownVotes: options })
+        .where(and(eq(remotePost.id, id), isNull(remotePost.ownVotes)))
+        .returning({ id: remotePost.id });
+      return rows.length === 1;
+    },
     async insert(post) {
       await db.insert(remotePost).values(post).onConflictDoNothing();
     },
     async update(post) {
       const { uri, accountId, contentHtml, contentWarning } = post;
-      const { hasAttachments, attachments, tags, sensitive } = post;
+      const { hasAttachments, attachments, tags, sensitive, poll } = post;
       await db
         .update(remotePost)
         .set({
@@ -71,6 +79,7 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
           attachments,
           tags,
           sensitive,
+          poll,
         })
         .where(
           and(
@@ -86,6 +95,7 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
         contentWarning: null,
         attachments: [],
         tags: [],
+        poll: null,
         deletedAt: new Date(),
       };
       await db

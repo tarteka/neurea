@@ -81,12 +81,15 @@ export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
       />
       {error && <ErrorMessage message={error} />}
       <div className="composer-bar">
-        <AttachButton
-          count={files.length}
-          onChange={setFiles}
-          disabled={busy}
-          run={attempt}
-        />
+        {/* Una encuesta no lleva archivos. */}
+        {!post.poll && (
+          <AttachButton
+            count={files.length}
+            onChange={setFiles}
+            disabled={busy}
+            run={attempt}
+          />
+        )}
         <EmojiPicker
           onPick={(emoji) => setContent(insertAt(textRef.current, content, emoji))}
         />

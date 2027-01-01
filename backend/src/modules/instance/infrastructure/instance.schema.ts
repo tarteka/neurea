@@ -17,6 +17,7 @@ const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
 export const customEmoji = pgTable('custom_emoji', {
   shortcode: text('shortcode').primaryKey(),
   image: bytea('image').notNull(),
+  category: text('category').notNull().default(''),
   updatedAt: timestamp('updated_at', { precision: 3, withTimezone: true })
     .notNull()
     .defaultNow(),

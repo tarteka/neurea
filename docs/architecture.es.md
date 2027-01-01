@@ -54,11 +54,11 @@ infraestructura. Cada módulo tiene solo las capas que necesita.
 | `identity` | Cuenta local, sesiones, verificación en dos pasos y perfil propio |
 | `instance` | Nombre, descripción, logotipo y plazo de limpieza |
 | `accounts` | Cuentas remotas conocidas y búsqueda |
-| `posts` | Publicaciones propias y sus archivos |
+| `posts` | Publicaciones propias y sus archivos, marcadores y encuestas |
 | `relationships` | Seguidores, seguidos, solicitudes, listas y relays |
 | `timeline` | Cronologías, búsqueda de publicaciones y etiquetas seguidas |
-| `notifications` | Avisos |
-| `moderation` | Bloqueos y medidas sobre cuentas e instancias |
+| `notifications` | Avisos y Web Push |
+| `moderation` | Bloqueos, filtros y medidas sobre cuentas e instancias |
 | `federation` | Fedify y traducción entre ActivityStreams y el dominio |
 
 Los módulos se comunican por casos de uso o puertos. El dominio no conoce ActivityPub.
@@ -103,7 +103,7 @@ backend.
 | CSRF | Todo lo que modifica bajo `/api` exige `Origin` igual a `APP_ORIGIN` |
 | Intentos de acceso | 5 por IP cada 15 minutos y 30 globales por minuto, en memoria |
 | IP del cliente | `X-Forwarded-For` solo si la conexión llega de `TRUSTED_PROXY` |
-| Peticiones salientes | Fuera de Fedify, siempre por `shared/net/safe-get.ts`: HTTPS, direcciones públicas, tamaño y tiempo limitados |
+| Peticiones salientes | Fuera de Fedify, siempre por `shared/net/safe-get.ts` o `safe-post.ts`: HTTPS, direcciones públicas, tamaño y tiempo limitados |
 | HTML remoto | Se sanea en el backend antes de guardarlo |
 
 Sin sesión, la web solo muestra la pantalla de acceso y «Acerca de». Los servidores
@@ -153,6 +153,18 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 - Las etiquetas seguidas preguntan a la API pública de los servidores elegidos qué
   publicaciones hay; cada una se pide después a su origen.
 - Lo remoto antiguo se borra según el plazo configurado (90 días por defecto).
+  No se borra lo guardado en marcadores ni las encuestas en las que has votado.
+
+## Encuestas y avisos
+
+- Una encuesta es un `Question` en la misma dirección que una publicación. Un voto es una
+  `Note` con la opción en `name` y sin texto, que solo va al autor; no se guarda como
+  respuesta ni genera aviso. Los resultados de las propias se envían como mucho una vez por minuto.
+- Las notificaciones del navegador usan Web Push (`web-push`): cifradas de extremo a extremo y
+  firmadas con un par VAPID que se crea al usarlo por primera vez (la privada, cifrada con
+  `KEY_ENCRYPTION_KEY`). Dicen quién ha hecho qué, nunca el texto de la publicación. Pasan por
+  el servicio de avisos del navegador, así que el servidor necesita salida HTTPS. Un dispositivo
+  deja de recibirlas al cerrarse su sesión.
 
 ## Relays y moderación
 

@@ -76,6 +76,7 @@ describe('RemotePostCard', () => {
               postId: '2',
               liked: false,
               boosted: false,
+              bookmarked: false,
               contentHtml: '<p>destripe</p>',
               contentWarning: 'aviso',
               url: 'https://otro.example/@bob/2',

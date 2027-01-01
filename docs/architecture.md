@@ -54,11 +54,11 @@ only the layers it needs.
 | `identity` | Local account, sessions, two-step verification and own profile |
 | `instance` | Name, description, logo and cleanup period |
 | `accounts` | Known remote accounts and account search |
-| `posts` | Own posts and their files |
+| `posts` | Own posts and their files, bookmarks and polls |
 | `relationships` | Followers, following, requests, lists and relays |
 | `timeline` | Timelines, post search and followed tags |
-| `notifications` | Notifications |
-| `moderation` | Blocks and measures on accounts and instances |
+| `notifications` | Notifications and Web Push |
+| `moderation` | Blocks, filters and measures on accounts and instances |
 | `federation` | Fedify and translation between ActivityStreams and the domain |
 
 Modules talk to each other through use cases or ports. The domain knows nothing about
@@ -104,7 +104,7 @@ only HTML inserted as such is the one sanitised by the backend.
 | CSRF | Every modifying request under `/api` requires `Origin` equal to `APP_ORIGIN` |
 | Sign-in attempts | 5 per IP every 15 minutes and 30 overall per minute, in memory |
 | Client IP | `X-Forwarded-For` only if the connection comes from `TRUSTED_PROXY` |
-| Outgoing requests | Outside Fedify, always through `shared/net/safe-get.ts`: HTTPS, public addresses, limited size and time |
+| Outgoing requests | Outside Fedify, always through `shared/net/safe-get.ts` or `safe-post.ts`: HTTPS, public addresses, limited size and time |
 | Remote HTML | Sanitised by the backend before storing it |
 
 Without a session, the web only shows the sign-in screen and “About”. Moderated servers are
@@ -153,7 +153,18 @@ are handled.
   time.
 - Followed tags ask the public API of the chosen servers which posts exist; each one is then
   fetched from its origin.
-- Old remote content is deleted after the configured period (90 days by default).
+- Old remote content is deleted after the configured period (90 days by default), except what
+  you have bookmarked or voted in.
+
+## Polls and notifications
+
+- A poll is a `Question` at the same address as a post. A vote is a `Note` with the option as
+  `name` and no text, sent only to the author; it is neither stored as a reply nor notified.
+  Updated results of your own polls are sent at most once a minute.
+- Browser notifications use Web Push (`web-push`): end-to-end encrypted, signed with a VAPID
+  key pair created on first use (private half encrypted with `KEY_ENCRYPTION_KEY`). They say who
+  did what, never the text of a post. They travel through the browser vendor's push service, so
+  the server needs outgoing HTTPS. A device stops receiving when its session ends.
 
 ## Relays and moderation
 

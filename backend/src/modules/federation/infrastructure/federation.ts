@@ -24,6 +24,8 @@ import {
   Person,
   PropertyValue,
   PUBLIC_COLLECTION,
+  Question,
+  Collection,
   Reject,
   Tombstone,
   Undo,
@@ -47,7 +49,10 @@ import type { FollowPublisher } from '../../relationships/domain/following.ts';
 import type { InboundUseCases } from '../application/inbound.ts';
 import type { RemoteNotes } from '../application/conversation.ts';
 import type { RelayPublisher, RelayRepository } from '../domain/relay.ts';
-import { toAccountData, toIncomingNote } from './translate.ts';
+import { isPublished, toAccountData, toIncomingNote } from './translate.ts';
+import type { PollResults } from '../../posts/domain/poll.ts';
+import { isClosed } from '../../posts/domain/poll.ts';
+import type { VotePublisher } from '../../posts/application/polls.ts';
 import { emojiPath, type CustomEmoji } from '../../instance/domain/emoji.ts';
 import { usedShortcodes } from '../../../shared/html/emojis.ts';
 import { postHtml } from '../../../shared/html/render.ts';
@@ -62,7 +67,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.5.0';
+export const SOFTWARE_VERSION = '0.6.0';
 
 export interface FederationDependencies {
   origin: string;
@@ -70,7 +75,11 @@ export interface FederationDependencies {
   kv: KvStore;
   queue: MessageQueue;
   actors: ActorSource;
+  /** Nombre y descripción, para los directorios del Fediverso. */
+  instance: () => Promise<{ name: string; description: string }>;
   posts: PostSource;
+  /** Votos de una encuesta propia. */
+  pollResults: (postId: string, options: number) => Promise<PollResults>;
   /** Emoticonos propios: lo que los usa dice dónde está cada imagen. */
   emojis: () => Promise<CustomEmoji[]>;
   followers: FollowerRepository;
@@ -146,6 +155,7 @@ export function createActivityPub(deps: FederationDependencies) {
       );
   }
 
+  /** Con encuesta es un `Question`, en la misma dirección. */
   async function toNote(ctx: Context<void>, post: LocalPost): Promise<Note> {
     const identifier = post.authorId;
     const replyTarget = post.remoteParent
@@ -153,7 +163,7 @@ export function createActivityPub(deps: FederationDependencies) {
       : post.inReplyToId
         ? ctx.getObjectUri(Note, { identifier, id: post.inReplyToId })
         : null;
-    return new Note({
+    const values = {
       id: noteUri(ctx, post),
       url: new URL(`/publicaciones/${post.id}`, deps.origin),
       attribution: ctx.getActorUri(identifier),
@@ -194,7 +204,27 @@ export function createActivityPub(deps: FederationDependencies) {
       ...(post.editedAt && { updated: instant(post.editedAt) }),
       ...(replyTarget && { replyTarget }),
       ...audience(ctx, post),
+    };
+    const { poll } = post;
+    if (!poll) return new Note(values);
+    const results = await deps.pollResults(post.id, poll.options.length);
+    const options = poll.options.map(
+      (name, i) =>
+        new Note({
+          name,
+          replies: new Collection({ totalItems: results.votes[i] ?? 0 }),
+        }),
+    );
+    const ends = instant(new Date(poll.expiresAt));
+    const question = new Question({
+      ...values,
+      ...(poll.multiple ? { inclusiveOptions: options } : { exclusiveOptions: options }),
+      endTime: ends,
+      ...(isClosed(poll) && { closed: ends }),
+      voters: results.voters,
     });
+    // Para Fedify y para quien lo envía es el mismo objeto de la publicación.
+    return question as unknown as Note;
   }
   async function toCreate(ctx: Context<void>, post: LocalPost): Promise<Create> {
     return new Create({
@@ -344,7 +374,7 @@ export function createActivityPub(deps: FederationDependencies) {
     const actorUri = await sender(activity);
     if (!actorUri) return null;
     const object = await activity.getObject(ctx);
-    if (!(object instanceof Note)) return null;
+    if (!isPublished(object)) return null;
     const note = await toIncomingNote(ctx, object, await localId());
     return note && { actorUri, note };
   }
@@ -444,7 +474,7 @@ export function createActivityPub(deps: FederationDependencies) {
       // A un dominio bloqueado no se le pide nada.
       if (await inbound.isBlocked(objectId.href)) return;
       const object = await announce.getObject(ctx);
-      if (!(object instanceof Note)) return;
+      if (!isPublished(object)) return;
       const note = await toIncomingNote(ctx, object, null);
       if (!note) return;
       await inbound.boosted(
@@ -522,6 +552,10 @@ export function createActivityPub(deps: FederationDependencies) {
       localPosts: await posts.count(),
       localComments: 0,
     },
+    metadata: await deps.instance().then(({ name, description }) => ({
+      nodeName: name,
+      nodeDescription: description,
+    })),
   }));
 
   /** Envíos a los seguidores y mencionados. Van a la cola: no se espera. */
@@ -572,7 +606,46 @@ export function createActivityPub(deps: FederationDependencies) {
 
   const mentioned = (post: LocalPost) => post.mentions.map((m) => m.actorUri);
 
+  const votePublisher: VotePublisher = {
+    async vote(post, author, options) {
+      const { ctx, identifier, actorUri } = await localContext();
+      const to = new URL(author.actorUri);
+      for (const [i, name] of options.entries()) {
+        const id = new URL(`/users/${identifier}/votes/${post.id}-${i}`, deps.origin);
+        const note = new Note({
+          id,
+          attribution: actorUri,
+          name,
+          replyTarget: new URL(post.uri),
+          to,
+        });
+        await ctx.sendActivity(
+          { identifier },
+          recipient(author),
+          new Create({ id: new URL('#create', id), actor: actorUri, object: note, to }),
+        );
+      }
+    },
+  };
+
   const publisher = {
+    /** Los resultados, a los seguidores y a quien ha votado. */
+    pollUpdated: (post: LocalPost, voters: string[]) =>
+      broadcast(
+        post.authorId,
+        post.id,
+        async (ctx) => {
+          const uri = noteUri(ctx, post);
+          return new Update({
+            id: new URL(`#polls/${Date.now()}`, uri),
+            actor: ctx.getActorUri(post.authorId),
+            object: await toNote(ctx, post),
+            ...audience(ctx, post),
+          });
+        },
+        [...new Set([...mentioned(post), ...voters])],
+        post.visibility !== 'direct',
+      ),
     postPublished: (post: LocalPost) =>
       broadcast(
         post.authorId,
@@ -672,7 +745,7 @@ export function createActivityPub(deps: FederationDependencies) {
       const object = await ctx
         .lookupObject(uri, { documentLoader, signal: AbortSignal.timeout(5000) })
         .catch(() => null);
-      if (!(object instanceof Note) || object.id?.origin !== origin) return null;
+      if (!isPublished(object) || object.id?.origin !== origin) return null;
       const note = await toIncomingNote(ctx, object, await localId());
       if (!note) return null;
       return {
@@ -872,6 +945,7 @@ export function createActivityPub(deps: FederationDependencies) {
   return {
     federation,
     publisher,
+    votePublisher,
     directory,
     remoteNotes,
     relayPublisher,

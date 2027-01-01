@@ -12,6 +12,7 @@ export interface ActorProfile {
 }
 
 import type { Attachment } from '../../posts/domain/media.ts';
+import type { PollDefinition } from '../../posts/domain/poll.ts';
 import type { Mention } from '../../posts/domain/mention.ts';
 import type { PostFormat } from '../../posts/domain/post.ts';
 import type { Visibility } from '../../posts/domain/visibility.ts';
@@ -22,6 +23,7 @@ export interface LocalPost {
   mentions: Mention[];
   tags: string[];
   attachments: Attachment[];
+  poll: PollDefinition | null;
   contentWarning: string | null;
   sensitive: boolean;
   remoteParent: { uri: string } | null;

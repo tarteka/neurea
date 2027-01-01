@@ -91,6 +91,8 @@ export function sessionUseCases(deps: {
       await sessions.deleteExpired(now());
       return { token: await open(account.accountId) };
     },
+    /** Identifica la sesión sin guardar el token. */
+    key: hashToken,
     authenticate(token: string): Promise<string | null> {
       return sessions.findAccountId(hashToken(token), now());
     },

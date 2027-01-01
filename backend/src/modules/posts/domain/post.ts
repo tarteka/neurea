@@ -2,6 +2,7 @@ import type { PageCursor } from '../../../shared/domain/cursor.ts';
 import { InvalidInputError } from '../../../shared/domain/errors.ts';
 import type { Attachment } from './media.ts';
 import type { Mention } from './mention.ts';
+import type { PollDefinition } from './poll.ts';
 import type { Visibility } from './visibility.ts';
 
 /** Publicación de otro servidor a la que se responde. */
@@ -31,6 +32,7 @@ export interface Post {
   mentions: Mention[];
   tags: string[];
   attachments: Attachment[];
+  poll: PollDefinition | null;
   /** Texto que se ve antes que la publicación, que queda plegada. */
   contentWarning: string | null;
   /** Los adjuntos se muestran difuminados. */
@@ -104,6 +106,7 @@ export type NewPost = Pick<
   | 'mentions'
   | 'tags'
   | 'attachments'
+  | 'poll'
   | 'contentWarning'
   | 'sensitive'
 >;

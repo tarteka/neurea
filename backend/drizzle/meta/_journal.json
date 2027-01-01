@@ -141,6 +141,41 @@
       "when": 1798823532463,
       "tag": "0019_certain_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798830754984,
+      "tag": "0020_graceful_frightful_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798831139293,
+      "tag": "0021_ambitious_strong_guy",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798831353752,
+      "tag": "0022_chubby_ultragirl",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798831706684,
+      "tag": "0023_known_human_fly",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798832204201,
+      "tag": "0024_tough_carnage",
+      "breakpoints": true
     }
   ]
 }

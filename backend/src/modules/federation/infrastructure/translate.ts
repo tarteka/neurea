@@ -10,12 +10,53 @@ import {
   Note,
   PropertyValue,
   PUBLIC_COLLECTION,
+  Question,
 } from '@fedify/vocab';
+import type { RemotePoll } from '../../posts/domain/poll.ts';
 import type { RemoteAttachment } from '../../posts/domain/remote-post.ts';
 import type { Visibility } from '../../posts/domain/visibility.ts';
 import { htmlToText, sanitizeRemoteHtml } from '../../../shared/html/sanitize.ts';
 import type { RemoteAccountData } from '../../accounts/domain/remote-account.ts';
 import type { IncomingNote } from '../application/inbound.ts';
+
+/** Lo que se puede leer como publicación: un texto o una encuesta. */
+export type Published = Note | Question;
+export const isPublished = (object: unknown): object is Published =>
+  object instanceof Note || object instanceof Question;
+
+const MAX_REMOTE_OPTIONS = 20;
+
+async function pollOf(ctx: Context<void>, object: Published): Promise<RemotePoll | null> {
+  if (!(object instanceof Question)) return null;
+  const options: RemotePoll['options'] = [];
+  let multiple = false;
+  const read = async (found: AsyncIterable<unknown>) => {
+    for await (const option of found) {
+      if (options.length === MAX_REMOTE_OPTIONS) break;
+      if (!(option instanceof Note) || !option.name) continue;
+      const replies = await option.getReplies({ ...ctx, suppressError: true });
+      options.push({
+        name: htmlToText(String(option.name)).slice(0, 200),
+        votes: Math.max(0, replies?.totalItems ?? 0),
+      });
+    }
+  };
+  const loading = { ...ctx, suppressError: true };
+  await read(object.getExclusiveOptions(loading));
+  if (!options.length) {
+    await read(object.getInclusiveOptions(loading));
+    multiple = options.length > 0;
+  }
+  if (!options.length) return null;
+  const ends = object.endTime;
+  return {
+    options,
+    multiple,
+    expiresAt: ends ? new Date(ends.epochMilliseconds).toISOString() : null,
+    closed: object.closed !== null && object.closed !== false,
+    voters: object.voters ?? null,
+  };
+}
 
 const webUrl = (value: unknown): string | null => {
   const href = value instanceof URL ? value.href : null;
@@ -57,7 +98,7 @@ export async function toAccountData(
 const MAX_REMOTE_ATTACHMENTS = 4;
 
 /** Solo las direcciones: los archivos no se descargan. */
-async function attachmentsOf(ctx: Context<void>, note: Note) {
+async function attachmentsOf(ctx: Context<void>, note: Published) {
   let any = false;
   const found: RemoteAttachment[] = [];
   for await (const item of note.getAttachments({ ...ctx, suppressError: true })) {
@@ -78,14 +119,14 @@ async function attachmentsOf(ctx: Context<void>, note: Note) {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** La publicación propia a la que responde, si es el caso. */
-function ownReplyTarget(ctx: Context<void>, note: Note, us: string): string | null {
+function ownReplyTarget(ctx: Context<void>, note: Published, us: string): string | null {
   const reply = ctx.parseUri(note.replyTargetId);
   if (reply?.type !== 'object' || `${reply.values['identifier']}` !== us) return null;
   const id = `${reply.values['id']}`;
   return UUID.test(id) ? id : null;
 }
 
-async function mentions(ctx: Context<void>, note: Note, us: string) {
+async function mentions(ctx: Context<void>, note: Published, us: string) {
   const ourUri = ctx.getActorUri(us).href;
   for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
     if (tag instanceof Mention && tag.href?.href === ourUri) return true;
@@ -93,7 +134,7 @@ async function mentions(ctx: Context<void>, note: Note, us: string) {
   return false;
 }
 
-async function hashtags(ctx: Context<void>, note: Note) {
+async function hashtags(ctx: Context<void>, note: Published) {
   const found = new Set<string>();
   for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
     if (!(tag instanceof Hashtag)) continue;
@@ -107,7 +148,7 @@ async function hashtags(ctx: Context<void>, note: Note) {
   return [...found];
 }
 
-async function customEmojis(ctx: Context<void>, note: Note) {
+async function customEmojis(ctx: Context<void>, note: Published) {
   const found: { shortcode: string; url: string }[] = [];
   for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
     if (!(tag instanceof Emoji)) continue;
@@ -121,7 +162,7 @@ async function customEmojis(ctx: Context<void>, note: Note) {
 }
 
 /** Según a quién va dirigida, con las convenciones de Mastodon. */
-function visibilityOf(note: Note): Visibility {
+function visibilityOf(note: Published): Visibility {
   const to = note.toIds.map((uri) => uri.href);
   const cc = note.ccIds.map((uri) => uri.href);
   if (to.includes(PUBLIC_COLLECTION.href)) return 'public';
@@ -132,7 +173,7 @@ function visibilityOf(note: Note): Visibility {
 
 export async function toIncomingNote(
   ctx: Context<void>,
-  note: Note,
+  note: Published,
   localId: string | null,
 ): Promise<IncomingNote | null> {
   if (!note.id) return null;
@@ -153,6 +194,12 @@ export async function toIncomingNote(
     ...(await attachmentsOf(ctx, note)),
     replyToPostId,
     inReplyToUri: note.replyTargetId?.href ?? null,
+    poll: await pollOf(ctx, note),
+    // Como en Mastodon: un voto es una nota con nombre y sin texto.
+    voteFor:
+      note instanceof Note && note.name && !note.content && replyToPostId
+        ? htmlToText(String(note.name))
+        : null,
     tags: await hashtags(ctx, note),
     emojis: await customEmojis(ctx, note),
     mentionsUs:

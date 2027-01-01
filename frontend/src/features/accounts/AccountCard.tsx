@@ -45,6 +45,17 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
     }
   }
 
+  const tags = (
+    <>
+      {account.followsYou && <span className="state-tag">{t('account.followsYou')}</span>}
+      {account.following === 'pending' && (
+        <span className="state-tag" role="status" title={t('account.pending')}>
+          {t('account.requested')}
+        </span>
+      )}
+    </>
+  );
+
   const followButton = !account.blocked && (
     <button
       type="button"
@@ -80,9 +91,7 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
           {full ? (
             <div className="name-row">
               <h1>{name}</h1>
-              {account.followsYou && (
-                <span className="state-tag">{t('account.followsYou')}</span>
-              )}
+              {tags}
             </div>
           ) : (
             <Link to={`/cuentas/${account.id}`}>
@@ -119,12 +128,9 @@ export function AccountCard({ account, onChange, full = false }: AccountCardProp
           </div>
         )}
       </div>
-      {!full && account.followsYou && (
-        <span className="state-tag">{t('account.followsYou')}</span>
-      )}
+      {!full && tags}
       {full && <RemoteHtml html={account.bioHtml} />}
       {full && <ProfileFields fields={account.fields} />}
-      {account.following === 'pending' && <p role="status">{t('account.pending')}</p>}
       {!full && followButton}
       {account.followRequest && (
         <div className="actions">

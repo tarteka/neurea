@@ -6,12 +6,14 @@ import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
 import { insertAt } from '../../shared/emoji/insert';
 import { useInstance } from '../../shared/instance';
 import { WarningField } from './ContentMarks';
-import { createPost, type Post, type Visibility } from './api';
+import { createPost, type NewPoll, type Post, type Visibility } from './api';
 import { FormatButton } from './FormatButton';
 import { rememberFormat, savedFormat } from './format';
 import { MentionTextarea } from './MentionTextarea';
 import { AttachButton, MediaPreviews } from './MediaPicker';
 import { type PickedFile, releasePreviews } from './picked-file';
+import { completePoll, emptyPoll } from './poll-draft';
+import { PollFields } from './PollFields';
 import { VISIBILITY_LABELS } from './visibility';
 import { t } from '../../shared/i18n';
 
@@ -38,6 +40,7 @@ export function PostComposer(props: PostComposerProps) {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [content, setContent] = useState('');
   const [files, setFiles] = useState<PickedFile[]>([]);
+  const [poll, setPoll] = useState<NewPoll | null>(null);
   const [visibility, setVisibility] = useState<Visibility>(initial);
   const [busy, setBusy] = useState(false);
   const [format, setFormat] = useState(savedFormat);
@@ -48,7 +51,9 @@ export function PostComposer(props: PostComposerProps) {
   const [error, setError] = useState('');
   // Igual que el servidor: caracteres, no unidades UTF-16.
   const length = [...content.trim()].length;
-  const canPublish = (length > 0 || files.length > 0) && length <= maxPostLength && !busy;
+  // Una encuesta necesita su pregunta.
+  const filled = poll ? length > 0 && completePoll(poll) : length > 0 || files.length > 0;
+  const canPublish = filled && length <= maxPostLength && !busy;
 
   async function attempt(action: () => Promise<void>) {
     setBusy(true);
@@ -77,11 +82,13 @@ export function PostComposer(props: PostComposerProps) {
           contentWarning: warning.trim() || undefined,
           sensitive: sensitive && files.length > 0,
           media: files.map(({ id, description }) => ({ id, description })),
+          poll: poll ?? undefined,
         }),
       );
       setContent('');
       releasePreviews(files);
       setFiles([]);
+      setPoll(null);
       setWarning('');
       setSensitive(false);
       setRound((value) => value + 1);
@@ -130,6 +137,7 @@ export function PostComposer(props: PostComposerProps) {
         forced={warning.trim() !== ''}
         onSensitive={setSensitive}
       />
+      {poll && <PollFields value={poll} onChange={setPoll} />}
       {visibility === 'direct' && (
         <p className="note">
           <Icon name="mail" />
@@ -141,9 +149,20 @@ export function PostComposer(props: PostComposerProps) {
         <AttachButton
           count={files.length}
           onChange={setFiles}
-          disabled={busy}
+          disabled={busy || poll !== null}
           run={attempt}
         />
+        <button
+          type="button"
+          className={poll ? 'action active' : 'action'}
+          aria-label={poll ? t('poll.remove') : t('poll.add')}
+          title={poll ? t('poll.remove') : t('poll.add')}
+          aria-pressed={poll !== null}
+          disabled={files.length > 0}
+          onClick={() => setPoll(poll ? null : emptyPoll())}
+        >
+          <Icon name="poll" />
+        </button>
         <EmojiPicker
           onPick={(emoji) => setContent(insertAt(textRef.current, content, emoji))}
         />

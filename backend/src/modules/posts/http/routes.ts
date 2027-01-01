@@ -5,6 +5,7 @@ import type { PostUseCases } from '../application/posts.ts';
 import { postHtml } from '../../../shared/html/render.ts';
 import type { CardView } from '../application/link-cards.ts';
 import { firstLink } from '../domain/link-card.ts';
+import { isClosed, type PollResults } from '../domain/poll.ts';
 import { POST_FORMATS, type Post } from '../domain/post.ts';
 import { VISIBILITIES } from '../domain/visibility.ts';
 
@@ -51,6 +52,13 @@ const createSchema = z.strictObject({
   inReplyToId: z.uuid().nullish(),
   inReplyToRemoteId: z.uuid().nullish(),
   media: mediaSchema,
+  poll: z
+    .strictObject({
+      options: z.array(z.string().max(200)).max(10),
+      multiple: z.boolean().optional(),
+      expiresIn: z.number().int(),
+    })
+    .nullish(),
   visibility: z.enum(VISIBILITIES).optional(),
   contentWarning: z.string().max(1000).nullish(),
   sensitive: z.boolean().optional(),
@@ -84,6 +92,8 @@ export const presentPost = (
   counts: PostCounts,
   card: CardView = null,
   emojis?: Map<string, string>,
+  bookmarked = false,
+  results?: PollResults,
 ) => ({
   id: post.id,
   content: post.content,
@@ -108,6 +118,18 @@ export const presentPost = (
   editedAt: post.editedAt?.toISOString() ?? null,
   author,
   ...counts,
+  bookmarked,
+  poll: post.poll && {
+    options: post.poll.options.map((name, i) => ({
+      name,
+      votes: results?.votes[i] ?? 0,
+    })),
+    multiple: post.poll.multiple,
+    expiresAt: post.poll.expiresAt,
+    closed: isClosed(post.poll),
+    voters: results?.voters ?? 0,
+    ownVotes: null,
+  },
 });
 
 export function postRoutes(deps: PostRoutesDependencies): FastifyPluginAsync {

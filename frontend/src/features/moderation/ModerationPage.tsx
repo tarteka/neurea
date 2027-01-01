@@ -14,6 +14,7 @@ import {
   setDomainMeasures,
   setDomainReason,
 } from './api';
+import { FiltersPanel } from './FiltersPanel';
 import { MeasuresForm } from './MeasuresForm';
 import { t } from '../../shared/i18n';
 
@@ -197,6 +198,12 @@ export function ModerationPage() {
                 {rows(accounts, t('moderation.accountsList'))}
               </>
             ),
+          },
+          {
+            id: 'filtros',
+            label: t('filters.title'),
+            icon: 'eyeOff',
+            content: <FiltersPanel />,
           },
           {
             id: 'instancias',

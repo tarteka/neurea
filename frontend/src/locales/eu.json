@@ -37,7 +37,8 @@
     "newPost": "Bidalketa berria",
     "lists": "Zerrendak",
     "createList": "Sortu zerrenda",
-    "logout": "Irten"
+    "logout": "Irten",
+    "bookmarks": "Laster-markak"
   },
   "compose": {
     "messageSent": "Mezua bidali da.",
@@ -129,7 +130,8 @@
     "accept": "Onartu",
     "reject": "Baztertu",
     "blocked": "Kontua blokeatuta.",
-    "moderateThis": "Moderatu kontu hau"
+    "moderateThis": "Moderatu kontu hau",
+    "requested": "Zain"
   },
   "search": {
     "what": "Zer bilatu",
@@ -260,7 +262,6 @@
     "intro": "Bi punturen artean idazten dira bidalketetan, izenean, biografian eta profileko eremuetan. GIF eta WebP animatuak mugitu egiten dira.",
     "removeQuestion": "Emotikono hau kendu?",
     "name": "Izena (azentu gabeko letrak, zenbakiak eta «_»)",
-    "image": "Irudia (JPEG, PNG, WebP edo GIF, 512 KB gehienez)",
     "add": "Gehitu emotikonoa",
     "forName": "Izenerako emotikonoak",
     "forBio": "Biografiarako emotikonoak",
@@ -272,7 +273,20 @@
     "symbols": "Bihotzak eta ikurrak",
     "nature": "Natura",
     "food": "Janaria eta edaria",
-    "objects": "Jarduerak eta objektuak"
+    "objects": "Jarduerak eta objektuak",
+    "files": "Irudiak edo ZIP bat",
+    "category": "Gaia (aukerakoa)",
+    "search": "Bilatu emotikonoa",
+    "noMatch": "Ez dago izen horrekin.",
+    "badZip": "Ezin izan da ZIPa irakurri.",
+    "added_one": "Emotikono {{count}} gehituta.",
+    "added_other": "{{count}} emotikono gehituta.",
+    "image": "Irudia (JPEG, PNG, WebP edo GIF, 512 KB gehienez)",
+    "collection": "Igo bilduma bat",
+    "collectionIntro": "Hainbat irudi edo ZIP bat: bakoitzak bere fitxategiaren izena hartzen du eta, ZIP batean, karpetaren gaia. Izen errepikatu batek irudia ordezten du. Gehienez 512 KB bakoitzak.",
+    "addCollection": "Igo bilduma",
+    "skipped_one": "Irudi {{count}} ez da igo: aldi bakoitzean lehen {{max}}ak bakarrik igotzen dira.",
+    "skipped_other": "{{count}} irudi ez dira igo: aldi bakoitzean lehen {{max}}ak bakarrik igotzen dira."
   },
   "instance": {
     "saved": "Instantzia gordeta.",
@@ -385,7 +399,9 @@
     "seeThread": "Ikusi elkarrizketa",
     "writingMarkdown": "Markdown erabiltzen",
     "writeMarkdown": "Idatzi Markdown erabiliz",
-    "contacts": "Kontaktuak"
+    "contacts": "Kontaktuak",
+    "bookmark": "Gorde laster-marketan",
+    "unbookmark": "Kendu laster-marketatik"
   },
   "media": {
     "enlarged": "Irudi handitua",
@@ -403,7 +419,9 @@
     "altPlaceholder": "Deskribatu ikusten dena, ikusi ezin duenarentzat",
     "blurred": "Eranskinak lausotuta ikusiko dira.",
     "missingAlt_one": "Eranskin {{count}}ek ez du ordezko testurik.",
-    "missingAlt_other": "{{count}} eranskinek ez dute ordezko testurik."
+    "missingAlt_other": "{{count}} eranskinek ez dute ordezko testurik.",
+    "previous": "Aurreko irudia",
+    "next": "Hurrengo irudia"
   },
   "visibility": {
     "public": "Publikoa",
@@ -482,6 +500,65 @@
     "current_password": "Oraingo pasahitza ez da zuzena.",
     "wrong_password": "Pasahitza ez da zuzena.",
     "already_enabled": "Dagoeneko aktibatuta dago.",
-    "wrong_password_or_code": "Pasahitza edo kodea ez dira zuzenak."
+    "wrong_password_or_code": "Pasahitza edo kodea ez dira zuzenak.",
+    "filter_length": "Iragazkiak 1 eta {{max}} karaktere artean izan behar ditu.",
+    "too_many_filters": "Gehienez {{max}} iragazki.",
+    "poll_options": "Inkesta batek {{min}}–{{max}} aukera desberdin behar ditu, gehienez {{length}} karakterekoak.",
+    "poll_duration": "Inkestaren iraupena ez da baliozkoa.",
+    "poll_with_media": "Inkesta batek ezin du fitxategirik izan.",
+    "poll_closed": "Inkesta amaitu da.",
+    "poll_choice": "Aukeratu baliozko aukera bat.",
+    "already_voted": "Inkesta honetan bozkatu duzu jada.",
+    "too_many_devices": "Gailu gehiegik jasotzen dituzte jakinarazpenak (gehienez {{max}})."
+  },
+  "filters": {
+    "title": "Iragazkiak",
+    "phrase": "Hitza, esaldia edo traola",
+    "placeholder": "adib. spoiler edo #politika",
+    "action": "Zer egin hori dutenekin",
+    "warn": "Tolestu ohar batekin",
+    "hide": "Ezkutatu erabat",
+    "hint": "Besteek argitaratutakoari aplikatzen zaio, ez zureari. Inor ez da ohartzen.",
+    "add": "Gehitu iragazkia",
+    "none": "Ez dago iragazkirik.",
+    "removeOne": "Kendu «{{phrase}}» iragazkia",
+    "matched": "Iragazita: «{{phrase}}»",
+    "show": "Erakutsi"
+  },
+  "poll": {
+    "title": "Inkesta",
+    "add": "Gehitu inkesta",
+    "remove": "Kendu inkesta",
+    "option": "{{n}}. aukera",
+    "removeOption": "Kendu {{n}}. aukera",
+    "addOption": "Gehitu aukera",
+    "lasts": "Iraupena",
+    "multiple": "Hainbat erantzun",
+    "duration": {
+      "5m": "5 minutu",
+      "30m": "30 minutu",
+      "1h": "Ordu 1",
+      "6h": "6 ordu",
+      "1d": "Egun 1",
+      "3d": "3 egun",
+      "7d": "7 egun"
+    },
+    "vote": "Bozkatu",
+    "results": "Ikusi emaitzak",
+    "backToVote": "Itzuli bozketara",
+    "yourVote": "zure botoa",
+    "voters_one": "Pertsona {{count}}ek bozkatu du",
+    "voters_other": "{{count}} pertsonak bozkatu dute",
+    "votes_one": "Boto {{count}}",
+    "votes_other": "{{count}} boto",
+    "closed": "Amaituta",
+    "ends": "Amaiera: {{date}}"
+  },
+  "push": {
+    "on": "Gailu honek jakinarazpenak jasotzen ditu.",
+    "off": "Jaso abisuak webgunea itxita egon arren.",
+    "denied": "Nabigatzaileak gune honetako jakinarazpenak blokeatuta ditu.",
+    "enable": "Aktibatu jakinarazpenak",
+    "disable": "Desaktibatu"
   }
 }

@@ -63,3 +63,32 @@ async function asset(request) {
   }
   return response;
 }
+
+// Avisos: llegan cifrados para este navegador, con el texto ya en su idioma.
+self.addEventListener('push', (event) => {
+  const data = event.data?.json() ?? {};
+  event.waitUntil(
+    self.registration.showNotification('Neurea', {
+      body: data.body ?? '',
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      icon: '/icon-192.png',
+      data: { url: data.url ?? '/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // Solo direcciones propias.
+  const url = new URL(event.notification.data?.url ?? '/', self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(async (windows) => {
+      const [open] = windows;
+      if (!open) return self.clients.openWindow(url.href);
+      await open.focus();
+      return open.navigate(url.href);
+    }),
+  );
+});

@@ -1,4 +1,5 @@
 import { boolean, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { FILTER_ACTIONS } from '../domain/filter.ts';
 
 export const block = pgTable(
   'block',
@@ -32,3 +33,11 @@ export const restriction = pgTable(
   },
   (table) => [unique('restriction_kind_value').on(table.kind, table.value)],
 );
+
+/** Palabras y etiquetas que no se quieren ver. */
+export const contentFilter = pgTable('content_filter', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  phrase: text('phrase').notNull().unique(),
+  action: text('action', { enum: FILTER_ACTIONS }).notNull().default('warn'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

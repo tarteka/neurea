@@ -19,8 +19,8 @@ export interface Notification extends NotificationData {
 }
 
 export interface NotificationRepository {
-  /** No duplica: el mismo aviso dos veces es uno. */
-  add(data: NotificationData): Promise<void>;
+  /** No duplica: el mismo aviso dos veces es uno. False si ya estaba. */
+  add(data: NotificationData): Promise<boolean>;
   remove(data: Pick<NotificationData, 'kind' | 'accountId' | 'postId'>): Promise<void>;
   list(limit: number, after: PageCursor | null): Promise<Notification[]>;
   unreadCount(): Promise<number>;

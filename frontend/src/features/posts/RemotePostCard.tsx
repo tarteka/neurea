@@ -7,9 +7,11 @@ import { ErrorMessage } from '../../shared/components/Status';
 import { Icon } from '../../shared/components/Icon';
 import { formatAge, formatDate } from '../../shared/format';
 import { useSession } from '../session/session-context';
-import { type RemotePost, setReaction, type Visibility } from './api';
+import { type RemotePost, setReaction, type Visibility, votePoll } from './api';
 import { VISIBILITY_LABELS } from './visibility';
 import { Attachments } from './Attachments';
+import { BookmarkButton } from './BookmarkButton';
+import { PollView } from './PollView';
 import { PostComposer } from './PostComposer';
 import { LinkPreview } from './LinkPreview';
 import { useOpenPost } from './useOpenPost';
@@ -17,12 +19,22 @@ import { Warned } from './Warned';
 import { t } from '../../shared/i18n';
 
 export function RemotePostCard({ post }: { post: RemotePost }) {
+  const [shown, setShown] = useState(false);
+  const { status } = useSession();
   const { author } = post;
   const name = author.displayName || author.handle;
   const open = useOpenPost(post.postId);
   const content = (
     <>
       <RemoteHtml html={post.contentHtml} />
+      {post.poll && (
+        <PollView
+          poll={post.poll}
+          {...(status === 'authenticated' && {
+            onVote: (choices: number[]) => votePoll(post.postId, choices),
+          })}
+        />
+      )}
       <LinkPreview card={post.card} />
       <Attachments items={post.attachments} sensitive={post.sensitive ?? false} />
       {post.hasAttachments && post.attachments.length === 0 && (
@@ -30,6 +42,18 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
       )}
     </>
   );
+
+  if (post.filtered && !shown) {
+    if (post.filtered.action === 'hide') return null;
+    return (
+      <article className="card post filtered">
+        <p className="muted">{t('filters.matched', { phrase: post.filtered.phrase })}</p>
+        <button type="button" onClick={() => setShown(true)}>
+          {t('filters.show')}
+        </button>
+      </article>
+    );
+  }
 
   return (
     <article className="card post" onClick={open}>
@@ -73,6 +97,12 @@ export function RemotePostCard({ post }: { post: RemotePost }) {
         <Reply postId={post.postId} visibility={post.visibility} />
         {/* Si cambia desde el servidor, los botones se rehacen con lo nuevo. */}
         <Reactions key={`${post.liked} ${post.boosted}`} post={post} />
+        <BookmarkButton
+          key={String(post.bookmarked)}
+          kind="remote-posts"
+          id={post.postId}
+          initial={post.bookmarked}
+        />
         <Link
           to={`/conversacion/${post.postId}`}
           className="action"

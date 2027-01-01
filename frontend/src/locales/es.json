@@ -37,7 +37,8 @@
     "newPost": "Nueva publicación",
     "lists": "Listas",
     "createList": "Crear lista",
-    "logout": "Salir"
+    "logout": "Salir",
+    "bookmarks": "Marcadores"
   },
   "compose": {
     "messageSent": "Mensaje enviado.",
@@ -129,7 +130,8 @@
     "accept": "Aceptar",
     "reject": "Rechazar",
     "blocked": "Cuenta bloqueada.",
-    "moderateThis": "Moderar esta cuenta"
+    "moderateThis": "Moderar esta cuenta",
+    "requested": "Pendiente"
   },
   "search": {
     "what": "Qué buscar",
@@ -260,7 +262,6 @@
     "intro": "Se escriben entre dos puntos en publicaciones, nombre, biografía y campos del perfil. Los GIF y WebP animados se mueven.",
     "removeQuestion": "¿Quitar este emoticono?",
     "name": "Nombre (letras sin acento, números y «_»)",
-    "image": "Imagen (JPEG, PNG, WebP o GIF, hasta 512 KB)",
     "add": "Añadir emoticono",
     "forName": "Emoticonos para el nombre",
     "forBio": "Emoticonos para la biografía",
@@ -272,7 +273,20 @@
     "symbols": "Corazones y símbolos",
     "nature": "Naturaleza",
     "food": "Comida y bebida",
-    "objects": "Actividades y objetos"
+    "objects": "Actividades y objetos",
+    "files": "Imágenes o un ZIP",
+    "category": "Tema (opcional)",
+    "search": "Buscar emoticono",
+    "noMatch": "No hay ninguno con ese nombre.",
+    "badZip": "No se pudo leer el ZIP.",
+    "added_one": "{{count}} emoticono añadido.",
+    "added_other": "{{count}} emoticonos añadidos.",
+    "image": "Imagen (JPEG, PNG, WebP o GIF, hasta 512 KB)",
+    "collection": "Subir una colección",
+    "collectionIntro": "Varias imágenes o un ZIP: cada una toma el nombre de su archivo y, en un ZIP, el tema de su carpeta. Un nombre repetido sustituye la imagen. Hasta 512 KB cada una.",
+    "addCollection": "Subir colección",
+    "skipped_one": "{{count}} imagen no se ha subido: de una vez solo van las primeras {{max}}.",
+    "skipped_other": "{{count}} imágenes no se han subido: de una vez solo van las primeras {{max}}."
   },
   "instance": {
     "saved": "Instancia guardada.",
@@ -385,7 +399,9 @@
     "seeThread": "Ver conversación",
     "writingMarkdown": "Escribiendo en Markdown",
     "writeMarkdown": "Escribir en Markdown",
-    "contacts": "Contactos"
+    "contacts": "Contactos",
+    "bookmark": "Guardar en marcadores",
+    "unbookmark": "Quitar de marcadores"
   },
   "media": {
     "enlarged": "Imagen ampliada",
@@ -403,7 +419,9 @@
     "altPlaceholder": "Describe lo que se ve, para quien no puede verlo",
     "blurred": "Los adjuntos se verán difuminados.",
     "missingAlt_one": "{{count}} adjunto no tiene texto alternativo.",
-    "missingAlt_other": "{{count}} adjuntos no tienen texto alternativo."
+    "missingAlt_other": "{{count}} adjuntos no tienen texto alternativo.",
+    "previous": "Imagen anterior",
+    "next": "Imagen siguiente"
   },
   "visibility": {
     "public": "Pública",
@@ -482,6 +500,65 @@
     "current_password": "La contraseña actual no es correcta.",
     "wrong_password": "La contraseña no es correcta.",
     "already_enabled": "Ya está activada.",
-    "wrong_password_or_code": "La contraseña o el código no son correctos."
+    "wrong_password_or_code": "La contraseña o el código no son correctos.",
+    "filter_length": "El filtro debe tener entre 1 y {{max}} caracteres.",
+    "too_many_filters": "Máximo {{max}} filtros.",
+    "poll_options": "Una encuesta lleva de {{min}} a {{max}} opciones distintas, de hasta {{length}} caracteres.",
+    "poll_duration": "La duración de la encuesta no es válida.",
+    "poll_with_media": "Una encuesta no puede llevar archivos.",
+    "poll_closed": "La encuesta ya ha terminado.",
+    "poll_choice": "Elige una opción válida.",
+    "already_voted": "Ya has votado en esta encuesta.",
+    "too_many_devices": "Hay demasiados dispositivos con notificaciones (máximo {{max}})."
+  },
+  "filters": {
+    "title": "Filtros",
+    "phrase": "Palabra, frase o etiqueta",
+    "placeholder": "p. ej. spoiler o #política",
+    "action": "Qué hacer con lo que la contenga",
+    "warn": "Plegar con un aviso",
+    "hide": "Ocultar del todo",
+    "hint": "Se aplica a lo que llega de otros, no a lo tuyo. Nadie se entera.",
+    "add": "Añadir filtro",
+    "none": "No hay filtros.",
+    "removeOne": "Quitar el filtro «{{phrase}}»",
+    "matched": "Filtrada: «{{phrase}}»",
+    "show": "Mostrar"
+  },
+  "poll": {
+    "title": "Encuesta",
+    "add": "Añadir encuesta",
+    "remove": "Quitar encuesta",
+    "option": "Opción {{n}}",
+    "removeOption": "Quitar la opción {{n}}",
+    "addOption": "Añadir opción",
+    "lasts": "Dura",
+    "multiple": "Varias respuestas",
+    "duration": {
+      "5m": "5 minutos",
+      "30m": "30 minutos",
+      "1h": "1 hora",
+      "6h": "6 horas",
+      "1d": "1 día",
+      "3d": "3 días",
+      "7d": "7 días"
+    },
+    "vote": "Votar",
+    "results": "Ver resultados",
+    "backToVote": "Volver a votar",
+    "yourVote": "tu voto",
+    "voters_one": "{{count}} persona ha votado",
+    "voters_other": "{{count}} personas han votado",
+    "votes_one": "{{count}} voto",
+    "votes_other": "{{count}} votos",
+    "closed": "Terminada",
+    "ends": "Termina: {{date}}"
+  },
+  "push": {
+    "on": "Este dispositivo recibe notificaciones.",
+    "off": "Recibe los avisos aunque no tengas la web abierta.",
+    "denied": "El navegador tiene bloqueadas las notificaciones de este sitio.",
+    "enable": "Activar notificaciones",
+    "disable": "Desactivar"
   }
 }

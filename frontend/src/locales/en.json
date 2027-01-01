@@ -37,7 +37,8 @@
     "newPost": "New post",
     "lists": "Lists",
     "createList": "Create list",
-    "logout": "Log out"
+    "logout": "Log out",
+    "bookmarks": "Bookmarks"
   },
   "compose": {
     "messageSent": "Message sent.",
@@ -129,7 +130,8 @@
     "accept": "Accept",
     "reject": "Reject",
     "blocked": "Account blocked.",
-    "moderateThis": "Moderate this account"
+    "moderateThis": "Moderate this account",
+    "requested": "Pending"
   },
   "search": {
     "what": "What to search for",
@@ -260,7 +262,6 @@
     "intro": "Type them between colons in posts, your name, bio and profile fields. Animated GIF and WebP images move.",
     "removeQuestion": "Remove this emoji?",
     "name": "Name (unaccented letters, numbers and \"_\")",
-    "image": "Image (JPEG, PNG, WebP or GIF, up to 512 KB)",
     "add": "Add emoji",
     "forName": "Emojis for the name",
     "forBio": "Emojis for the bio",
@@ -272,7 +273,20 @@
     "symbols": "Hearts and symbols",
     "nature": "Nature",
     "food": "Food and drink",
-    "objects": "Activities and objects"
+    "objects": "Activities and objects",
+    "files": "Images or a ZIP",
+    "category": "Category (optional)",
+    "search": "Search emoji",
+    "noMatch": "Nothing matches.",
+    "badZip": "The ZIP could not be read.",
+    "added_one": "{{count}} emoji added.",
+    "added_other": "{{count}} emojis added.",
+    "image": "Image (JPEG, PNG, WebP or GIF, up to 512 KB)",
+    "collection": "Upload a collection",
+    "collectionIntro": "Several images or a ZIP: each one takes the name of its file and, in a ZIP, the category of its folder. A repeated name replaces the image. Up to 512 KB each.",
+    "addCollection": "Upload collection",
+    "skipped_one": "{{count}} image was not uploaded: only the first {{max}} go in one batch.",
+    "skipped_other": "{{count}} images were not uploaded: only the first {{max}} go in one batch."
   },
   "instance": {
     "saved": "Instance saved.",
@@ -385,7 +399,9 @@
     "seeThread": "View conversation",
     "writingMarkdown": "Writing in Markdown",
     "writeMarkdown": "Write in Markdown",
-    "contacts": "Contacts"
+    "contacts": "Contacts",
+    "bookmark": "Bookmark",
+    "unbookmark": "Remove bookmark"
   },
   "media": {
     "enlarged": "Enlarged image",
@@ -403,7 +419,9 @@
     "altPlaceholder": "Describe what is shown, for those who cannot see it",
     "blurred": "Attachments will be blurred.",
     "missingAlt_one": "{{count}} attachment has no alt text.",
-    "missingAlt_other": "{{count}} attachments have no alt text."
+    "missingAlt_other": "{{count}} attachments have no alt text.",
+    "previous": "Previous image",
+    "next": "Next image"
   },
   "visibility": {
     "public": "Public",
@@ -482,6 +500,65 @@
     "current_password": "The current password is not correct.",
     "wrong_password": "The password is not correct.",
     "already_enabled": "It is already on.",
-    "wrong_password_or_code": "The password or the code is not correct."
+    "wrong_password_or_code": "The password or the code is not correct.",
+    "filter_length": "A filter must be between 1 and {{max}} characters.",
+    "too_many_filters": "At most {{max}} filters.",
+    "poll_options": "A poll needs {{min}} to {{max}} different options of up to {{length}} characters.",
+    "poll_duration": "The poll duration is not valid.",
+    "poll_with_media": "A poll cannot have files.",
+    "poll_closed": "The poll has already ended.",
+    "poll_choice": "Choose a valid option.",
+    "already_voted": "You have already voted in this poll.",
+    "too_many_devices": "Too many devices get notifications (maximum {{max}})."
+  },
+  "filters": {
+    "title": "Filters",
+    "phrase": "Word, phrase or hashtag",
+    "placeholder": "e.g. spoiler or #politics",
+    "action": "What to do with posts containing it",
+    "warn": "Collapse with a notice",
+    "hide": "Hide completely",
+    "hint": "Applies to what others post, not to yours. Nobody is told.",
+    "add": "Add filter",
+    "none": "There are no filters.",
+    "removeOne": "Remove the filter “{{phrase}}”",
+    "matched": "Filtered: “{{phrase}}”",
+    "show": "Show"
+  },
+  "poll": {
+    "title": "Poll",
+    "add": "Add poll",
+    "remove": "Remove poll",
+    "option": "Option {{n}}",
+    "removeOption": "Remove option {{n}}",
+    "addOption": "Add option",
+    "lasts": "Lasts",
+    "multiple": "Multiple choices",
+    "duration": {
+      "5m": "5 minutes",
+      "30m": "30 minutes",
+      "1h": "1 hour",
+      "6h": "6 hours",
+      "1d": "1 day",
+      "3d": "3 days",
+      "7d": "7 days"
+    },
+    "vote": "Vote",
+    "results": "See results",
+    "backToVote": "Back to voting",
+    "yourVote": "your vote",
+    "voters_one": "{{count}} person voted",
+    "voters_other": "{{count}} people voted",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "closed": "Closed",
+    "ends": "Ends: {{date}}"
+  },
+  "push": {
+    "on": "This device gets notifications.",
+    "off": "Get notified even when the site is closed.",
+    "denied": "The browser is blocking notifications from this site.",
+    "enable": "Turn on notifications",
+    "disable": "Turn off"
   }
 }

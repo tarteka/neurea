@@ -2,7 +2,7 @@ import { and, eq, exists, isNull, lt, ne, not, sql } from 'drizzle-orm';
 import { notification } from '../../notifications/infrastructure/notifications.schema.ts';
 import { following } from '../../relationships/infrastructure/relationships.schema.ts';
 import type { Database } from '../../../shared/db/client.ts';
-import { boost, linkCard, post, reaction, remotePost } from './posts.schema.ts';
+import { bookmark, boost, linkCard, post, reaction, remotePost } from './posts.schema.ts';
 
 /**
  * Borra lo remoto recibido antes de `before` que no tenga que ver con la cuenta
@@ -18,6 +18,8 @@ export async function pruneRemotePosts(db: Database, before: Date): Promise<numb
       and(
         sql`uuid_extract_timestamp(${remotePost.id}) < ${before.toISOString()}::timestamptz`,
         ne(remotePost.visibility, 'direct'),
+        // En las que se ha votado.
+        isNull(remotePost.ownVotes),
         // Respuestas a algo propio.
         isNull(remotePost.replyToPostId),
         // De cuentas seguidas.
@@ -46,6 +48,15 @@ export async function pruneRemotePosts(db: Database, before: Date): Promise<numb
               .select({ one: sql`1` })
               .from(reaction)
               .where(eq(reaction.postId, remotePost.id)),
+          ),
+        ),
+        // Guardado en marcadores.
+        not(
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(bookmark)
+              .where(eq(bookmark.remotePostId, remotePost.id)),
           ),
         ),
         // En los avisos: menciones, entre otros.

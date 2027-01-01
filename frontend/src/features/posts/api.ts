@@ -17,7 +17,24 @@ export interface LinkCard {
   imageUrl: string | null;
 }
 
+export interface Poll {
+  options: { name: string; votes: number }[];
+  multiple: boolean;
+  expiresAt: string | null;
+  closed: boolean;
+  voters: number | null;
+  ownVotes: number[] | null;
+}
+
+export interface NewPoll {
+  options: string[];
+  multiple: boolean;
+  /** Segundos. */
+  expiresIn: number;
+}
+
 export interface Post {
+  poll?: Poll | null;
   card?: LinkCard | null;
   visibility: Visibility;
   id: string;
@@ -36,6 +53,7 @@ export interface Post {
   author: Author;
   favourites: number;
   boosts: number;
+  bookmarked: boolean;
 }
 
 export interface RemoteAuthor {
@@ -48,13 +66,17 @@ export interface RemoteAuthor {
 export interface RemotePost {
   visibility: Visibility;
   kind: 'remote';
+  poll?: Poll | null;
   card?: LinkCard | null;
   /** Id de la entrada en el timeline. */
   id: string;
   postId: string;
   liked: boolean;
   boosted: boolean;
+  bookmarked: boolean;
   boostedBy?: RemoteAuthor | undefined;
+  /** Filtro propio que le afecta. */
+  filtered?: { phrase: string; action: 'warn' | 'hide' } | null;
   /** Saneado por el servidor. */
   contentHtml: string;
   contentWarning: string | null;
@@ -100,6 +122,7 @@ export interface NewPost {
   inReplyToRemoteId?: string | undefined;
   media?: { id: string; description: string }[];
   visibility?: Visibility;
+  poll?: NewPoll | undefined;
 }
 
 export const createPost = (body: NewPost) =>
@@ -122,3 +145,15 @@ export const setReaction = (postId: string, kind: 'like' | 'boost', active: bool
   request<void>(`/remote-posts/${encodeURIComponent(postId)}/${kind}`, {
     method: active ? 'PUT' : 'DELETE',
   });
+
+export const votePoll = (postId: string, choices: number[]) =>
+  request<void>(`/remote-posts/${encodeURIComponent(postId)}/vote`, {
+    method: 'POST',
+    body: { choices },
+  });
+
+export const setBookmark = (
+  kind: 'posts' | 'remote-posts',
+  id: string,
+  active: boolean,
+) => request<void>(`/${kind}/${id}/bookmark`, { method: active ? 'PUT' : 'DELETE' });

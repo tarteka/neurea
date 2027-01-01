@@ -12,10 +12,14 @@ import {
   Image,
   Mention,
   Note,
+  PUBLIC_COLLECTION,
   Undo,
   Update,
 } from '@fedify/vocab';
 import { PostgresKvStore, PostgresMessageQueue } from '@fedify/postgres';
+import { createECDH, randomBytes } from 'node:crypto';
+import { createServer, type IncomingHttpHeaders } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -176,6 +180,7 @@ describe('descubrimiento y lectura', () => {
 
     const nodeInfo = await getJson('/nodeinfo/2.1', 'application/json');
     expect(nodeInfo.body).toMatchObject({
+      metadata: { nodeName: 'Neurea', nodeDescription: expect.any(String) as unknown },
       openRegistrations: false,
       usage: { users: { total: 1 } },
     });
@@ -455,5 +460,229 @@ describe('emoticonos de otros servidores', () => {
       return html !== '';
     });
     expect(html).toContain(`src="${remote.origin}/blob.png"`);
+  });
+});
+
+describe('avisos al móvil', () => {
+  /** Hace de servicio de avisos del navegador. */
+  async function pushService(status = 201) {
+    const requests: { headers: IncomingHttpHeaders; body: Buffer }[] = [];
+    const server = createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on('data', (chunk: Buffer) => chunks.push(chunk));
+      request.on('end', () => {
+        requests.push({ headers: request.headers, body: Buffer.concat(chunks) });
+        response.writeHead(status).end();
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    return {
+      endpoint: `http://127.0.0.1:${port}/device`,
+      requests,
+      close: () => server.close(),
+    };
+  }
+
+  async function subscribe(instance: Instance, endpoint: string) {
+    const browser = createECDH('prime256v1');
+    const text = '{name} te sigue';
+    return instance.app.inject({
+      method: 'PUT',
+      url: '/api/push/subscription',
+      headers: { origin, cookie: instance.cookie },
+      payload: {
+        endpoint,
+        keys: {
+          p256dh: browser.generateKeys('base64url'),
+          auth: randomBytes(16).toString('base64url'),
+        },
+        texts: { follow: text, favourite: text, boost: text, mention: text },
+      },
+    });
+  }
+
+  const devices = async () =>
+    (await db.execute(sql`select 1 from push_subscription`)).length;
+
+  it('envía el aviso cifrado y firmado, y olvida el dispositivo al salir', async () => {
+    const instance = await setup();
+    const service = await pushService();
+    expect((await subscribe(instance, service.endpoint)).statusCode).toBe(204);
+    await followInstance(instance);
+    await until(() => service.requests.length === 1);
+    const [sent] = service.requests;
+    expect(sent!.headers).toMatchObject({ 'content-encoding': 'aes128gcm' });
+    expect(sent!.headers.authorization).toMatch(/^vapid t=.+, k=.+/);
+    expect(sent!.body.toString()).not.toContain('sigue');
+
+    await instance.app.inject({
+      method: 'DELETE',
+      url: '/api/session',
+      headers: { origin, cookie: instance.cookie },
+    });
+    expect(await devices()).toBe(0);
+    service.close();
+  });
+
+  it('olvida el dispositivo que ya no existe', async () => {
+    const instance = await setup();
+    const service = await pushService(410);
+    await subscribe(instance, service.endpoint);
+    await followInstance(instance);
+    await until(async () => (await devices()) === 0);
+    expect(service.requests).toHaveLength(1);
+    service.close();
+  });
+});
+
+describe('encuestas', () => {
+  interface Polled {
+    id: string;
+    poll: {
+      options: { name: string; votes: number }[];
+      voters: number;
+      ownVotes: number[] | null;
+    } | null;
+  }
+
+  it('publica la propia, cuenta los votos sin avisar y envía el resultado', async () => {
+    const instance = await setup();
+    await followInstance(instance);
+    const created = await instance.app.inject({
+      method: 'POST',
+      url: '/api/posts',
+      headers: { origin, cookie: instance.cookie },
+      payload: { content: '¿Cuál?', poll: { options: ['sí', 'no'], expiresIn: 3600 } },
+    });
+    expect(created.statusCode).toBe(201);
+    const { id } = created.json<Polled>();
+    const uri = new URL(`${instance.actorId.href}/posts/${id}`);
+
+    await until(() => receivedOf(Create).length === 1);
+    expect((await getJson(uri.pathname)).body).toMatchObject({
+      type: 'Question',
+      oneOf: [{ name: 'sí' }, { name: 'no' }],
+    });
+
+    // Dos votos iguales y otro distinto de la misma cuenta: solo cuenta uno.
+    for (const [n, name] of ['sí', 'sí', 'no'].entries()) {
+      const vote = new Note({
+        id: new URL(`${remote.origin}/votes/${n}`),
+        attribution: remote.actorUri,
+        name,
+        replyTarget: uri,
+        to: instance.actorId,
+      });
+      await remote.send(
+        target(instance),
+        new Create({
+          id: new URL(`${remote.origin}/votes/${n}#create`),
+          actor: remote.actorUri,
+          object: vote,
+          to: instance.actorId,
+        }),
+      );
+    }
+    const mine = async () =>
+      (
+        await instance.app.inject({
+          url: `/api/posts/${id}`,
+          headers: { cookie: instance.cookie },
+        })
+      ).json<{ post: Polled; replies: unknown[] }>();
+    await until(async () => (await mine()).post.poll?.voters === 1);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const { post, replies } = await mine();
+    expect(post.poll?.options.map((o) => o.votes).reduce((a, b) => a + b)).toBe(1);
+    expect(replies).toEqual([]);
+    const notices = await instance.app.inject({
+      url: '/api/notifications',
+      headers: { cookie: instance.cookie },
+    });
+    expect(notices.body).not.toContain('"mention"');
+
+    expect(await instance.api.publishPollResults()).toBe(1);
+    expect(await instance.api.publishPollResults()).toBe(0);
+    await until(() => receivedOf(Update).length === 1);
+  });
+
+  it('no cuenta el voto de quien no puede ver la encuesta', async () => {
+    const instance = await setup();
+    const created = await instance.app.inject({
+      method: 'POST',
+      url: '/api/posts',
+      headers: { origin, cookie: instance.cookie },
+      payload: {
+        content: '¿Cuál?',
+        visibility: 'followers',
+        poll: { options: ['sí', 'no'], expiresIn: 3600 },
+      },
+    });
+    const { id } = created.json<Polled>();
+    const vote = new Note({
+      id: new URL(`${remote.origin}/votes/intruso`),
+      attribution: remote.actorUri,
+      name: 'sí',
+      replyTarget: new URL(`${instance.actorId.href}/posts/${id}`),
+      to: instance.actorId,
+    });
+    await remote.send(
+      target(instance),
+      new Create({
+        id: new URL(`${remote.origin}/votes/intruso#create`),
+        actor: remote.actorUri,
+        object: vote,
+        to: instance.actorId,
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await db.execute(sql`select 1 from poll_vote`)).toHaveLength(0);
+  });
+
+  it('muestra la ajena y envía el voto una sola vez', async () => {
+    const instance = await setup();
+    const call = (method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) =>
+      instance.app.inject({
+        method,
+        url: `/api${url}`,
+        headers: { origin, cookie: instance.cookie },
+        ...(payload && { payload }),
+      });
+    const found = await call('GET', `/accounts/search?q=${remote.actorUri.href}`);
+    await call('PUT', `/accounts/${found.json<{ id: string }>().id}/follow`);
+    await until(() => receivedOf(Follow).length === 1);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const question = remote.question('encuesta', { té: 2, café: 1 });
+    await remote.send(
+      target(instance),
+      new Create({
+        id: new URL(`${remote.origin}/notes/encuesta#create`),
+        actor: remote.actorUri,
+        object: question,
+        to: PUBLIC_COLLECTION,
+      }),
+    );
+    const first = async () =>
+      (await call('GET', '/timeline/federated')).json<{ items: Polled[] }>().items[0];
+    await until(async () => (await first())?.poll);
+    const post = (await first())!;
+    expect(post.poll).toMatchObject({
+      options: [
+        { name: 'té', votes: 2 },
+        { name: 'café', votes: 1 },
+      ],
+      voters: 3,
+      ownVotes: null,
+    });
+
+    const vote = () => call('POST', `/remote-posts/${post.id}/vote`, { choices: [1] });
+    expect((await vote()).statusCode).toBe(204);
+    expect((await vote()).json()).toMatchObject({ code: 'already_voted' });
+    expect((await first())!.poll?.ownVotes).toEqual([1]);
+    await until(() => receivedOf(Create).length === 1);
+    const sent = await receivedOf(Create)[0]!.getObject();
+    expect(sent).toBeInstanceOf(Note);
+    expect(String((sent as Note).name)).toBe('café');
   });
 });

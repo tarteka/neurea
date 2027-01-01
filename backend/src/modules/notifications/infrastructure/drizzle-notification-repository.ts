@@ -6,7 +6,12 @@ import { notification } from './notifications.schema.ts';
 export function drizzleNotificationRepository(db: Database): NotificationRepository {
   return {
     async add(data) {
-      await db.insert(notification).values(data).onConflictDoNothing();
+      const rows = await db
+        .insert(notification)
+        .values(data)
+        .onConflictDoNothing()
+        .returning({ id: notification.id });
+      return rows.length === 1;
     },
     async remove({ kind, accountId, postId }) {
       await db

@@ -7,6 +7,7 @@ import type {
 } from '../../accounts/domain/remote-account.ts';
 import type { IsBlocked } from '../../moderation/domain/block.ts';
 import type { NotificationRepository } from '../../notifications/domain/notification.ts';
+import type { RemotePoll } from '../../posts/domain/poll.ts';
 import type { PostRepository } from '../../posts/domain/post.ts';
 import type {
   BoostRepository,
@@ -40,6 +41,9 @@ export interface IncomingNote {
   emojis?: { shortcode: string; url: string }[];
   /** Nos menciona o responde a una publicación nuestra. */
   mentionsUs: boolean;
+  poll: RemotePoll | null;
+  /** Si es un voto a una encuesta nuestra, la opción elegida. */
+  voteFor: string | null;
 }
 
 /** Carga los datos de una cuenta solo cuando hacen falta. */
@@ -61,6 +65,8 @@ export function inboundUseCases(deps: {
   isBlocked: IsBlocked;
   sanitize: (html: string) => string;
   now?: () => Date;
+  /** Un voto a una encuesta propia. */
+  voted: (postId: string, actorUri: string, option: string) => Promise<void>;
   /** ¿Hay que aprobar a mano los seguidores nuevos? */
   approvalRequired: () => Promise<boolean>;
   /** ¿Estamos suscritos a algún relay? */
@@ -105,6 +111,7 @@ export function inboundUseCases(deps: {
       visibility: note.visibility,
       // Una fecha futura fijaría la publicación arriba del timeline.
       createdAt: new Date(Math.min(published.getTime(), now().getTime())),
+      poll: note.poll,
     };
   }
 
@@ -183,6 +190,14 @@ export function inboundUseCases(deps: {
       load: AccountLoader,
     ): Promise<void> {
       if ((await isBlocked(actorUri)) || !acceptable(actorUri, note)) return;
+      // Un voto no es una respuesta: no se guarda ni avisa.
+      if (note.voteFor !== null && note.replyToPostId) {
+        const parent = await ownPost(note.replyToPostId);
+        if (parent?.poll) {
+          await deps.voted(parent.id, actorUri, note.voteFor);
+          return;
+        }
+      }
       const existing = await accounts.findByActorUri(actorUri);
       const followed = existing !== null && (await isFollowed(existing));
       // Un mensaje directo tiene que ir a nosotros.

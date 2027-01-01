@@ -17,14 +17,20 @@ interface AttachmentsProps {
 
 export function Attachments({ items, sensitive = false }: AttachmentsProps) {
   const [revealed, setRevealed] = useState(false);
+  const [enlarged, setEnlarged] = useState<number | null>(null);
   if (items.length === 0) return null;
+  const images = items.filter(isImage);
   const hidden = sensitive && !revealed;
   return (
     <div className={hidden ? 'media-set veiled' : 'media-set'}>
       <ul className="attachments">
         {items.map((item) => (
           <li key={item.url}>
-            <Media {...item} hidden={hidden} />
+            <Media
+              {...item}
+              hidden={hidden}
+              onEnlarge={() => setEnlarged(images.indexOf(item))}
+            />
           </li>
         ))}
       </ul>
@@ -39,18 +45,23 @@ export function Attachments({ items, sensitive = false }: AttachmentsProps) {
           {t('media.hide')}
         </button>
       )}
+      {enlarged !== null && (
+        <ImageViewer images={images} start={enlarged} onClose={() => setEnlarged(null)} />
+      )}
     </div>
   );
 }
 
+const kindOf = (mediaType = 'image/webp') => mediaType.split('/')[0];
+const isImage = (item: Attachment) => kindOf(item.mediaType) === 'image';
+
 /** Audio y vídeo se reproducen aquí; nada se descarga entero hasta darle al play. */
-function Media(props: Attachment & { hidden: boolean }) {
-  const { url, description, mediaType = 'image/webp', hidden } = props;
+function Media(props: Attachment & { hidden: boolean; onEnlarge(): void }) {
+  const { url, description, mediaType, hidden, onEnlarge } = props;
   const [showAlt, setShowAlt] = useState(false);
-  const [enlarged, setEnlarged] = useState(false);
-  const kind = mediaType.split('/')[0];
+  const kind = kindOf(mediaType);
   if (kind === 'video' || kind === 'audio') {
-    const Player = kind;
+    const Player = kind === 'video' ? 'video' : 'audio';
     return (
       <figure inert={hidden}>
         <Player
@@ -82,7 +93,7 @@ function Media(props: Attachment & { hidden: boolean }) {
           // Con Ctrl o Mayús se sigue pudiendo abrir en otra pestaña.
           if (event.ctrlKey || event.metaKey || event.shiftKey) return;
           event.preventDefault();
-          setEnlarged(true);
+          onEnlarge();
         }}
       >
         <img
@@ -105,13 +116,6 @@ function Media(props: Attachment & { hidden: boolean }) {
           </button>
           {showAlt && <figcaption className="muted">{description}</figcaption>}
         </>
-      )}
-      {enlarged && (
-        <ImageViewer
-          url={url}
-          description={description}
-          onClose={() => setEnlarged(false)}
-        />
       )}
     </figure>
   );

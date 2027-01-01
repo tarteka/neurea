@@ -2,6 +2,26 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.6.0 - 2027-01-01
+
+### Añadido
+
+- Marcadores: guarda publicaciones propias o ajenas y reléelas en «Marcadores».
+- Filtros por palabras o etiquetas, para avisar u ocultar lo ajeno (Moderación → Filtros).
+- Encuestas: crearlas, votar en las de otros servidores y recibir sus votos.
+- Notificaciones en el móvil o el ordenador, también con la web cerrada. Se activan en la
+  página de avisos.
+- Al ampliar una imagen se pasa a las demás de la publicación.
+- Emoticonos propios: se pueden subir varios a la vez o en un ZIP, agrupados por temas.
+- El selector de emoticonos tiene buscador y pestañas por tema.
+- NodeInfo incluye el nombre y la descripción de la instancia.
+
+### Cambiado
+
+- Caben hasta 1000 emoticonos propios (antes 200).
+- Los enlaces del perfil van en un recuadro aparte de la biografía, uno por fila.
+- Una solicitud de seguimiento sin responder se ve como «Pendiente» junto al nombre.
+
 ## 0.5.0 - 2027-01-01
 
 ### Añadido

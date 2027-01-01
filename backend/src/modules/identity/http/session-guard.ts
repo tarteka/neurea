@@ -19,8 +19,9 @@ export function sessionGuard(
     requireSession: async (request: FastifyRequest, reply: FastifyReply) => {
       const token = request.cookies[cookie];
       const accountId = token ? await sessions.authenticate(token) : null;
-      if (!accountId) return reply.code(401).send({ error: 'unauthorized' });
+      if (!token || !accountId) return reply.code(401).send({ error: 'unauthorized' });
       request.accountId = accountId;
+      request.sessionKey = sessions.key(token);
       return undefined;
     },
   };
@@ -31,5 +32,6 @@ export type SessionGuard = ReturnType<typeof sessionGuard>;
 declare module 'fastify' {
   interface FastifyRequest {
     accountId: string;
+    sessionKey: string;
   }
 }

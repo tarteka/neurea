@@ -6,6 +6,7 @@ import type { EmojiUseCases } from '../application/emojis.ts';
 import { emojiPath } from '../domain/emoji.ts';
 
 const paramsSchema = z.object({ shortcode: z.string().min(2).max(32) });
+const querySchema = z.object({ category: z.string().max(100).optional() });
 
 export function emojiRoutes(deps: {
   emojis: EmojiUseCases;
@@ -16,6 +17,7 @@ export function emojiRoutes(deps: {
   const list = async () => ({
     items: (await emojis.list()).map((emoji) => ({
       shortcode: emoji.shortcode,
+      category: emoji.category,
       url: emojiPath(emoji),
     })),
   });
@@ -51,6 +53,7 @@ export function emojiRoutes(deps: {
           await emojis.add(
             shortcode,
             Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0),
+            parseInput(querySchema, request.query).category,
           );
           return list();
         },

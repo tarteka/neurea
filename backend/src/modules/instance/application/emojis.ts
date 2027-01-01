@@ -1,5 +1,10 @@
 import { InvalidInputError, NotFoundError } from '../../../shared/domain/errors.ts';
-import { checkShortcode, type EmojiRepository, MAX_EMOJIS } from '../domain/emoji.ts';
+import {
+  checkShortcode,
+  type EmojiRepository,
+  MAX_EMOJIS,
+  normalizeCategory,
+} from '../domain/emoji.ts';
 
 export function emojiUseCases(deps: {
   emojis: EmojiRepository;
@@ -16,7 +21,7 @@ export function emojiUseCases(deps: {
     },
 
     /** Con un nombre que ya existe, cambia la imagen. */
-    async add(shortcode: string, input: Uint8Array) {
+    async add(shortcode: string, input: Uint8Array, category = '') {
       checkShortcode(shortcode);
       const known = await emojis.list();
       if (
@@ -29,7 +34,8 @@ export function emojiUseCases(deps: {
           { max: MAX_EMOJIS },
         );
       }
-      await emojis.save(shortcode, await deps.processImage(input));
+      const image = await deps.processImage(input);
+      await emojis.save(shortcode, image, normalizeCategory(category));
     },
 
     remove: (shortcode: string) => emojis.remove(shortcode),

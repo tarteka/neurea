@@ -46,7 +46,7 @@ export function isPublicAddress(address: string): boolean {
   );
 }
 
-const publicLookup: LookupFunction = (hostname, options, callback) => {
+export const publicLookup: LookupFunction = (hostname, options, callback) => {
   lookup(hostname, { ...options, all: true }, (error, addresses) => {
     if (error) return callback(error, []);
     const safe = addresses.every((entry) => isPublicAddress(entry.address));

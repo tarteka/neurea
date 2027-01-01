@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.es.svg" alt="Versión 0.5.0">
+  <img src="docs/images/badges/version.es.svg" alt="Versión 0.6.0">
   <img src="docs/images/badges/license.es.svg" alt="Licencia AGPL-3.0">
   <img src="docs/images/badges/activitypub.es.svg" alt="Protocolo ActivityPub">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">
@@ -30,6 +30,9 @@ fediverso mediante [ActivityPub](https://www.w3.org/TR/activitypub/).
 Escribe en texto plano o Markdown, con vista previa de enlaces y emoticonos propios, e
 instálala como aplicación en el móvil o el ordenador desde el navegador. La interfaz está
 en español, euskera e inglés, y [puedes ayudar a traducirla](CONTRIBUTING.es.md).
+
+Tiene además encuestas, marcadores, filtros por palabras y etiquetas, y notificaciones en
+el móvil o el ordenador aunque la web esté cerrada.
 
 ![Inicio, con publicaciones propias y de otras instancias](docs/images/inicio.png)
 

@@ -56,6 +56,7 @@ describe('limpieza de lo remoto', () => {
         replyToPostId: null,
         inReplyToUri: null,
         tags: [],
+        poll: null,
         visibility: visibility as 'public' | 'direct',
         createdAt: new Date('2020-01-01T00:00:00Z'),
       });

@@ -79,6 +79,7 @@ describe('reacciones', () => {
               postId: 'p1',
               liked: false,
               boosted: false,
+              bookmarked: false,
               contentHtml: '<p>hola</p>',
               contentWarning: null,
               url: 'https://otro.example/1',

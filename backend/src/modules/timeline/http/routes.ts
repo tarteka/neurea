@@ -13,6 +13,7 @@ export interface TimelineRoutesDependencies {
   /** Las publicaciones de una cuenta remota. */
   account: (id: string) => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   messages: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
+  bookmarks: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   /** Todo lo público que conoce la instancia. */
   federated: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   requireSession: onRequestAsyncHookHandler;
@@ -44,6 +45,10 @@ export function timelineRoutes(deps: TimelineRoutesDependencies): FastifyPluginA
 
     app.get('/timeline/federated', async (request) =>
       respond(request.query, await deps.federated()),
+    );
+
+    app.get('/bookmarks', async (request) =>
+      respond(request.query, await deps.bookmarks()),
     );
 
     app.get('/messages', async (request) =>

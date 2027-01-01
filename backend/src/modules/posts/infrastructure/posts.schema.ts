@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   boolean,
+  check,
   customType,
   index,
   integer,
@@ -17,6 +18,7 @@ import { remoteAccount } from '../../accounts/infrastructure/accounts.schema.ts'
 import { localAccount } from '../../identity/infrastructure/identity.schema.ts';
 import type { Attachment } from '../domain/media.ts';
 import type { Mention } from '../domain/mention.ts';
+import type { PollDefinition, RemotePoll } from '../domain/poll.ts';
 import { POST_FORMATS, type RemoteParent } from '../domain/post.ts';
 import type { RemoteAttachment } from '../domain/remote-post.ts';
 import { VISIBILITIES } from '../domain/visibility.ts';
@@ -47,6 +49,9 @@ export const post = pgTable(
     remoteParent: jsonb('remote_parent').$type<RemoteParent>(),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     attachments: jsonb('attachments').$type<Attachment[]>().notNull().default([]),
+    poll: jsonb('poll').$type<PollDefinition>(),
+    /** Cuándo se enviaron por última vez los resultados. */
+    pollSentAt: instant('poll_sent_at'),
     contentWarning: text('content_warning'),
     sensitive: boolean('sensitive').notNull().default(false),
     createdAt: instant('created_at').notNull().defaultNow(),
@@ -80,6 +85,9 @@ export const remotePost = pgTable(
     /** La marca su autor. */
     sensitive: boolean('sensitive').notNull().default(false),
     attachments: jsonb('attachments').$type<RemoteAttachment[]>().notNull().default([]),
+    poll: jsonb('poll').$type<RemotePoll>(),
+    /** Lo que hemos votado: posiciones de las opciones. */
+    ownVotes: jsonb('own_votes').$type<number[]>(),
     visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('public'),
     inReplyToUri: text('in_reply_to_uri'),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
@@ -162,3 +170,41 @@ export const media = pgTable('media', {
   postId: uuid('post_id').references(() => post.id, { onDelete: 'cascade' }),
   createdAt: instant('created_at').notNull().defaultNow(),
 });
+
+/** Guardadas en privado: propias o remotas. */
+export const bookmark = pgTable(
+  'bookmark',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    postId: uuid('post_id')
+      .unique()
+      .references(() => post.id, { onDelete: 'cascade' }),
+    remotePostId: uuid('remote_post_id')
+      .unique()
+      .references(() => remotePost.id, { onDelete: 'cascade' }),
+    createdAt: instant('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'bookmark_one_target',
+      sql`num_nonnulls(${table.postId}, ${table.remotePostId}) = 1`,
+    ),
+    index('bookmark_created_idx').on(table.createdAt.desc(), table.id.desc()),
+  ],
+);
+
+/** Votos recibidos en las encuestas propias. */
+export const pollVote = pgTable(
+  'poll_vote',
+  {
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => post.id, { onDelete: 'cascade' }),
+    actorUri: text('actor_uri').notNull(),
+    option: integer('option').notNull(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.actorUri, table.option] })],
+);

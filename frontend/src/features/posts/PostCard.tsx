@@ -9,9 +9,11 @@ import { Emojified } from '../../shared/emoji/Emojified';
 import { useSession } from '../session/session-context';
 import { deletePost, type Post } from './api';
 import { Attachments } from './Attachments';
+import { BookmarkButton } from './BookmarkButton';
 import { LinkPreview } from './LinkPreview';
 import { PostEditor } from './PostEditor';
 import { useOpenPost } from './useOpenPost';
+import { PollView } from './PollView';
 import { PostText } from './PostText';
 import { Warned } from './Warned';
 import { VISIBILITY_LABELS } from './visibility';
@@ -116,6 +118,7 @@ export function PostCard(props: PostCardProps) {
       <Warned warning={post.contentWarning}>
         {!editing && <PostText html={post.contentHtml} />}
         {!editing && <LinkPreview card={post.card} />}
+        {!editing && post.poll && <PollView poll={post.poll} />}
         <Attachments items={post.attachments} sensitive={post.sensitive} />
       </Warned>
       {status === 'authenticated' && (
@@ -139,6 +142,12 @@ export function PostCard(props: PostCardProps) {
             icon="heart"
             value={post.favourites}
             label={t('post.favouriteCount', { count: post.favourites })}
+          />
+          <BookmarkButton
+            key={String(post.bookmarked)}
+            kind="posts"
+            id={post.id}
+            initial={post.bookmarked}
           />
           {!editing && (
             <button

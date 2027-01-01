@@ -103,6 +103,7 @@ export function drizzlePostRepository(db: Database): PostRepository {
           contentWarning: null,
           tags: [],
           attachments: [],
+          poll: null,
           deletedAt: new Date(),
         })
         .where(and(eq(post.id, id), eq(post.authorId, authorId), isNull(post.deletedAt)))

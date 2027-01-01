@@ -45,3 +45,18 @@ export const setDomainMeasures = (domain: string, measures: Measures) =>
     method: 'PUT',
     body: measures,
   });
+
+export interface Filter {
+  id: string;
+  phrase: string;
+  action: 'warn' | 'hide';
+}
+
+export const getFilters = (signal?: AbortSignal) =>
+  request<{ items: Filter[] }>('/filters', signal ? { signal } : {});
+
+export const addFilter = (phrase: string, action: Filter['action']) =>
+  request<{ items: Filter[] }>('/filters', { method: 'POST', body: { phrase, action } });
+
+export const removeFilter = (id: string) =>
+  request<{ items: Filter[] }>(`/filters/${id}`, { method: 'DELETE' });

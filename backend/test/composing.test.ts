@@ -160,6 +160,15 @@ describe('escribir publicaciones', () => {
     expect((await send('PUT', '/api/emojis/no-vale', await image())).statusCode).toBe(
       400,
     );
+    await send('PUT', '/api/emojis/gato?category=%20Gatos%20', await image());
+    expect((await send('GET', '/api/emojis')).json()).toMatchObject({
+      items: [
+        { shortcode: 'gato', category: 'Gatos' },
+        { shortcode: 'neura', category: '' },
+      ],
+    });
+    await send('DELETE', '/api/emojis/gato');
+
     const served = await app.inject({ method: 'GET', url: '/api/emojis/neura' });
     expect(served.headers['content-type']).toBe('image/webp');
 

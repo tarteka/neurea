@@ -9,6 +9,7 @@ export function drizzleEmojiRepository(db: Database): EmojiRepository {
       return db
         .select({
           shortcode: customEmoji.shortcode,
+          category: customEmoji.category,
           updatedAt: customEmoji.updatedAt,
         })
         .from(customEmoji)
@@ -21,8 +22,8 @@ export function drizzleEmojiRepository(db: Database): EmojiRepository {
         .where(eq(customEmoji.shortcode, shortcode));
       return row?.image ?? null;
     },
-    async save(shortcode, image) {
-      const values = { image, updatedAt: new Date() };
+    async save(shortcode, image, category) {
+      const values = { image, category, updatedAt: new Date() };
       await db
         .insert(customEmoji)
         .values({ shortcode, ...values })

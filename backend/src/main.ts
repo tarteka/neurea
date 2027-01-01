@@ -72,6 +72,13 @@ setInterval(() => {
   });
 }, 10 * 60_000).unref();
 
+// Los resultados de las encuestas propias, como mucho una vez por minuto.
+setInterval(() => {
+  api.publishPollResults().catch((error: unknown) => {
+    logger.error('No se pudieron enviar los resultados: {error}', { error });
+  });
+}, 60_000).unref();
+
 // Limpieza de lo remoto antiguo: al arrancar y una vez al día.
 function prune() {
   api.pruneRemotePosts().then(

@@ -21,6 +21,7 @@ import {
   type PostRepository,
   type RemoteParent,
 } from '../domain/post.ts';
+import { type NewPollInput, newPoll } from '../domain/poll.ts';
 import { isOpen, type Visibility } from '../domain/visibility.ts';
 import { extractTags } from '../domain/tags.ts';
 
@@ -37,6 +38,7 @@ export interface NewPostInput extends Marks {
   inReplyToId?: string | null | undefined;
   inReplyToRemoteId?: string | null | undefined;
   media?: MediaInput[] | undefined;
+  poll?: NewPollInput | null | undefined;
   /** Sin indicarla, la de la publicación a la que se responde, o pública. */
   visibility?: Visibility | undefined;
 }
@@ -170,6 +172,13 @@ export function postUseCases(deps: {
       }
       const visibility = input.visibility ?? inherited;
       const contentWarning = normalizeWarning(input.contentWarning);
+      const poll = input.poll ? newPoll(input.poll) : null;
+      if (poll && files.length) {
+        throw new InvalidInputError(
+          'Una encuesta no puede llevar archivos.',
+          'poll_with_media',
+        );
+      }
       const post = await posts.insert({
         authorId,
         content,
@@ -183,6 +192,7 @@ export function postUseCases(deps: {
         // Como en Mastodon: lo que lleva aviso es también sensible.
         sensitive: contentWarning !== null || (input.sensitive ?? false),
         attachments: files,
+        poll,
       });
       await media.attach(
         files.map((file) => file.id),
@@ -211,6 +221,12 @@ export function postUseCases(deps: {
       const same = (a: Attachment[], b: Attachment[]) =>
         a.length === b.length &&
         a.every((x, i) => x.id === b[i]!.id && x.description === b[i]!.description);
+      if (current.poll && files.length) {
+        throw new InvalidInputError(
+          'Una encuesta no puede llevar archivos.',
+          'poll_with_media',
+        );
+      }
       // Lo que no se indica se queda como estaba.
       const contentWarning =
         marks.contentWarning === undefined
