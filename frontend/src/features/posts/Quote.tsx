@@ -4,24 +4,40 @@ import { RemoteHtml } from '../../shared/components/RemoteHtml';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { formatAge, formatDate } from '../../shared/format';
 import { t } from '../../shared/i18n';
-import type { RemotePost } from './api';
+import type { OwnQuote, QuotedPost, RemotePost } from './api';
 import { Attachments } from './Attachments';
 import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
 
 /** La publicación citada, dentro de la que la cita. */
-export function Quote({ quote }: { quote: NonNullable<RemotePost['quote']> }) {
+export function Quote({ quote }: { quote: NonNullable<RemotePost['quote']> | OwnQuote }) {
   if (quote.state === 'hidden') {
     return <p className="quote muted">{t('post.quoteHidden')}</p>;
+  }
+  if (!quote.post) {
+    // Solo le falta a una cita nuestra: se deja el enlace.
+    const url = 'url' in quote ? quote.url : '';
+    return (
+      <p className="quote muted">
+        {quote.state === 'rejected' ? t('post.quoteRejected') : t('post.quoteGone')}{' '}
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {url}
+        </a>
+      </p>
+    );
+  }
+  if (quote.state === 'pending') {
+    return (
+      <>
+        <p className="muted">{t('post.quotePending')}</p>
+        <Quoted post={quote.post} />
+      </>
+    );
   }
   return <Quoted post={quote.post} />;
 }
 
-function Quoted({
-  post,
-}: {
-  post: Extract<RemotePost['quote'], { post: object }>['post'];
-}) {
+function Quoted({ post }: { post: QuotedPost }) {
   const open = useOpenPost(post.postId);
   const { author } = post;
   const name = author.displayName || author.handle;

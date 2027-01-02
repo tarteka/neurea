@@ -421,7 +421,13 @@
     "refreshed": "Eguneratuta",
     "quoteHidden": "Ikusten ez duzun kontu baten aipua.",
     "revokeQuote": "Kendu ni aipatzeko baimena",
-    "revokeQuoteSure": "Sakatu berriz kentzeko"
+    "revokeQuoteSure": "Sakatu berriz kentzeko",
+    "quote": "Aipatu",
+    "yourQuote": "Idatzi zure aipua",
+    "quoteSent": "Aipua argitaratu da.",
+    "quotePending": "Egilearen baimenaren zain. Ordura arte, baliteke besteek esteka soilik ikustea.",
+    "quoteRejected": "Egileak ez du aipatzen uzten:",
+    "quoteGone": "Aipatutako argitalpena ez dago eskuragarri:"
   },
   "media": {
     "enlarged": "Irudi handitua",
@@ -459,7 +465,9 @@
     "tooLarge": "Fitxategia handiegia da.",
     "tooMany": "Saiakera gehiegi. Itxaron minutu batzuk.",
     "server": "Zerbaitek huts egin du zerbitzarian.",
-    "unexpected": "Ustekabeko errore bat gertatu da."
+    "unexpected": "Ustekabeko errore bat gertatu da.",
+    "cannot_quote": "Argitalpen hori ezin da aipatu.",
+    "quote_direct": "Mezu zuzen batek ezin du aipatu."
   },
   "serverError": {
     "reply_target_missing": "Erantzuten ari zaren bidalketa ez da existitzen.",

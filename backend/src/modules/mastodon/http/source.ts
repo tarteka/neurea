@@ -38,10 +38,16 @@ type RemoteAuthor = ReturnType<typeof presentAccount>;
 type RemoteQuoteView =
   { state: 'accepted'; post: { postId: string } } | { state: 'hidden' };
 
+/** Lo que cita una publicación propia, y en qué quedó el permiso. */
+interface OwnQuoteView {
+  state: 'pending' | 'accepted' | 'rejected';
+  post: { postId: string } | null;
+}
+
 /** Las vistas que ya prepara nuestra web, con lo que distingue a cada una. */
 type View = PostView &
   (
-    | { kind: 'local'; id: string }
+    | { kind: 'local'; id: string; quote?: OwnQuoteView | null }
     | {
         kind: 'remote';
         id: string;
@@ -236,6 +242,7 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
           ]);
           // En la propia no se vota: que la aplicación enseñe los resultados.
           const voted = shown.poll && { ...shown.poll, voted: true };
+          if (withQuotes && view.quote) shown.quote = await ownQuoted(view.quote);
           return { ...shown, emojis, poll: voted };
         }
         const post = theirs.get(view.postId);
@@ -269,6 +276,14 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
     return shown
       ? { state: 'accepted', quoted_status: shown }
       : { state: 'unauthorized', quoted_status: null };
+  }
+
+  async function ownQuoted({ state, post }: OwnQuoteView): Promise<Quote> {
+    if (state === 'rejected') return { state, quoted_status: null };
+    const found = post && (await quoted({ state: 'accepted', post }));
+    if (!found?.quoted_status) return { state: 'unauthorized', quoted_status: null };
+    // Pendiente de permiso, la aplicación lo dice y no enseña lo citado.
+    return state === 'pending' ? { state, quoted_status: null } : found;
   }
 
   /** Una publicación por su identificador, propia o ajena. */

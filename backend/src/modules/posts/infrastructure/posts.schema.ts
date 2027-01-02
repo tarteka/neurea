@@ -20,6 +20,7 @@ import type { Attachment } from '../domain/media.ts';
 import type { Mention } from '../domain/mention.ts';
 import type { PollDefinition, RemotePoll } from '../domain/poll.ts';
 import { POST_FORMATS, type RemoteParent } from '../domain/post.ts';
+import type { PostQuote } from '../domain/quote.ts';
 import type { RemoteAttachment } from '../domain/remote-post.ts';
 import { VISIBILITIES } from '../domain/visibility.ts';
 
@@ -50,6 +51,7 @@ export const post = pgTable(
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     attachments: jsonb('attachments').$type<Attachment[]>().notNull().default([]),
     poll: jsonb('poll').$type<PollDefinition>(),
+    quote: jsonb('quote').$type<PostQuote>(),
     /** Cuándo se enviaron por última vez los resultados. */
     pollSentAt: instant('poll_sent_at'),
     contentWarning: text('content_warning'),

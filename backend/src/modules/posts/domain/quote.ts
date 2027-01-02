@@ -25,3 +25,15 @@ export interface QuoteAuthorizationRepository {
   /** Queda anotado como retirado, para no volver a darlo. */
   revoke(id: string): Promise<void>;
 }
+
+/** Lo que cita una publicación propia. */
+export interface PostQuote {
+  /** Publicación citada. */
+  uri: string;
+  url: string;
+  /** Su autor; null si es nuestra, que no hay que pedirse permiso. */
+  actorUri: string | null;
+  state: 'pending' | 'accepted' | 'rejected';
+  /** El permiso que nos han dado. */
+  authorizationUri: string | null;
+}

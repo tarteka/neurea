@@ -306,7 +306,7 @@ export function status(origin: string, view: PostView, context: StatusContext) {
 
 /** Como la API de Mastodon: sin permiso o sin verla, el estado lo dice y no va nada. */
 export interface Quote {
-  state: 'accepted' | 'unauthorized';
+  state: 'accepted' | 'pending' | 'rejected' | 'unauthorized';
   quoted_status: Status | null;
 }
 

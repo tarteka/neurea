@@ -26,6 +26,7 @@ import { PollView } from './PollView';
 import { PostComposer } from './PostComposer';
 import { LinkPreview } from './LinkPreview';
 import { Quote } from './Quote';
+import { QuoteAction } from './QuoteAction';
 import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
 import { t } from '../../shared/i18n';
@@ -145,6 +146,13 @@ export function RemotePostCard(props: { post: RemotePost }) {
       </Warned>
       <div className="post-actions">
         <Reply postId={post.postId} visibility={post.visibility} />
+        {status === 'authenticated' &&
+          (post.visibility === 'public' || post.visibility === 'unlisted') && (
+            <QuoteAction
+              target={{ quoteRemoteId: post.postId }}
+              visibility={post.visibility}
+            />
+          )}
         {/* Si cambia desde el servidor, los botones se rehacen con lo nuevo. */}
         <Reactions key={`${post.liked} ${post.boosted}`} post={post} />
         <BookmarkButton

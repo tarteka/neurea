@@ -51,6 +51,8 @@ const createSchema = z.strictObject({
   format: z.enum(POST_FORMATS).optional(),
   inReplyToId: z.uuid().nullish(),
   inReplyToRemoteId: z.uuid().nullish(),
+  quoteId: z.uuid().nullish(),
+  quoteRemoteId: z.uuid().nullish(),
   media: mediaSchema,
   poll: z
     .strictObject({

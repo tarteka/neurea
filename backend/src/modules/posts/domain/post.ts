@@ -3,6 +3,7 @@ import { InvalidInputError } from '../../../shared/domain/errors.ts';
 import type { Attachment } from './media.ts';
 import type { Mention } from './mention.ts';
 import type { PollDefinition } from './poll.ts';
+import type { PostQuote } from './quote.ts';
 import type { Visibility } from './visibility.ts';
 
 /** Publicación de otro servidor a la que se responde. */
@@ -33,6 +34,7 @@ export interface Post {
   tags: string[];
   attachments: Attachment[];
   poll: PollDefinition | null;
+  quote: PostQuote | null;
   /** Texto que se ve antes que la publicación, que queda plegada. */
   contentWarning: string | null;
   /** Los adjuntos se muestran difuminados. */
@@ -107,6 +109,7 @@ export type NewPost = Pick<
   | 'tags'
   | 'attachments'
   | 'poll'
+  | 'quote'
   | 'contentWarning'
   | 'sensitive'
 >;
@@ -152,6 +155,10 @@ export interface PostRepository {
   children(parent: { id?: string; remoteUri?: string }): Promise<Post[]>;
   /** Borra el texto y marca la fecha. False si no había nada que borrar. */
   markDeleted(id: string, authorId: string): Promise<boolean>;
+  /** Cambia en qué quedó el permiso de lo que cita. */
+  setQuote(id: string, quote: PostQuote): Promise<void>;
+  /** Las que citan con ese permiso. */
+  listByQuoteAuthorization(uri: string): Promise<Post[]>;
   /** Las que puede leer cualquiera. */
   count(): Promise<number>;
 }

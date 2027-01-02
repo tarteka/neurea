@@ -11,6 +11,7 @@ import {
   Note,
   PUBLIC_COLLECTION,
   Undo,
+  Update,
 } from '@fedify/vocab';
 import { createECDH } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
@@ -597,6 +598,114 @@ describe('que me citen', () => {
       })
     ).body.id;
     expect(await ask(instance, secret, 'p4')).toBeNull();
+  });
+});
+
+describe('citar', () => {
+  interface Own {
+    id: string;
+    quote: { state: string; url: string; post: { contentHtml: string } | null } | null;
+  }
+  const read = async (instance: Instance, id: string) =>
+    (await instance.request<{ post: Own }>('GET', `/api/posts/${id}`)).body.post;
+  const notesOf = async (type: typeof Create | typeof Update) =>
+    Promise.all(
+      (receivedOf(remote, type) as (Create | Update)[]).map(
+        async (activity) => (await activity.getObject()) as Note,
+      ),
+    );
+
+  /** bob publica algo, lo seguimos y lo citamos. */
+  async function quoteBob(id: string) {
+    const instance = await setup();
+    await instance.followBob();
+    const target = remote.note(id, '<p>lo de bob</p>');
+    await deliver(instance, wrap(Create, target));
+    const [entry] = await instance.timeline();
+    remote.received.length = 0;
+    const created = await instance.request<Own>('POST', '/api/posts', {
+      content: 'mira esto',
+      quoteRemoteId: entry!.postId,
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.quote).toMatchObject({
+      state: 'pending',
+      post: { contentHtml: '<p>lo de bob</p>' },
+    });
+    await until(() => Promise.resolve(receivedOf(remote, QuoteRequest).length > 0));
+    const [asked] = receivedOf(remote, QuoteRequest) as QuoteRequest[];
+    return { instance, target, mine: created.body.id, asked: asked! };
+  }
+  const answer = (
+    type: typeof Accept | typeof Reject,
+    request: QuoteRequest,
+    result?: URL,
+  ) =>
+    new type({
+      id: new URL(`${remote.origin}/activities/${++sequence}`),
+      actor: remote.actorUri,
+      object: request.id,
+      ...(result && { result }),
+    });
+
+  it('pide permiso, publica la cita con él y lo pierde si lo retiran', async () => {
+    const { instance, target, mine, asked } = await quoteBob('m1');
+    expect(asked.objectId?.href).toBe(target.id!.href);
+    await until(() => Promise.resolve(receivedOf(remote, Create).length > 0));
+    const [sent] = await notesOf(Create);
+    expect(sent!.quoteId?.href).toBe(target.id!.href);
+    expect(sent!.quoteAuthorizationId).toBeNull();
+    expect(String(sent!.content)).toContain('class="quote-inline"');
+
+    remote.received.length = 0;
+    const stamp = remote.stamp('m1', noteUri(instance, mine), target.id!);
+    await deliver(instance, answer(Accept, asked, stamp));
+    expect((await read(instance, mine)).quote).toMatchObject({ state: 'accepted' });
+    await until(() => Promise.resolve(receivedOf(remote, Update).length > 0));
+    const [updated] = await notesOf(Update);
+    expect(updated!.quoteAuthorizationId?.href).toBe(stamp.href);
+
+    remote.received.length = 0;
+    await deliver(instance, wrap(Delete, stamp));
+    expect((await read(instance, mine)).quote).toMatchObject({
+      state: 'rejected',
+      post: null,
+    });
+    await until(() => Promise.resolve(receivedOf(remote, Update).length > 0));
+    const [withdrawn] = await notesOf(Update);
+    expect(withdrawn!.quoteId).toBeNull();
+    expect(String(withdrawn!.content)).toContain(target.id!.href);
+  }, 20_000);
+
+  it('deja el enlace si lo niegan, y no admite un permiso de otro servidor', async () => {
+    const { instance, target, mine, asked } = await quoteBob('m2');
+    const foreign = other.stamp('m2', noteUri(instance, mine), target.id!);
+    await deliver(instance, answer(Accept, asked, foreign));
+    expect((await read(instance, mine)).quote).toMatchObject({ state: 'pending' });
+
+    await deliver(instance, answer(Reject, asked));
+    expect((await read(instance, mine)).quote).toMatchObject({
+      state: 'rejected',
+      url: target.id!.href,
+    });
+  }, 20_000);
+
+  it('cita lo propio sin pedir permiso, y nunca en un mensaje directo', async () => {
+    const instance = await setup();
+    const first = await instance.publish('lo primero');
+    const second = await instance.request<Own>('POST', '/api/posts', {
+      content: 'me cito',
+      quoteId: first,
+    });
+    expect(second.body.quote).toMatchObject({ state: 'accepted' });
+    expect(second.body.quote?.post?.contentHtml).toContain('lo primero');
+
+    const direct = await instance.request('POST', '/api/posts', {
+      content: 'en privado',
+      quoteId: first,
+      visibility: 'direct',
+    });
+    expect(direct.status).toBe(400);
   });
 });
 

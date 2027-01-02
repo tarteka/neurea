@@ -198,7 +198,15 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
   servirse, se envía un `Delete` a su autor y a nuestros seguidores y no se vuelve a dar.
   Cambiar el ajuste no revoca los ya concedidos.
 - A las aplicaciones y en los avisos push, una cita cuenta como mención.
-- Citar a otros aún no está hecho.
+- Citar: se pueden citar publicaciones públicas y no listadas, propias o de otros
+  servidores; nunca en un mensaje directo. La nota lleva `quote` y `quoteUrl`, más un «RE:
+  enlace» para los programas sin citas. Si es de otra persona se envía un `QuoteRequest` a
+  su autor; la publicación sale al momento, como pendiente. Con `Accept` (el permiso tiene
+  que estar en su servidor) se vuelve a enviar con `quoteAuthorization`; con `Reject`, o si
+  borran el permiso, se envía sin `quote` y queda solo el enlace. Los servidores que no
+  contestan la dejan pendiente. Citarse a uno mismo no pide permiso.
+- No se mira antes el `canQuote` del autor: el botón se ofrece siempre y la negativa se ve
+  después. Las aplicaciones aún no pueden crear citas.
 
 ## Cronologías, conversaciones y etiquetas
 

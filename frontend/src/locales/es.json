@@ -421,7 +421,13 @@
     "refreshed": "Actualizada",
     "quoteHidden": "Cita de una cuenta que no ves.",
     "revokeQuote": "Retirar permiso para citarme",
-    "revokeQuoteSure": "Pulsa otra vez para retirarlo"
+    "revokeQuoteSure": "Pulsa otra vez para retirarlo",
+    "quote": "Citar",
+    "yourQuote": "Escribe tu cita",
+    "quoteSent": "Cita publicada.",
+    "quotePending": "Esperando el permiso de su autor. Hasta entonces, otros pueden ver solo el enlace.",
+    "quoteRejected": "Su autor no permite que la cites:",
+    "quoteGone": "La publicación citada no está disponible:"
   },
   "media": {
     "enlarged": "Imagen ampliada",
@@ -459,7 +465,9 @@
     "tooLarge": "El archivo es demasiado grande.",
     "tooMany": "Demasiados intentos. Espera unos minutos.",
     "server": "Algo ha fallado en el servidor.",
-    "unexpected": "Ha ocurrido un error inesperado."
+    "unexpected": "Ha ocurrido un error inesperado.",
+    "cannot_quote": "Esa publicación no se puede citar.",
+    "quote_direct": "Un mensaje directo no puede citar."
   },
   "serverError": {
     "reply_target_missing": "La publicación a la que respondes no existe.",

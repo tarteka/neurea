@@ -22,6 +22,7 @@ import {
   type RemoteParent,
 } from '../domain/post.ts';
 import { type NewPollInput, newPoll } from '../domain/poll.ts';
+import type { PostQuote } from '../domain/quote.ts';
 import { isOpen, type Visibility } from '../domain/visibility.ts';
 import { extractTags } from '../domain/tags.ts';
 
@@ -37,6 +38,9 @@ export interface NewPostInput extends Marks {
   format?: PostFormat | undefined;
   inReplyToId?: string | null | undefined;
   inReplyToRemoteId?: string | null | undefined;
+  /** Publicación propia o ajena que se cita. */
+  quoteId?: string | null | undefined;
+  quoteRemoteId?: string | null | undefined;
   media?: MediaInput[] | undefined;
   poll?: NewPollInput | null | undefined;
   /** Sin indicarla, la de la publicación a la que se responde, o pública. */
@@ -48,6 +52,8 @@ export interface MediaInput {
   description: string;
 }
 
+export type QuoteTarget = { local: string } | { remote: string };
+
 export function postUseCases(deps: {
   posts: PostRepository;
   media: MediaRepository;
@@ -57,6 +63,8 @@ export function postUseCases(deps: {
   mentions?: MentionResolver;
   /** Falla si la publicación remota no existe o no se puede responder. */
   remoteParent?: (id: string) => Promise<RemoteParent & { visibility: Visibility }>;
+  /** Falla si la publicación no existe o no se puede citar. */
+  quoted?: (target: QuoteTarget) => Promise<PostQuote>;
 }) {
   const { posts, media, publisher } = deps;
 
@@ -179,7 +187,25 @@ export function postUseCases(deps: {
           'poll_with_media',
         );
       }
+      const { quoteId, quoteRemoteId } = input;
+      let quote: PostQuote | null = null;
+      if (quoteId || quoteRemoteId) {
+        if (!deps.quoted || (quoteId && quoteRemoteId)) {
+          throw new InvalidInputError('No se puede citar.', 'cannot_quote');
+        }
+        // Un mensaje directo no se cita: quien dio permiso no podría verlo.
+        if (visibility === 'direct') {
+          throw new InvalidInputError(
+            'Un mensaje directo no puede citar.',
+            'quote_direct',
+          );
+        }
+        quote = await deps.quoted(
+          quoteId ? { local: quoteId } : { remote: quoteRemoteId! },
+        );
+      }
       const post = await posts.insert({
+        quote,
         authorId,
         content,
         format: input.format ?? 'plain',

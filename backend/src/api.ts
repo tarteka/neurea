@@ -24,7 +24,12 @@ import { emojiUseCases } from './modules/instance/application/emojis.ts';
 import { emojiPath, MAX_EMOJI_BYTES } from './modules/instance/domain/emoji.ts';
 import { emojiRoutes } from './modules/instance/http/emoji-routes.ts';
 import { drizzleEmojiRepository } from './modules/instance/infrastructure/drizzle-emoji-repository.ts';
-import { postUseCases, REPLIES_LIMIT } from './modules/posts/application/posts.ts';
+import {
+  postUseCases,
+  type QuoteTarget,
+  REPLIES_LIMIT,
+} from './modules/posts/application/posts.ts';
+import type { PostQuote } from './modules/posts/domain/quote.ts';
 import type { FetchedCard } from './modules/posts/domain/link-card.ts';
 import { linkCardUseCases, presentCard } from './modules/posts/application/link-cards.ts';
 import { drizzleLinkCardRepository } from './modules/posts/infrastructure/drizzle-link-card-repository.ts';
@@ -221,6 +226,7 @@ export function createApi(options: ApiOptions) {
     posts: postRepository,
     media,
     remoteParent,
+    quoted: quotedTarget,
     publisher: {
       postUpdated: (post, previous) => activityPub.publisher.postUpdated(post, previous),
       postPublished: (post) => activityPub.publisher.postPublished(post),
@@ -267,6 +273,7 @@ export function createApi(options: ApiOptions) {
     localId,
     stampUri: (authorId, id) => `${origin}/users/${authorId}/quotes/${id}`,
     revoked: (...args) => activityPub.quoteRevoked(...args),
+    answered: (post) => activityPub.publisher.quoteChanged(post),
   });
   const inbound = inboundUseCases({
     ownQuotes: quoting,
@@ -431,6 +438,38 @@ export function createApi(options: ApiOptions) {
     return { ...parent, visibility: post.visibility };
   }
 
+  /** Lo que se va a citar: propio, o ajeno que cualquiera puede leer. */
+  async function quotedTarget(target: QuoteTarget): Promise<PostQuote> {
+    const gone = new InvalidInputError(
+      'Esa publicación no se puede citar.',
+      'cannot_quote',
+    );
+    if ('local' in target) {
+      const post = await posts.findById(target.local);
+      if (!post || post.deletedAt || !isOpen(post.visibility)) throw gone;
+      return {
+        uri: `${origin}/users/${post.authorId}/posts/${post.id}`,
+        url: `${origin}/publicaciones/${post.id}`,
+        actorUri: null,
+        state: 'accepted',
+        authorizationUri: null,
+      };
+    }
+    const post = await remotePosts.findById(target.remote);
+    const author = post && (await accounts.findById(post.accountId));
+    if (!post || post.deletedAt || !author || !isOpen(post.visibility)) throw gone;
+    if (await isBlocked(author.actorUri)) {
+      throw new InvalidInputError('Esa cuenta está bloqueada.', 'account_blocked');
+    }
+    return {
+      uri: post.uri,
+      url: post.url,
+      actorUri: author.actorUri,
+      state: 'pending',
+      authorizationUri: null,
+    };
+  }
+
   async function refreshRemote(id: string) {
     const post = await remotePosts.findById(id);
     const author = post && (await accounts.findById(post.accountId));
@@ -452,7 +491,11 @@ export function createApi(options: ApiOptions) {
   }
 
   /** Publicaciones propias con su autor y lo que han recibido. */
-  async function presentLocal(items: Post[]) {
+  async function presentLocal(
+    items: Post[],
+    /** Una cita dentro de otra ya no se incluye. */
+    withQuotes = true,
+  ) {
     const author = await localAuthor();
     const totals = await notifications.countByPost(items.map((post) => post.id));
     const total = (postId: string, kind: string) =>
@@ -468,8 +511,11 @@ export function createApi(options: ApiOptions) {
     const images = new Map(
       (await emojis.list()).map((emoji) => [emoji.shortcode, emojiPath(emoji)]),
     );
-    return items.map((post) =>
-      presentPost(
+    const quotes = await Promise.all(
+      items.map(async (post) => (withQuotes && post.quote ? ownQuote(post.quote) : null)),
+    );
+    return items.map((post, i) => ({
+      ...presentPost(
         post,
         author,
         {
@@ -481,7 +527,23 @@ export function createApi(options: ApiOptions) {
         saved.has(post.id),
         results.get(post.id),
       ),
-    );
+      quote: quotes[i] ?? null,
+    }));
+  }
+
+  /** Lo que cita una publicación propia. Denegado el permiso, solo el enlace. */
+  async function ownQuote({ uri, url, state }: PostQuote) {
+    return { state, url, post: state === 'rejected' ? null : await quotedCard(uri) };
+  }
+
+  async function quotedCard(uri: string): Promise<object | null> {
+    if (localId(uri)) return ownQuoted(uri);
+    const target = await remotePosts.findByUri(uri);
+    if (!target || target.deletedAt || !isOpen(target.visibility)) return null;
+    if ((await hiddenEverywhere()).includes(target.accountId)) return null;
+    const present = await presentRemote([{ post: target, entryId: target.id }]);
+    const shown = present({ post: target, entryId: target.id });
+    return shown.author ? { ...shown, quote: null } : null;
   }
 
   /** La parte de una conversación que viene de otros servidores. */
@@ -571,7 +633,7 @@ export function createApi(options: ApiOptions) {
     const id = localId(uri);
     const post = id ? await posts.findById(id) : null;
     if (!post || post.deletedAt || !isOpen(post.visibility)) return null;
-    const [shown] = await presentLocal([post]);
+    const [shown] = await presentLocal([post], false);
     if (!shown?.author) return null;
     const { username, displayName, avatarUrl } = shown.author;
     return {

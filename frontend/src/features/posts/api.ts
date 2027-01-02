@@ -34,7 +34,16 @@ export interface NewPoll {
   expiresIn: number;
 }
 
+/** Lo que cita una publicación propia, y en qué quedó el permiso de su autor. */
+export interface OwnQuote {
+  state: 'pending' | 'accepted' | 'rejected';
+  url: string;
+  /** Null si se denegó el permiso o ya no se puede leer. */
+  post: QuotedPost | null;
+}
+
 export interface Post {
+  quote?: OwnQuote | null;
   poll?: Poll | null;
   card?: LinkCard | null;
   visibility: Visibility;
@@ -149,6 +158,8 @@ export interface NewPost {
   format?: PostFormat;
   inReplyToId?: string | undefined;
   inReplyToRemoteId?: string | undefined;
+  quoteId?: string | undefined;
+  quoteRemoteId?: string | undefined;
   media?: { id: string; description: string }[];
   visibility?: Visibility;
   poll?: NewPoll | undefined;

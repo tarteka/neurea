@@ -1,9 +1,9 @@
-/** Que nos citen: dar el permiso, comprobarlo y retirarlo. */
+/** Citas: el permiso que damos y el que pedimos. */
 import type { RemoteAccountRepository } from '../../accounts/domain/remote-account.ts';
 import type { IsBlocked } from '../../moderation/domain/block.ts';
 import type { FollowerRepository } from '../../relationships/domain/follower.ts';
 import { NotFoundError } from '../../../shared/domain/errors.ts';
-import type { PostRepository } from '../domain/post.ts';
+import type { Post, PostRepository } from '../domain/post.ts';
 import type {
   QuoteAuthorization,
   QuoteAuthorizationRepository,
@@ -12,9 +12,14 @@ import type {
 import type { RemotePostRepository } from '../domain/remote-post.ts';
 import { isOpen } from '../domain/visibility.ts';
 
+const sameOrigin = (a: string, b: string) =>
+  URL.canParse(a) && new URL(a).origin === new URL(b).origin;
+
 export function quoteUseCases(deps: {
   authorizations: QuoteAuthorizationRepository;
-  localPosts: Pick<PostRepository, 'findById'>;
+  localPosts: Pick<PostRepository, 'findById' | 'setQuote' | 'listByQuoteAuthorization'>;
+  /** Vuelve a publicar una propia que cita, con lo que han respondido. */
+  answered: (post: Post) => Promise<void>;
   posts: Pick<RemotePostRepository, 'findById' | 'revokeQuote'>;
   accounts: Pick<RemoteAccountRepository, 'findById'>;
   followers: Pick<FollowerRepository, 'find'>;
@@ -60,8 +65,47 @@ export function quoteUseCases(deps: {
       : null;
   }
 
+  async function settle(
+    post: Post,
+    state: 'accepted' | 'rejected',
+    stamp: string | null,
+  ) {
+    const quote = { ...post.quote!, state, authorizationUri: stamp };
+    await localPosts.setQuote(post.id, quote);
+    await deps.answered({ ...post, quote });
+  }
+
   return {
     localId: deps.localId,
+
+    /**
+     * Contestan a nuestra petición de citar. Solo vale lo que diga el autor de lo
+     * citado, y el permiso tiene que estar en su servidor.
+     */
+    async replied(
+      actorUri: string,
+      postId: string,
+      stampUri: string | null,
+    ): Promise<void> {
+      const post = await localPosts.findById(postId);
+      if (!post?.quote || post.deletedAt || post.quote.actorUri !== actorUri) return;
+      if (stampUri === null) {
+        if (post.quote.state !== 'rejected') await settle(post, 'rejected', null);
+        return;
+      }
+      if (post.quote.state !== 'pending') return;
+      if (!sameOrigin(stampUri, actorUri)) return;
+      await settle(post, 'accepted', stampUri);
+    },
+
+    /** Borran el permiso que nos habían dado. */
+    async withdrawn(actorUri: string, stampUri: string): Promise<void> {
+      for (const post of await localPosts.listByQuoteAuthorization(stampUri)) {
+        if (!post.deletedAt && post.quote?.actorUri === actorUri) {
+          await settle(post, 'rejected', null);
+        }
+      }
+    },
 
     /** Piden permiso: devuelve la dirección del que se concede, o null. */
     async requested(

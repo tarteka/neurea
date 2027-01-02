@@ -15,6 +15,8 @@ import { PostEditor } from './PostEditor';
 import { useOpenPost } from './useOpenPost';
 import { PollView } from './PollView';
 import { PostText } from './PostText';
+import { Quote } from './Quote';
+import { QuoteAction } from './QuoteAction';
 import { Warned } from './Warned';
 import { VISIBILITY_LABELS } from './visibility';
 import { t } from '../../shared/i18n';
@@ -120,6 +122,7 @@ export function PostCard(props: PostCardProps) {
         {!editing && <LinkPreview card={post.card} />}
         {!editing && post.poll && <PollView poll={post.poll} />}
         <Attachments items={post.attachments} sensitive={post.sensitive} />
+        {post.quote && <Quote quote={post.quote} />}
       </Warned>
       {status === 'authenticated' && (
         <div className="actions">
@@ -132,6 +135,9 @@ export function PostCard(props: PostCardProps) {
             >
               <Icon name="reply" />
             </Link>
+          )}
+          {(post.visibility === 'public' || post.visibility === 'unlisted') && (
+            <QuoteAction target={{ quoteId: post.id }} visibility={post.visibility} />
           )}
           <Count
             icon="repeat"

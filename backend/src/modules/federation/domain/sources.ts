@@ -16,6 +16,7 @@ import type { Attachment } from '../../posts/domain/media.ts';
 import type { PollDefinition } from '../../posts/domain/poll.ts';
 import type { Mention } from '../../posts/domain/mention.ts';
 import type { PostFormat } from '../../posts/domain/post.ts';
+import type { PostQuote } from '../../posts/domain/quote.ts';
 import type { Visibility } from '../../posts/domain/visibility.ts';
 
 export interface LocalPost {
@@ -25,6 +26,7 @@ export interface LocalPost {
   tags: string[];
   attachments: Attachment[];
   poll: PollDefinition | null;
+  quote: PostQuote | null;
   contentWarning: string | null;
   sensitive: boolean;
   remoteParent: { uri: string } | null;

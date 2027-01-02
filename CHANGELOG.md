@@ -2,7 +2,7 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
-## Sin publicar
+## 0.14.0 - 2027-01-02
 
 ### Añadido
 
@@ -11,6 +11,8 @@ Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
   el origen».
 - Pueden citarte: en el perfil se elige quién (cualquiera, quien te sigue o nadie), llega un
   aviso y se puede retirar el permiso desde el menú de la publicación que te cita.
+- Citar: publicaciones propias o de otros servidores, pidiendo permiso a su autor y
+  mostrando si está pendiente o denegado.
 
 ## 0.13.0 - 2027-01-02
 

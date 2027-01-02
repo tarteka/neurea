@@ -421,7 +421,13 @@
     "refreshed": "Updated",
     "quoteHidden": "Quote from an account you do not see.",
     "revokeQuote": "Withdraw permission to quote me",
-    "revokeQuoteSure": "Press again to withdraw it"
+    "revokeQuoteSure": "Press again to withdraw it",
+    "quote": "Quote",
+    "yourQuote": "Write your quote",
+    "quoteSent": "Quote published.",
+    "quotePending": "Waiting for the author’s permission. Until then, others may only see the link.",
+    "quoteRejected": "The author does not allow you to quote it:",
+    "quoteGone": "The quoted post is not available:"
   },
   "media": {
     "enlarged": "Enlarged image",
@@ -459,7 +465,9 @@
     "tooLarge": "The file is too large.",
     "tooMany": "Too many attempts. Wait a few minutes.",
     "server": "Something went wrong on the server.",
-    "unexpected": "An unexpected error occurred."
+    "unexpected": "An unexpected error occurred.",
+    "cannot_quote": "That post cannot be quoted.",
+    "quote_direct": "A direct message cannot quote."
   },
   "serverError": {
     "reply_target_missing": "The post you are replying to does not exist.",

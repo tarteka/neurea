@@ -13,6 +13,7 @@ import {
   Emoji,
   Endpoints,
   Flag,
+  QuoteRequest,
   Follow,
   Hashtag,
   Image,
@@ -122,6 +123,7 @@ export async function startFakeRemote() {
   federation
     .setInboxListeners('/users/{identifier}/inbox', '/inbox')
     .on(Flag, record)
+    .on(QuoteRequest, record)
     .on(Follow, async (ctx, follow) => {
       received.push(follow);
       if (!state.autoAccept) return;

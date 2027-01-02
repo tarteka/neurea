@@ -29,11 +29,14 @@ interface PostComposerProps {
   onPublished(post: Post): void;
   inReplyToId?: string;
   inReplyToRemoteId?: string;
+  quoteId?: string;
+  quoteRemoteId?: string;
   defaultVisibility?: Visibility;
 }
 
 export function PostComposer(props: PostComposerProps) {
-  const { onPublished, inReplyToId, inReplyToRemoteId } = props;
+  const { onPublished, inReplyToId, inReplyToRemoteId, quoteId, quoteRemoteId } = props;
+  const quoting = Boolean(quoteId ?? quoteRemoteId);
   const reply = Boolean(inReplyToId ?? inReplyToRemoteId);
   const initial = props.defaultVisibility ?? 'public';
   const id = useId();
@@ -79,6 +82,8 @@ export function PostComposer(props: PostComposerProps) {
           format,
           inReplyToId,
           inReplyToRemoteId,
+          quoteId,
+          quoteRemoteId,
           visibility,
           contentWarning: warning.trim() || undefined,
           sensitive: sensitive && files.length > 0,
@@ -106,22 +111,31 @@ export function PostComposer(props: PostComposerProps) {
       <Picker<Visibility>
         label={t('post.whoSees')}
         value={visibility}
-        choices={(Object.keys(VISIBILITY_ICONS) as Visibility[]).map((value) => ({
-          value,
-          name: VISIBILITY_LABELS[value],
-          mark: <Icon name={VISIBILITY_ICONS[value]} />,
-        }))}
+        choices={(Object.keys(VISIBILITY_ICONS) as Visibility[])
+          // Un mensaje directo no puede citar.
+          .filter((value) => !quoting || value !== 'direct')
+          .map((value) => ({
+            value,
+            name: VISIBILITY_LABELS[value],
+            mark: <Icon name={VISIBILITY_ICONS[value]} />,
+          }))}
         onPick={setVisibility}
       />
       <WarningField key={round} value={warning} onChange={setWarning} />
       <label htmlFor={id} className="sr-only">
-        {reply ? t('post.yourReply') : t('post.thinking')}
+        {reply ? t('post.yourReply') : quoting ? t('post.yourQuote') : t('post.thinking')}
       </label>
       <MentionTextarea
         ref={textRef}
         id={id}
         rows={3}
-        placeholder={reply ? t('post.writeReply') : t('post.thinking')}
+        placeholder={
+          reply
+            ? t('post.writeReply')
+            : quoting
+              ? t('post.yourQuote')
+              : t('post.thinking')
+        }
         value={content}
         onChange={setContent}
         onKeyDown={shortcut}

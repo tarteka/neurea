@@ -88,6 +88,18 @@ export function drizzlePostRepository(db: Database): PostRepository {
         .orderBy(asc(post.createdAt), asc(post.id))
         .limit(100);
     },
+    async setQuote(id, quote) {
+      await db
+        .update(post)
+        .set({ quote })
+        .where(and(eq(post.id, id), isNull(post.deletedAt)));
+    },
+    listByQuoteAuthorization(uri) {
+      return db
+        .select()
+        .from(post)
+        .where(sql`${post.quote} ->> 'authorizationUri' = ${uri}`);
+    },
     async count() {
       const [row] = await db
         .select({ value: count() })
@@ -104,6 +116,7 @@ export function drizzlePostRepository(db: Database): PostRepository {
           tags: [],
           attachments: [],
           poll: null,
+          quote: null,
           deletedAt: new Date(),
         })
         .where(and(eq(post.id, id), eq(post.authorId, authorId), isNull(post.deletedAt)))

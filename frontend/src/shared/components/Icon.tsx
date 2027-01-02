@@ -52,6 +52,7 @@ const PATHS = {
   moon: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z',
   repeat: 'M17 3l3 3-3 3M20 6H8a4 4 0 00-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 004-4v-1',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
+  quote: 'M4 7h6v6c0 2.500-2 4.500-5 5M14 7h6v6c0 2.500-2 4.500-5 5M4 7v6h6M14 7v6h6',
   thread: 'M6 4v16M6 8h8M6 16h8M18 8h.01M18 16h.01',
 } as const;
 

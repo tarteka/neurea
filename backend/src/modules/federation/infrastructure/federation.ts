@@ -75,7 +75,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.13.0';
+export const SOFTWARE_VERSION = '0.14.0';
 
 export interface FederationDependencies {
   origin: string;
@@ -93,14 +93,17 @@ export interface FederationDependencies {
   followers: FollowerRepository;
   accounts: RemoteAccountRepository;
   inbound: InboundUseCases;
-  /** Que nos citen. */
-  quotes?: Pick<QuoteUseCases, 'requested' | 'find'>;
+  /** Citas: las que nos piden y las que pedimos. */
+  quotes?: Pick<QuoteUseCases, 'requested' | 'find' | 'replied' | 'withdrawn'>;
   relays: RelayRepository;
   keys: { getKeyPairs(accountId: string): Promise<CryptoKeyPair[]> };
   /** Solo para pruebas en local: desactiva la protección SSRF. */
   allowPrivateAddress?: boolean;
   outboxRetryPolicy?: RetryPolicy;
 }
+
+/** Lo que distingue el id de una petición de cita del de la publicación. */
+const QUOTE_REQUEST = '#quote-request';
 
 const instant = (date: Date) => Temporal.Instant.fromEpochMilliseconds(date.getTime());
 
@@ -124,24 +127,32 @@ export function createActivityPub(deps: FederationDependencies) {
   const noteUri = (ctx: Context<void>, post: LocalPost) =>
     ctx.getObjectUri(Note, { identifier: post.authorId, id: post.id });
 
-  const mentionUris = (post: LocalPost) =>
-    post.mentions.map((mention) => new URL(mention.actorUri));
+  /** Los mencionados y el autor de lo que se cita. */
+  const named = (post: LocalPost) => {
+    const quoted = post.quote?.actorUri;
+    return [
+      ...new Set([
+        ...post.mentions.map((mention) => mention.actorUri),
+        ...(quoted ? [quoted] : []),
+      ]),
+    ];
+  };
 
   const tagBase = new URL('/etiquetas/', deps.origin).href;
 
   /** `to` y `cc` según quién puede verla. */
   function audience(ctx: Context<void>, post: LocalPost, extra: URL[] = []) {
     const followersUri = ctx.getFollowersUri(post.authorId);
-    const named = [...mentionUris(post), ...extra];
+    const to = [...named(post).map((uri) => new URL(uri)), ...extra];
     switch (post.visibility) {
       case 'public':
-        return { to: PUBLIC_COLLECTION, ccs: [followersUri, ...named] };
+        return { to: PUBLIC_COLLECTION, ccs: [followersUri, ...to] };
       case 'unlisted':
-        return { to: followersUri, ccs: [PUBLIC_COLLECTION, ...named] };
+        return { to: followersUri, ccs: [PUBLIC_COLLECTION, ...to] };
       case 'followers':
-        return { to: followersUri, ccs: named };
+        return { to: followersUri, ccs: to };
       case 'direct':
-        return { tos: named, ccs: [] };
+        return { tos: to, ccs: [] };
     }
   }
 
@@ -182,6 +193,21 @@ export function createActivityPub(deps: FederationDependencies) {
     });
   }
 
+  /** El enlace que ven quienes no entienden de citas; quienes sí, lo ocultan. */
+  function quoteFallback({ quote }: LocalPost): string {
+    if (!quote) return '';
+    const url = escapeHtml(quote.url);
+    return `<p class="quote-inline">RE: <a href="${url}" rel="nofollow noopener" target="_blank">${url}</a></p>`;
+  }
+
+  const quoteValues = (quote: NonNullable<LocalPost['quote']>) => ({
+    quote: new URL(quote.uri),
+    quoteUrl: new URL(quote.uri),
+    ...(quote.authorizationUri && {
+      quoteAuthorization: new URL(quote.authorizationUri),
+    }),
+  });
+
   /** Con encuesta es un `Question`, en la misma dirección. */
   async function toNote(ctx: Context<void>, post: LocalPost): Promise<Note> {
     const identifier = post.authorId;
@@ -194,10 +220,11 @@ export function createActivityPub(deps: FederationDependencies) {
       id: noteUri(ctx, post),
       url: new URL(`/publicaciones/${post.id}`, deps.origin),
       attribution: ctx.getActorUri(identifier),
-      content: postHtml(post.content, post.format, {
-        mentions: post.mentions,
-        tagBase,
-      }),
+      content:
+        postHtml(post.content, post.format, { mentions: post.mentions, tagBase }) +
+        quoteFallback(post),
+      // Denegado el permiso, queda el enlace pero ya no es una cita.
+      ...(post.quote && post.quote.state !== 'rejected' && quoteValues(post.quote)),
       tags: [
         ...(await emojiTags(post.content, post.contentWarning ?? '')),
         ...post.mentions.map(
@@ -398,6 +425,21 @@ export function createActivityPub(deps: FederationDependencies) {
     return identifier === (await localId()) && id && UUID.test(id) ? id : null;
   }
 
+  /** La publicación propia que contestan, si lo contestado es pedir una cita. */
+  async function quoteAnswered(
+    ctx: Context<void>,
+    actorUri: string,
+    requestUri: URL,
+    stampUri: string | null,
+  ): Promise<boolean> {
+    if (requestUri.hash !== QUOTE_REQUEST) return false;
+    const post = new URL(requestUri);
+    post.hash = '';
+    const postId = await ownPostId(ctx, post);
+    if (postId) await deps.quotes?.replied(actorUri, postId, stampUri);
+    return true;
+  }
+
   async function noteOf(ctx: Context<void>, activity: Activity) {
     const actorUri = await sender(activity);
     if (!actorUri) return null;
@@ -479,16 +521,21 @@ export function createActivityPub(deps: FederationDependencies) {
         }),
       );
     })
-    .on(Accept, async (_ctx, accept) => {
+    .on(Accept, async (ctx, accept) => {
       const actorUri = await sender(accept);
       if (actorUri && accept.objectId) {
+        const stamp = accept.resultId?.href ?? null;
+        // Sin permiso no hay nada que anotar: la cita sigue pendiente.
+        if (accept.objectId.hash === QUOTE_REQUEST && !stamp) return;
+        if (await quoteAnswered(ctx, actorUri, accept.objectId, stamp)) return;
         if (await relayAnswered(actorUri, accept.objectId.href, 'accepted')) return;
         await inbound.followAnswered(actorUri, accept.objectId.href, true);
       }
     })
-    .on(Reject, async (_ctx, reject) => {
+    .on(Reject, async (ctx, reject) => {
       const actorUri = await sender(reject);
       if (actorUri && reject.objectId) {
+        if (await quoteAnswered(ctx, actorUri, reject.objectId, null)) return;
         if (await relayAnswered(actorUri, reject.objectId.href, 'rejected')) return;
         await inbound.followAnswered(actorUri, reject.objectId.href, false);
       }
@@ -616,6 +663,7 @@ export function createActivityPub(deps: FederationDependencies) {
         await inbound.noteDeleted(actorId.href, objectId.href);
         // Borrar el permiso de una cita es retirarlo.
         await inbound.quoteRevoked(actorId.href, objectId.href);
+        await deps.quotes?.withdrawn(actorId.href, objectId.href);
       }
     })
     .onError((_ctx, error) => {
@@ -694,8 +742,6 @@ export function createActivityPub(deps: FederationDependencies) {
     }
   }
 
-  const mentioned = (post: LocalPost) => post.mentions.map((m) => m.actorUri);
-
   const votePublisher: VotePublisher = {
     async vote(post, author, options) {
       const { ctx, identifier, actorUri } = await localContext();
@@ -733,22 +779,40 @@ export function createActivityPub(deps: FederationDependencies) {
             ...audience(ctx, post),
           });
         },
-        [...new Set([...mentioned(post), ...voters])],
+        [...new Set([...named(post), ...voters])],
         post.visibility !== 'direct',
       ),
-    postPublished: (post: LocalPost) =>
-      broadcast(
+    async postPublished(post: LocalPost) {
+      await broadcast(
         post.authorId,
         post.id,
         async (ctx) => toCreate(ctx, post),
-        mentioned(post),
+        named(post),
+        post.visibility !== 'direct',
+        post.visibility === 'public',
+      );
+      await requestQuote(post);
+    },
+    /** Han contestado a la cita: se vuelve a enviar, sin contar como edición. */
+    quoteChanged: (post: LocalPost) =>
+      broadcast(
+        post.authorId,
+        post.id,
+        async (ctx) =>
+          new Update({
+            id: new URL(`#quote-updates/${randomUUID()}`, noteUri(ctx, post)),
+            actor: ctx.getActorUri(post.authorId),
+            object: await toNote(ctx, post),
+            ...audience(ctx, post),
+          }),
+        named(post),
         post.visibility !== 'direct',
         post.visibility === 'public',
       ),
     postUpdated: (post: LocalPost, previous: LocalPost['mentions']) => {
       // Si es privada, quien deja de estar mencionado no recibe el texto nuevo.
       const before = isOpen(post.visibility) ? previous.map((m) => m.actorUri) : [];
-      const everyone = new Set([...before, ...mentioned(post)]);
+      const everyone = new Set([...before, ...named(post)]);
       return broadcast(
         post.authorId,
         post.id,
@@ -783,7 +847,7 @@ export function createActivityPub(deps: FederationDependencies) {
             ...audience(ctx, post),
           });
         },
-        mentioned(post),
+        named(post),
         post.visibility !== 'direct',
         post.visibility === 'public',
       ),
@@ -801,6 +865,30 @@ export function createActivityPub(deps: FederationDependencies) {
       });
     },
   };
+
+  /** Pide permiso para citar, con la publicación que cita dentro. */
+  async function requestQuote(post: LocalPost): Promise<void> {
+    const { quote } = post;
+    if (quote?.state !== 'pending' || !quote.actorUri) return;
+    try {
+      const account = await deps.accounts.findByActorUri(quote.actorUri);
+      if (!account) return;
+      const { ctx, identifier, actorUri } = await localContext();
+      await ctx.sendActivity(
+        { identifier },
+        recipient(account),
+        new QuoteRequest({
+          id: new URL(QUOTE_REQUEST, noteUri(ctx, post)),
+          actor: actorUri,
+          object: new URL(quote.uri),
+          instrument: await toNote(ctx, post),
+        }),
+        { orderingKey: post.id },
+      );
+    } catch (error) {
+      logger.error('No se pudo pedir permiso para citar: {error}', { error });
+    }
+  }
 
   async function localContext() {
     const actor = await actors.find();

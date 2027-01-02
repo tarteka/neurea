@@ -196,7 +196,15 @@ are handled.
   authorization stops being served, a `Delete` goes to its author and our followers, and it is
   not granted again. Changing the setting does not revoke permissions already given.
 - To apps and push notifications a quote is reported as a mention.
-- Quoting others is not implemented yet.
+- Quoting: public and unlisted posts, own or from other servers, can be quoted; never in a
+  direct message. The note carries `quote` and `quoteUrl` plus a “RE: link” for software
+  without quotes. For someone else’s post a `QuoteRequest` is sent to its author; the post is
+  published straight away as pending. On `Accept` (the stamp must be on their server) it is
+  sent again with `quoteAuthorization`; on `Reject`, or if the stamp is deleted, it is sent
+  without `quote`, keeping only the link. Servers that never answer leave it pending.
+  Quoting yourself needs no permission.
+- The quoted author’s `canQuote` is not read beforehand: the button is always offered and a
+  refusal shows up afterwards. Apps cannot create quotes yet.
 
 ## Timelines, conversations and tags
 
