@@ -2,6 +2,13 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Arreglado
+
+- Las respuestas de una conversación vuelven a salir sangradas, hasta cuatro niveles.
+- En móvil, la flecha de volver ya no flota en mitad de la pantalla.
+
 ## 0.17.2 - 2027-01-02
 
 ### Cambiado

@@ -678,17 +678,34 @@ article.quote {
   object-fit: cover;
   border-radius: 8px;
 }
-.depth-1 {
-  margin-left: 1rem;
-}
-.depth-2 {
+/* Sangría de las conversaciones, hasta cuatro niveles. Pesa más que el margen general
+   de las tarjetas, al que se suma. */
+.shell main > .depth-1 {
   margin-left: 2rem;
 }
-.depth-3 {
+.shell main > .depth-2 {
   margin-left: 3rem;
 }
-.depth-4 {
+.shell main > .depth-3 {
   margin-left: 4rem;
+}
+.shell main > .depth-4 {
+  margin-left: 5rem;
+}
+/* En pantallas estrechas, pasos más cortos para que quepan las tarjetas. */
+@media (max-width: 30rem) {
+  .shell main > .depth-1 {
+    margin-left: 1.5rem;
+  }
+  .shell main > .depth-2 {
+    margin-left: 2rem;
+  }
+  .shell main > .depth-3 {
+    margin-left: 2.5rem;
+  }
+  .shell main > .depth-4 {
+    margin-left: 3rem;
+  }
 }
 /* Los enlaces del perfil: un recuadro aparte de la biografía, una fila cada uno. */
 .fields {
@@ -875,8 +892,9 @@ article.quote {
   .sidebar {
     padding-inline: 1rem;
   }
+  /* Sin pegarse arriba, pero la flecha de volver sigue colocándose dentro. */
   .shell > main > h1 {
-    position: static;
+    position: relative;
   }
 }
 
