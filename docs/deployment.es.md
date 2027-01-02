@@ -72,7 +72,7 @@ desde un clon del repositorio:
 
 ```bash
 git fetch --tags
-git checkout v0.15.0
+git checkout v0.15.1
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
 ```
 
