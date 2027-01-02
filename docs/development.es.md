@@ -223,6 +223,13 @@ pnpm restore backups\fediverso-FECHA.dump
 La copia contiene tus publicaciones, el hash de la contraseña y las claves
 cifradas: trátala como un secreto.
 
+## Web del proyecto
+
+La carpeta `site/` es la página pública, en inglés, español y euskera. Se publica en GitHub
+Pages con `.github/workflows/pages.yml` al subir cambios a `main`. Las imágenes no están en
+`site/`: el flujo las copia de `docs/images` y del icono del frontend. Para verla en local,
+cópialas en `site/img/` y sirve la carpeta `site/`.
+
 ## Problemas habituales
 
 - **El puerto 5432 está ocupado:** cambia `POSTGRES_PORT` y el puerto de las dos

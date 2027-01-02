@@ -1,0 +1,43 @@
+# Publica la web del proyecto (carpeta site/) en GitHub Pages.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/images/*.png
+      - frontend/public/favicon.svg
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Forgejo también lee .github/workflows: allí no hay nada que publicar.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # Las imágenes no se duplican en el repositorio: se copian al publicar.
+      - run: |
+          mkdir -p site/img
+          cp docs/images/inicio.png docs/images/perfil.png docs/images/acceso.png site/img/
+          cp frontend/public/favicon.svg site/img/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

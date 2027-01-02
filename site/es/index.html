@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Neurea: tu instancia personal en el Fediverso</title>
+    <meta
+      name="description"
+      content="Un servidor ligero de microblogging con ActivityPub para una sola cuenta, con tu propio dominio."
+    />
+    <link rel="icon" href="../img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="languages" aria-label="Idioma">
+        <details class="language">
+          <summary>Español</summary>
+          <div>
+            <a href="../" lang="en" hreflang="en">English</a>
+            <a href="./" aria-current="page">Español</a>
+            <a href="../eu/" lang="eu" hreflang="eu">Euskara</a>
+          </div>
+        </details>
+        <button
+          class="theme"
+          type="button"
+          aria-label="Cambiar entre claro y oscuro"
+          title="Cambiar entre claro y oscuro"
+          hidden
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle
+              cx="12"
+              cy="12"
+              r="9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+          </svg>
+        </button>
+      </nav>
+      <img class="logo" src="../img/favicon.svg" alt="" width="96" height="96" />
+      <h1>Neurea</h1>
+      <p class="lead">
+        Un servidor ligero de microblogging con ActivityPub para una sola cuenta: tu
+        propio rincón en el Fediverso, con tu propio dominio.
+      </p>
+      <p class="note">«Neurea» significa «la mía» en euskera.</p>
+      <p class="actions">
+        <a
+          class="button primary"
+          href="https://github.com/tarteka/neurea/blob/main/docs/deployment.es.md"
+          >Instalarlo</a
+        >
+        <a class="button" href="https://github.com/tarteka/neurea">Código fuente</a>
+      </p>
+    </header>
+
+    <main>
+      <figure>
+        <img
+          class="shot"
+          src="../img/inicio.png"
+          alt="Cronología de inicio con publicaciones de varias instancias, una encuesta y una imagen"
+        />
+      </figure>
+
+      <h2>Qué hace</h2>
+      <div class="cards">
+        <section class="card">
+          <h3>Escribir</h3>
+          <p>
+            Texto plano o Markdown, con vista previa de enlaces, emoticonos propios,
+            adjuntos y encuestas.
+          </p>
+        </section>
+        <section class="card">
+          <h3>Conectar</h3>
+          <p>
+            Sigue y te siguen mediante ActivityPub. Listas, etiquetas, relés y mensajes
+            directos agrupados por conversación.
+          </p>
+        </section>
+        <section class="card">
+          <h3>Tú decides</h3>
+          <p>
+            Filtros, moderación de cuentas y servidores, denuncias ante la instancia de la
+            cuenta y verificación en dos pasos.
+          </p>
+        </section>
+        <section class="card">
+          <h3>En el móvil</h3>
+          <p>
+            Instálalo desde el navegador y recibe notificaciones. Tiene una API compatible
+            con la de Mastodon para aplicaciones, todavía en pruebas.
+          </p>
+        </section>
+      </div>
+
+      <h2>Más de cerca</h2>
+      <div class="pair">
+        <figure>
+          <img
+            class="shot"
+            src="../img/perfil.png"
+            alt="Perfil con cabecera, campo verificado y contadores"
+          />
+          <figcaption>Perfil</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="../img/acceso.png" alt="Pantalla de acceso" />
+          <figcaption>Acceso</figcaption>
+        </figure>
+      </div>
+
+      <h2>Monta la tuya</h2>
+      <p>
+        Necesitas un servidor con Docker y un dominio, o alguien que la aloje por ti. La
+        <a href="https://github.com/tarteka/neurea/blob/main/docs/deployment.es.md"
+          >guía de despliegue</a
+        >
+        explica la instalación, cómo crear tu cuenta y cómo actualizar.
+      </p>
+      <p>
+        La interfaz está en español, euskera e inglés, y
+        <a href="https://github.com/tarteka/neurea/blob/main/CONTRIBUTING.es.md"
+          >puedes ayudar a traducirla</a
+        >.
+      </p>
+    </main>
+
+    <footer>
+      Software libre con licencia
+      <a href="https://github.com/tarteka/neurea/blob/main/LICENSE">GNU AGPL-3.0</a>. Esta
+      página no usa cookies ni analíticas propias.
+    </footer>
+  </body>
+</html>

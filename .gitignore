@@ -30,3 +30,6 @@ Thumbs.db
 
 # Copias de seguridad (contienen datos privados)
 backups/
+
+# Imágenes de la web del proyecto: las copia el flujo de publicación
+site/img/

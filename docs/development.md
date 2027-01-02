@@ -222,6 +222,13 @@ pnpm restore backups\fediverso-DATE.dump
 The backup contains your posts, the password hash and the encrypted keys: treat it as a
 secret.
 
+## Project website
+
+The `site/` folder is the public page, in English, Spanish and Basque. It is published to
+GitHub Pages by `.github/workflows/pages.yml` when changes reach `main`. The images are not
+in `site/`: the workflow copies them from `docs/images` and the frontend icon. To see it
+locally, copy them into `site/img/` and serve the `site/` folder.
+
 ## Common problems
 
 - **Port 5432 is taken:** change `POSTGRES_PORT` and the port of both URLs in `.env`.

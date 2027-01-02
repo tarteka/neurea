@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="eu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Neurea: zure instantzia pertsonala Fedibertsoan</title>
+    <meta
+      name="description"
+      content="ActivityPub bidezko mikroblogintza-zerbitzari arina, kontu bakar batentzat eta zure domeinuarekin."
+    />
+    <link rel="icon" href="../img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="languages" aria-label="Hizkuntza">
+        <details class="language">
+          <summary>Euskara</summary>
+          <div>
+            <a href="../" lang="en" hreflang="en">English</a>
+            <a href="../es/" lang="es" hreflang="es">Español</a>
+            <a href="./" aria-current="page">Euskara</a>
+          </div>
+        </details>
+        <button
+          class="theme"
+          type="button"
+          aria-label="Aldatu argia eta iluna"
+          title="Aldatu argia eta iluna"
+          hidden
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle
+              cx="12"
+              cy="12"
+              r="9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+          </svg>
+        </button>
+      </nav>
+      <img class="logo" src="../img/favicon.svg" alt="" width="96" height="96" />
+      <h1>Neurea</h1>
+      <p class="lead">
+        ActivityPub bidezko mikroblogintza-zerbitzari arina, kontu bakar batentzat: zure
+        txokoa Fedibertsoan, zure domeinuarekin.
+      </p>
+      <p class="actions">
+        <a
+          class="button primary"
+          href="https://github.com/tarteka/neurea/blob/main/docs/deployment.md"
+          >Instalatu (ingelesez)</a
+        >
+        <a class="button" href="https://github.com/tarteka/neurea">Iturburu-kodea</a>
+      </p>
+    </header>
+
+    <main>
+      <figure>
+        <img
+          class="shot"
+          src="../img/inicio.png"
+          alt="Hasierako denbora-lerroa: hainbat instantziatako bidalketak, inkesta bat eta irudi bat. Interfazea gaztelaniaz dago."
+        />
+      </figure>
+
+      <h2>Zer egiten du</h2>
+      <div class="cards">
+        <section class="card">
+          <h3>Idatzi</h3>
+          <p>
+            Testu arrunta edo Markdown, esteken aurrebista, zure emotikonoak, eranskinak
+            eta inkestak.
+          </p>
+        </section>
+        <section class="card">
+          <h3>Konektatu</h3>
+          <p>
+            Jarraitu eta jarrai zaitzatela ActivityPub bidez. Zerrendak, traolak, erreleak
+            eta elkarrizketaka bildutako mezu zuzenak.
+          </p>
+        </section>
+        <section class="card">
+          <h3>Zuk erabaki</h3>
+          <p>
+            Iragazkiak, kontuen eta zerbitzarien moderazioa, salaketak kontuaren
+            instantziari eta bi urratseko egiaztapena.
+          </p>
+        </section>
+        <section class="card">
+          <h3>Mugikorrean</h3>
+          <p>
+            Instalatu nabigatzailetik eta jaso jakinarazpenak. Mastodonekin bateragarria
+            den APIa du aplikazioentzat, oraindik probatzen.
+          </p>
+        </section>
+      </div>
+
+      <h2>Gertuagotik</h2>
+      <div class="pair">
+        <figure>
+          <img
+            class="shot"
+            src="../img/perfil.png"
+            alt="Profila: goiburua, egiaztatutako eremua eta kontagailuak"
+          />
+          <figcaption>Profila</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="../img/acceso.png" alt="Saioa hasteko pantaila" />
+          <figcaption>Saioa hasi</figcaption>
+        </figure>
+      </div>
+
+      <h2>Muntatu zurea</h2>
+      <p>
+        Docker duen zerbitzari bat eta domeinu bat behar dituzu, edo zure ordez ostatatuko
+        duen norbait.
+        <a href="https://github.com/tarteka/neurea/blob/main/docs/deployment.md"
+          >Hedapen-gidak</a
+        >
+        (ingelesez) instalazioa, kontua sortzea eta eguneratzea azaltzen ditu.
+      </p>
+      <p>
+        Interfazea euskaraz, gaztelaniaz eta ingelesez dago, eta
+        <a href="https://github.com/tarteka/neurea/blob/main/CONTRIBUTING.md"
+          >itzultzen lagun dezakezu</a
+        >.
+      </p>
+    </main>
+
+    <footer>
+      Software librea,
+      <a href="https://github.com/tarteka/neurea/blob/main/LICENSE">GNU AGPL-3.0</a>
+      lizentziapean. Orri honek ez du cookierik ez analitika propiorik erabiltzen.
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,222 @@
+/* Colores de la interfaz de Neurea (frontend/src/index.css). */
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f2f2f7, #09080f);
+  --bg: light-dark(#ffffff, #17161f);
+  --text: light-dark(#17171f, #ececf2);
+  --muted: light-dark(#5c5c70, #9d9db3);
+  --border: light-dark(#e1e1e9, #2c2c39);
+  --accent: light-dark(#0b6e5f, #5fd3bd);
+  --on-accent: light-dark(#ffffff, #06231e);
+  font:
+    1.0625rem/1.6 system-ui,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background: var(--canvas);
+  color: var(--text);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+header,
+main,
+footer {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+header {
+  text-align: center;
+}
+.languages {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  font-size: 0.95rem;
+}
+.language {
+  position: relative;
+  text-align: left;
+}
+.language summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  cursor: pointer;
+  list-style: none;
+}
+.language summary::-webkit-details-marker {
+  display: none;
+}
+.language summary::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.2rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.language div {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  min-width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+}
+.language a {
+  display: block;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.language a:hover {
+  background: var(--canvas);
+}
+.language [aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.theme {
+  display: inline-flex;
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.theme[hidden] {
+  display: none;
+}
+.logo {
+  width: 6rem;
+  height: 6rem;
+  margin-top: 1.5rem;
+}
+h1 {
+  margin: 0.5rem 0 0;
+  font-size: 2.75rem;
+  line-height: 1.2;
+}
+h2 {
+  margin: 3rem 0 1rem;
+  font-size: 1.4rem;
+}
+h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+.lead {
+  max-width: 38rem;
+  margin: 0.75rem auto 0;
+  font-size: 1.2rem;
+}
+.note {
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0 2rem;
+}
+.button {
+  padding: 0.6rem 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+figure {
+  margin: 0;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+.shot {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+figcaption {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.cards,
+.pair {
+  display: grid;
+  gap: 1rem;
+}
+/* Siempre por parejas, para que no quede una tarjeta suelta. */
+@media (min-width: 36rem) {
+  .cards,
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Las capturas no miden lo mismo: se recortan por abajo a la misma proporción. */
+.pair .shot {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
+.card {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+}
+.card p {
+  margin: 0;
+}
+
+footer {
+  margin-top: 3rem;
+  padding-block: 1.5rem 2.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
