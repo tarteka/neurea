@@ -43,6 +43,7 @@ import { LanguagePicker } from './LanguagePicker';
 import { Picker } from '../../shared/components/Picker';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const MAX_FIELDS = 4;
 
 export function SettingsPage() {
   useDocumentTitle(t('nav.settings'));
@@ -196,10 +197,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const [quotePolicy, setQuotePolicy] = useState(profile.quotePolicy);
   const [message, setMessage] = useState('');
   const [fields, setFields] = useState(() =>
-    Array.from({ length: 4 }, (_, i) => ({
-      name: profile.fields[i]?.name ?? '',
-      value: profile.fields[i]?.value ?? '',
-    })),
+    profile.fields.map(({ name, value }) => ({ name, value })),
   );
   const change = (at: number, key: 'name' | 'value', text: string) =>
     setFields((all) => all.map((f, i) => (i === at ? { ...f, [key]: text } : f)));
@@ -231,50 +229,53 @@ function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <form className="card stack" onSubmit={submit} aria-labelledby="profile-title">
       <h2 id="profile-title">{t('nav.profile')}</h2>
-      <div className="field">
-        <label htmlFor="profile-name">{t('settings.name')}</label>
-        <div className="emoji-field">
-          <input
-            id="profile-name"
-            ref={nameRef}
-            value={displayName}
-            maxLength={50}
-            onChange={(event) => setDisplayName(event.target.value)}
-          />
-          <EmojiPicker
-            target={t('emoji.forName')}
-            onPick={(emoji) =>
-              setDisplayName(insertAt(nameRef.current, displayName, emoji))
-            }
-          />
+      <section className="group stack" aria-labelledby="profile-you">
+        <h3 id="profile-you">{t('settings.aboutYou')}</h3>
+        <div className="field">
+          <label htmlFor="profile-name">{t('settings.name')}</label>
+          <div className="emoji-field">
+            <input
+              id="profile-name"
+              ref={nameRef}
+              value={displayName}
+              maxLength={50}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+            <EmojiPicker
+              target={t('emoji.forName')}
+              onPick={(emoji) =>
+                setDisplayName(insertAt(nameRef.current, displayName, emoji))
+              }
+            />
+          </div>
         </div>
-      </div>
-      <div className="field">
-        <label htmlFor="profile-bio">{t('settings.bio')}</label>
-        <div className="emoji-field">
-          <textarea
-            id="profile-bio"
-            ref={bioRef}
-            rows={4}
-            value={bio}
-            maxLength={500}
-            onChange={(event) => setBio(event.target.value)}
-          />
-          <EmojiPicker
-            target={t('emoji.forBio')}
-            onPick={(emoji) => setBio(insertAt(bioRef.current, bio, emoji))}
-          />
+        <div className="field">
+          <label htmlFor="profile-bio">{t('settings.bio')}</label>
+          <div className="emoji-field">
+            <textarea
+              id="profile-bio"
+              ref={bioRef}
+              rows={4}
+              value={bio}
+              maxLength={500}
+              onChange={(event) => setBio(event.target.value)}
+            />
+            <EmojiPicker
+              target={t('emoji.forBio')}
+              onPick={(emoji) => setBio(insertAt(bioRef.current, bio, emoji))}
+            />
+          </div>
         </div>
-      </div>
-      <fieldset className="stack">
-        <legend>{t('settings.fields')}</legend>
+      </section>
+      <section className="group stack" aria-labelledby="profile-fields">
+        <h3 id="profile-fields">{t('settings.fields')}</h3>
         <p className="muted">
           {t('settings.verifyBefore')}{' '}
           <code>{`${window.location.origin}/@${profile.username}`}</code>{' '}
           {t('settings.verifyWith')} <code>rel="me"</code>. {t('settings.verifyAfter')}
         </p>
         {fields.map((field, i) => (
-          <div key={i} className="actions">
+          <div key={i} className="actions profile-field">
             <div className="emoji-field">
               <input
                 ref={(node) => {
@@ -307,30 +308,50 @@ function ProfileForm({ profile }: { profile: Profile }) {
             {profile.fields.some(
               (saved) => saved.verifiedAt && saved.value === field.value,
             ) && <span>✓ {t('profile.verified')}</span>}
+            <button
+              type="button"
+              aria-label={t('settings.fieldRemove', { n: i + 1 })}
+              onClick={() => setFields((all) => all.filter((_, at) => at !== i))}
+            >
+              {t('common.remove')}
+            </button>
           </div>
         ))}
-      </fieldset>
-      <label className="choice">
-        <input
-          type="checkbox"
-          checked={manual}
-          onChange={(event) => setManual(event.target.checked)}
-        />
-        {t('settings.approve')}
-      </label>
-      <div className="field">
-        <label htmlFor="profile-quotes">{t('settings.quotePolicy')}</label>
-        <select
-          id="profile-quotes"
-          value={quotePolicy}
-          onChange={(event) => setQuotePolicy(event.target.value as QuotePolicy)}
-        >
-          <option value="anyone">{t('settings.quoteAnyone')}</option>
-          <option value="followers">{t('settings.quoteFollowers')}</option>
-          <option value="nobody">{t('settings.quoteNobody')}</option>
-        </select>
-        <p className="muted">{t('settings.quoteHint')}</p>
-      </div>
+        {fields.length < MAX_FIELDS ? (
+          <button
+            type="button"
+            onClick={() => setFields((all) => [...all, { name: '', value: '' }])}
+          >
+            {t('settings.fieldAdd')}
+          </button>
+        ) : (
+          <p className="muted">{t('settings.fieldsFull', { max: MAX_FIELDS })}</p>
+        )}
+      </section>
+      <section className="group stack" aria-labelledby="profile-audience">
+        <h3 id="profile-audience">{t('settings.audience')}</h3>
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={manual}
+            onChange={(event) => setManual(event.target.checked)}
+          />
+          {t('settings.approve')}
+        </label>
+        <div className="field">
+          <label htmlFor="profile-quotes">{t('settings.quotePolicy')}</label>
+          <select
+            id="profile-quotes"
+            value={quotePolicy}
+            onChange={(event) => setQuotePolicy(event.target.value as QuotePolicy)}
+          >
+            <option value="anyone">{t('settings.quoteAnyone')}</option>
+            <option value="followers">{t('settings.quoteFollowers')}</option>
+            <option value="nobody">{t('settings.quoteNobody')}</option>
+          </select>
+          <p className="muted">{t('settings.quoteHint')}</p>
+        </div>
+      </section>
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit">

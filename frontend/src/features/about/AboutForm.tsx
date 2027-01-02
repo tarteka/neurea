@@ -52,26 +52,29 @@ export function AboutForm() {
       <p className="muted">
         {t('about.formHint')} <Link to="/acerca">{t('about.seeIt')}</Link>
       </p>
-      <label>
-        {t('about.textField')}
-        <textarea
-          rows={6}
-          value={settings.about}
-          maxLength={10000}
-          onChange={(event) => change({ about: event.target.value })}
-        />
-      </label>
-      <label>
-        {t('about.email')}
-        <input
-          type="email"
-          value={settings.contactEmail}
-          maxLength={254}
-          onChange={(event) => change({ contactEmail: event.target.value })}
-        />
-      </label>
-      <fieldset className="stack">
-        <legend>{t('about.rules')}</legend>
+      <section className="group stack" aria-labelledby="about-intro">
+        <h3 id="about-intro">{t('about.introGroup')}</h3>
+        <label>
+          {t('about.textField')}
+          <textarea
+            rows={6}
+            value={settings.about}
+            maxLength={10000}
+            onChange={(event) => change({ about: event.target.value })}
+          />
+        </label>
+        <label>
+          {t('about.email')}
+          <input
+            type="email"
+            value={settings.contactEmail}
+            maxLength={254}
+            onChange={(event) => change({ contactEmail: event.target.value })}
+          />
+        </label>
+      </section>
+      <section className="group stack" aria-labelledby="about-rules">
+        <h3 id="about-rules">{t('about.rules')}</h3>
         {rules.map((rule, i) => (
           <div key={i} className="rule-row">
             {/* El campo ya se anuncia como «Regla N». */}
@@ -124,15 +127,18 @@ export function AboutForm() {
         >
           {t('about.addRule')}
         </button>
-      </fieldset>
-      <label className="choice">
-        <input
-          type="checkbox"
-          checked={settings.showModeration}
-          onChange={(event) => change({ showModeration: event.target.checked })}
-        />
-        {t('about.showModeration')}
-      </label>
+      </section>
+      <section className="group stack" aria-labelledby="about-servers">
+        <h3 id="about-servers">{t('about.serversGroup')}</h3>
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={settings.showModeration}
+            onChange={(event) => change({ showModeration: event.target.checked })}
+          />
+          {t('about.showModeration')}
+        </label>
+      </section>
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>

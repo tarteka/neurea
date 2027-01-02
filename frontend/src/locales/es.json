@@ -69,7 +69,9 @@
     "serversHidden": "Esta instancia no publica a quién modera.",
     "noServers": "No hay ningún servidor moderado.",
     "website": "Web de Neurea",
-    "websiteUrl": "https://tarteka.github.io/neurea/es/"
+    "websiteUrl": "https://tarteka.github.io/neurea/es/",
+    "introGroup": "Presentación y contacto",
+    "serversGroup": "Servidores moderados"
   },
   "measure": {
     "blocked": "Bloqueado",
@@ -308,7 +310,10 @@
     "name": "Nombre de la instancia",
     "description": "Descripción (se ve en la pantalla de acceso)",
     "maxLength": "Caracteres por publicación (de 100 a 10000)",
-    "save": "Guardar instancia"
+    "save": "Guardar instancia",
+    "logoGroup": "Logo",
+    "identityGroup": "Nombre y descripción",
+    "postsGroup": "Publicaciones"
   },
   "profile": {
     "edit": "Editar perfil",
@@ -354,7 +359,12 @@
     "quoteAnyone": "Cualquiera",
     "quoteFollowers": "Solo quien me sigue",
     "quoteNobody": "Nadie",
-    "quoteHint": "Vale para tus publicaciones públicas y no listadas. Las demás no se pueden citar."
+    "quoteHint": "Vale para tus publicaciones públicas y no listadas. Las demás no se pueden citar.",
+    "aboutYou": "Sobre ti",
+    "audience": "Seguidores y citas",
+    "fieldAdd": "Añadir campo",
+    "fieldRemove": "Quitar el campo {{n}}",
+    "fieldsFull": "Máximo {{max}} campos."
   },
   "language": {
     "auto": "El del navegador"

@@ -69,7 +69,9 @@
     "serversHidden": "This instance does not publish who it moderates.",
     "noServers": "No servers are moderated.",
     "website": "Neurea website",
-    "websiteUrl": "https://tarteka.github.io/neurea/"
+    "websiteUrl": "https://tarteka.github.io/neurea/",
+    "introGroup": "Introduction and contact",
+    "serversGroup": "Moderated servers"
   },
   "measure": {
     "blocked": "Blocked",
@@ -308,7 +310,10 @@
     "name": "Instance name",
     "description": "Description (shown on the sign-in screen)",
     "maxLength": "Characters per post (100 to 10000)",
-    "save": "Save instance"
+    "save": "Save instance",
+    "logoGroup": "Logo",
+    "identityGroup": "Name and description",
+    "postsGroup": "Posts"
   },
   "profile": {
     "edit": "Edit profile",
@@ -354,7 +359,12 @@
     "quoteAnyone": "Anyone",
     "quoteFollowers": "Only my followers",
     "quoteNobody": "Nobody",
-    "quoteHint": "Applies to your public and unlisted posts. The rest cannot be quoted."
+    "quoteHint": "Applies to your public and unlisted posts. The rest cannot be quoted.",
+    "aboutYou": "About you",
+    "audience": "Followers and quotes",
+    "fieldAdd": "Add field",
+    "fieldRemove": "Remove field {{n}}",
+    "fieldsFull": "Up to {{max}} fields."
   },
   "language": {
     "auto": "Same as the browser"

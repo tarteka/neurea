@@ -69,7 +69,9 @@
     "serversHidden": "Instantzia honek ez du argitaratzen nor moderatzen duen.",
     "noServers": "Ez dago moderatutako zerbitzaririk.",
     "website": "Neurearen webgunea",
-    "websiteUrl": "https://tarteka.github.io/neurea/eu/"
+    "websiteUrl": "https://tarteka.github.io/neurea/eu/",
+    "introGroup": "Aurkezpena eta kontaktua",
+    "serversGroup": "Moderatutako zerbitzariak"
   },
   "measure": {
     "blocked": "Blokeatuta",
@@ -308,7 +310,10 @@
     "name": "Instantziaren izena",
     "description": "Deskribapena (sarrerako pantailan ikusten da)",
     "maxLength": "Karaktereak bidalketa bakoitzeko (100etik 10000ra)",
-    "save": "Gorde instantzia"
+    "save": "Gorde instantzia",
+    "logoGroup": "Logotipoa",
+    "identityGroup": "Izena eta deskribapena",
+    "postsGroup": "Argitalpenak"
   },
   "profile": {
     "edit": "Editatu profila",
@@ -354,7 +359,12 @@
     "quoteAnyone": "Edonork",
     "quoteFollowers": "Nire jarraitzaileek bakarrik",
     "quoteNobody": "Inork ez",
-    "quoteHint": "Zure argitalpen publiko eta zerrendatu gabeentzat balio du. Gainerakoak ezin dira aipatu."
+    "quoteHint": "Zure argitalpen publiko eta zerrendatu gabeentzat balio du. Gainerakoak ezin dira aipatu.",
+    "aboutYou": "Zuri buruz",
+    "audience": "Jarraitzaileak eta aipuak",
+    "fieldAdd": "Gehitu eremua",
+    "fieldRemove": "Kendu {{n}}. eremua",
+    "fieldsFull": "Gehienez {{max}} eremu."
   },
   "language": {
     "auto": "Nabigatzailearena"

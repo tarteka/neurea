@@ -1278,6 +1278,24 @@ input[type='checkbox'] {
 ::placeholder {
   color: var(--muted);
 }
+/* Apartados de un formulario largo: una raya y su título. */
+.group {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.group > h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--accent);
+}
+/* Cada nombre con su enlace. */
+.stack .profile-field {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
 fieldset.stack,
 fieldset.card {
   border-color: var(--border);

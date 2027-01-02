@@ -2,6 +2,14 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Cambiado
+
+- Los formularios del perfil, la instancia y «Acerca de» se dividen en apartados; cada campo del
+  perfil con su enlace va en un recuadro.
+- En el perfil solo se ven los campos en uso, con botones para añadir y quitar (máximo 4).
+
 ## 0.15.1 - 2027-01-02
 
 ### Cambiado
