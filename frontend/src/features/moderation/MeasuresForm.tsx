@@ -5,6 +5,7 @@ import { ConfirmButton } from '../../shared/components/ConfirmButton';
 import { ErrorMessage } from '../../shared/components/Status';
 import type { Measures } from './api';
 import { t } from '../../shared/i18n';
+import { showToast } from '../../shared/toast';
 
 const OPTIONS: [keyof Measures, string][] = [
   ['silenced', t('moderation.silenceOption')],
@@ -42,6 +43,7 @@ export function MeasuresForm({ initial, reason, onSave }: MeasuresFormProps) {
     await onSave(measures, text);
     setSaved(measures);
     setSavedText(text);
+    showToast(t('common.saved'));
   }
   const plain = () =>
     void save().catch((cause: unknown) => setError(errorMessage(cause)));
@@ -52,6 +54,8 @@ export function MeasuresForm({ initial, reason, onSave }: MeasuresFormProps) {
         <label key={key} className="choice">
           <input
             type="checkbox"
+            role="switch"
+            className="switch"
             checked={measures[key]}
             onChange={(event) =>
               setMeasures({ ...measures, [key]: event.target.checked })

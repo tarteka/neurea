@@ -163,6 +163,8 @@ function Members({ id, initial, following, onChange }: MembersProps) {
         <label key={account.id} className="choice">
           <input
             type="checkbox"
+            role="switch"
+            className="switch"
             checked={members.has(account.id)}
             onChange={(event) => void toggle(account.id, event.target.checked)}
           />

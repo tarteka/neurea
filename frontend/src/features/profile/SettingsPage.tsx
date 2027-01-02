@@ -42,6 +42,7 @@ import { useProfile } from './profile-context';
 import { t } from '../../shared/i18n';
 import { LanguagePicker } from './LanguagePicker';
 import { Picker } from '../../shared/components/Picker';
+import { showToast } from '../../shared/toast';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const MAX_FIELDS = 4;
@@ -201,7 +202,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const [bio, setBio] = useState(profile.bio);
   const [manual, setManual] = useState(profile.manuallyApprovesFollowers);
   const [quotePolicy, setQuotePolicy] = useState(profile.quotePolicy);
-  const [message, setMessage] = useState('');
   const [fields, setFields] = useState(() =>
     profile.fields.map(({ name, value }) => ({ name, value })),
   );
@@ -214,7 +214,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    setMessage('');
     setError('');
     try {
       setProfile(
@@ -226,7 +225,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           fields,
         }),
       );
-      setMessage(t('settings.profileSaved'));
+      showToast(t('settings.profileSaved'));
     } catch (cause) {
       setError(errorMessage(cause));
     }
@@ -339,6 +338,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
         <label className="choice">
           <input
             type="checkbox"
+            role="switch"
+            className="switch"
             checked={manual}
             onChange={(event) => setManual(event.target.checked)}
           />
@@ -359,7 +360,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
         </div>
       </section>
       {error && <ErrorMessage message={error} />}
-      <p role="status">{message}</p>
       <button className="primary" type="submit">
         <Icon name="check" />
         {t('common.save')}
@@ -398,11 +398,7 @@ function AvatarForm({ profile }: { profile: Profile }) {
   return (
     <section className="card stack" aria-labelledby="avatar-title">
       <h2 id="avatar-title">{t('settings.avatar')}</h2>
-      <Avatar
-        url={profile.avatarUrl}
-        name={profile.displayName || profile.username}
-        size="large"
-      />
+      <Avatar url={profile.avatarUrl} size="large" />
       <label>
         {t('settings.avatarNew')}
         <input

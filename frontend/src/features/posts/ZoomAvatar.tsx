@@ -7,7 +7,7 @@ import { ImageViewer } from './ImageViewer';
 export function ZoomAvatar({ url, name }: { url: string | null; name: string }) {
   const [open, setOpen] = useState(false);
   // Sin imagen no hay nada que ampliar.
-  if (!url) return <Avatar url={url} name={name} size="large" />;
+  if (!url) return <Avatar url={url} size="large" />;
   return (
     <>
       <button
@@ -17,7 +17,7 @@ export function ZoomAvatar({ url, name }: { url: string | null; name: string }) 
         title={t('media.enlargeAvatar')}
         onClick={() => setOpen(true)}
       >
-        <Avatar url={url} name={name} size="large" />
+        <Avatar url={url} size="large" />
       </button>
       {open && (
         <ImageViewer

@@ -58,12 +58,7 @@ function ModeratedRow(props: {
   const name = item.displayName || item.label;
   return (
     <li>
-      {item.kind === 'account' && (
-        <Avatar
-          url={item.avatarUrl ?? null}
-          name={item.displayName || item.label.slice(1)}
-        />
-      )}
+      {item.kind === 'account' && <Avatar url={item.avatarUrl ?? null} />}
       <div className="row-name">
         {item.accountId ? (
           <Link to={`/cuentas/${item.accountId}`}>

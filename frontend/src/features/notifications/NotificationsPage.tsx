@@ -225,7 +225,7 @@ function NoticeText({ notice }: { notice: Notice }) {
   return (
     <section className={notice.read ? 'notice' : 'notice unread'}>
       <div className="notice-head">
-        <Avatar url={account.avatarUrl} name={account.displayName || account.handle} />
+        <Avatar url={account.avatarUrl} />
         <p>
           <Link to={`/cuentas/${account.id}`}>
             <strong>

@@ -149,10 +149,7 @@ export function MentionTextarea({ ref, value, onChange, onKeyDown, ...rest }: Pr
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(account)}
             >
-              <Avatar
-                url={account.avatarUrl}
-                name={account.displayName || account.handle}
-              />
+              <Avatar url={account.avatarUrl} />
               <span>
                 <strong>
                   <Emojified

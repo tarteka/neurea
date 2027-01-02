@@ -78,7 +78,7 @@ export function PostCard(props: PostCardProps) {
       <header>
         {/* Repite el enlace del nombre: fuera del tabulador y del lector de pantalla. */}
         <Link to={profileUrl} tabIndex={-1} aria-hidden="true">
-          <Avatar url={post.author.avatarUrl} name={name} />
+          <Avatar url={post.author.avatarUrl} />
         </Link>
         <div>
           <Link to={profileUrl} className="name">

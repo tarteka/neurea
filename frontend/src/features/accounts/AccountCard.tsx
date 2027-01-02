@@ -91,7 +91,7 @@ export function AccountCard(props: AccountCardProps) {
         {full ? (
           <ZoomAvatar url={account.avatarUrl} name={name} />
         ) : (
-          <Avatar url={account.avatarUrl} name={name} />
+          <Avatar url={account.avatarUrl} />
         )}
         <div>
           {full ? (

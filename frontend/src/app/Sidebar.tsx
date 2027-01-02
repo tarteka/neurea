@@ -52,8 +52,6 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
     return () => controller.abort();
   }, [pathname]);
 
-  const name = profile ? profile.displayName || profile.username : '';
-
   return (
     <header
       className={open ? 'sidebar open' : 'sidebar'}
@@ -115,7 +113,7 @@ export function Sidebar({ onCompose, onLogout }: SidebarProps) {
                 aria-label={t('nav.profile')}
                 title={t('nav.profileOf', { username: profile.username })}
               >
-                <Avatar url={profile.avatarUrl} name={name} />
+                <Avatar url={profile.avatarUrl} />
               </NavLink>
             )}
           </div>

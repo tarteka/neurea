@@ -66,12 +66,14 @@ export function PollFields(props: { value: NewPoll; onChange(value: NewPoll): vo
             onPick={(expiresIn) => onChange({ ...value, expiresIn })}
           />
         </span>
-        <label>
+        <label className="choice">
           <input
             type="checkbox"
+            role="switch"
+            className="switch"
             checked={value.multiple}
             onChange={(event) => onChange({ ...value, multiple: event.target.checked })}
-          />{' '}
+          />
           {t('poll.multiple')}
         </label>
       </div>

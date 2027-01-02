@@ -104,7 +104,7 @@ export function HoverCard({
     >
       <div className="stack">
         <Link to={`/cuentas/${account.id}`} className="hover-who">
-          <Avatar url={account.avatarUrl} name={name} />
+          <Avatar url={account.avatarUrl} />
           <span>
             <strong>
               <Emojified text={name} emojis={account.emojis ?? []} />

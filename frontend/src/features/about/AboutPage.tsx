@@ -48,7 +48,7 @@ export function AboutPage() {
         <section className="card stack" aria-labelledby="about-contact">
           <h2 id="about-contact">{t('about.contact')}</h2>
           <div className="contact">
-            <Avatar url={contact.avatarUrl} name={name} />
+            <Avatar url={contact.avatarUrl} />
             <div>
               <strong>
                 <Emojified text={name} />

@@ -4,10 +4,10 @@ import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { type AboutSettings, getAboutSettings, saveAboutSettings } from './api';
 import { t } from '../../shared/i18n';
+import { showToast } from '../../shared/toast';
 
 export function AboutForm() {
   const [settings, setSettings] = useState<AboutSettings | null>(null);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +21,6 @@ export function AboutForm() {
 
   if (!settings) return error ? <ErrorMessage message={error} /> : null;
   const change = (changes: Partial<AboutSettings>) => {
-    setMessage('');
     setSettings({ ...settings, ...changes });
   };
   const { rules } = settings;
@@ -34,11 +33,10 @@ export function AboutForm() {
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     setBusy(true);
-    setMessage('');
     setError('');
     try {
       await saveAboutSettings(settings!);
-      setMessage(t('common.saved'));
+      showToast(t('common.saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -133,6 +131,8 @@ export function AboutForm() {
         <label className="choice">
           <input
             type="checkbox"
+            role="switch"
+            className="switch"
             checked={settings.showModeration}
             onChange={(event) => change({ showModeration: event.target.checked })}
           />
@@ -140,7 +140,6 @@ export function AboutForm() {
         </label>
       </section>
       {error && <ErrorMessage message={error} />}
-      <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>
         {t('about.save')}
       </button>

@@ -13,6 +13,7 @@ import {
 } from './api';
 import { useLoad } from './useLoad';
 import { t } from '../../shared/i18n';
+import { showToast } from '../../shared/toast';
 
 export function FollowedTagsPage() {
   useDocumentTitle(t('tags.title'));
@@ -36,12 +37,10 @@ interface FormsProps {
 function Forms({ state, onChange, onError }: FormsProps) {
   const [tag, setTag] = useState('');
   const [servers, setServers] = useState(state.servers.join(', '));
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
-    setMessage('');
     onError('');
     try {
       await action();
@@ -64,7 +63,7 @@ function Forms({ state, onChange, onError }: FormsProps) {
     event.preventDefault();
     void run(async () => {
       onChange(await setTagServers(servers.split(/[\s,]+/).filter(Boolean)));
-      setMessage(t('tags.serversSaved'));
+      showToast(t('tags.serversSaved'));
     });
   };
 
@@ -75,7 +74,7 @@ function Forms({ state, onChange, onError }: FormsProps) {
       const errors = failed.length
         ? ` ${t('tags.failed', { servers: failed.join(', ') })}`
         : '';
-      setMessage(`${found}${errors}`);
+      showToast(`${found}${errors}`);
     });
 
   return (
@@ -165,7 +164,6 @@ function Forms({ state, onChange, onError }: FormsProps) {
           },
         ]}
       />
-      <p role="status">{message}</p>
     </>
   );
 }

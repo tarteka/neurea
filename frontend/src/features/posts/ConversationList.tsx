@@ -45,7 +45,6 @@ function ConversationCard(props: {
   const { key, people, messages, last } = props.conversation;
   const [open, setOpen] = useState(() => opened.has(key));
   const first = people[0];
-  const firstName = first?.account?.displayName || first?.handle || '';
 
   function toggle() {
     if (open) opened.delete(key);
@@ -56,7 +55,7 @@ function ConversationCard(props: {
   return (
     <section className={open ? 'conversation open' : 'conversation'}>
       <button type="button" aria-expanded={open} onClick={toggle}>
-        <Avatar url={first?.account?.avatarUrl ?? null} name={firstName} />
+        <Avatar url={first?.account?.avatarUrl ?? null} />
         <span className="conversation-text">
           <span className="conversation-people">
             {people.length === 0 && t('messages.onlyYou')}

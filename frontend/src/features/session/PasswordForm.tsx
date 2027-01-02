@@ -4,9 +4,9 @@ import { Icon } from '../../shared/components/Icon';
 import { ErrorMessage } from '../../shared/components/Status';
 import { changePassword } from './api';
 import { t } from '../../shared/i18n';
+import { showToast } from '../../shared/toast';
 
 export function PasswordForm() {
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -15,7 +15,6 @@ export function PasswordForm() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const next = String(data.get('next'));
-    setMessage('');
     setError('');
     if (next !== String(data.get('repeat'))) {
       setError(t('password.mismatch'));
@@ -25,7 +24,7 @@ export function PasswordForm() {
     try {
       await changePassword(String(data.get('current')), next);
       form.reset();
-      setMessage(t('password.changed'));
+      showToast(t('password.changed'));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -56,7 +55,6 @@ export function PasswordForm() {
         <input name="repeat" type="password" autoComplete="new-password" required />
       </label>
       {error && <ErrorMessage message={error} />}
-      <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>
         <Icon name="check" />
         {t('password.change')}

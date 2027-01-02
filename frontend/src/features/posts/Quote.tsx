@@ -53,7 +53,7 @@ function Quoted({ post }: { post: QuotedPost }) {
       }}
     >
       <header>
-        <Avatar url={author.avatarUrl} name={name} />
+        <Avatar url={author.avatarUrl} />
         <div>
           <Link to={profile} className="name">
             <strong>

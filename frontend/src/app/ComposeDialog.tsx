@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useEffect, useRef } from 'react';
 import { Icon } from '../shared/components/Icon';
-import type { Post } from '../features/posts/api';
 import { PostComposer } from '../features/posts/PostComposer';
 import { announcePublished } from '../features/posts/published';
 import { t } from '../shared/i18n';
+import { showToast } from '../shared/toast';
 
 interface ComposeDialogProps {
   open: boolean;
@@ -14,9 +13,6 @@ interface ComposeDialogProps {
 /** «Nueva publicación». Al cerrar se conserva el borrador. */
 export function ComposeDialog({ open, onClose }: ComposeDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { key } = useLocation();
-  // El aviso dura hasta que se cambia de página.
-  const [sent, setSent] = useState<{ post: Post; key: string } | null>(null);
 
   useEffect(() => {
     const element = dialog.current;
@@ -51,19 +47,16 @@ export function ComposeDialog({ open, onClose }: ComposeDialogProps) {
         <PostComposer
           onPublished={(post) => {
             announcePublished(post);
-            setSent({ post, key });
+            showToast(
+              post.visibility === 'direct'
+                ? t('compose.messageSent')
+                : t('compose.published'),
+              { to: `/publicaciones/${post.id}`, label: t('common.view') },
+            );
             onClose();
           }}
         />
       </dialog>
-      {sent?.key === key && (
-        <p role="status" className="toast">
-          {sent.post.visibility === 'direct'
-            ? t('compose.messageSent')
-            : t('compose.published')}{' '}
-          <Link to={`/publicaciones/${sent.post.id}`}>{t('common.view')}</Link>
-        </p>
-      )}
     </>
   );
 }

@@ -3,10 +3,10 @@ import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { t } from '../../shared/i18n';
 import { getHideBots, setHideBots } from './api';
+import { showToast } from '../../shared/toast';
 
 export function BotsForm() {
   const [hide, setHide] = useState<boolean | null>(null);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -21,12 +21,11 @@ export function BotsForm() {
   }, []);
 
   async function change(next: boolean) {
-    setMessage('');
     setError('');
     try {
       await setHideBots(next);
       setHide(next);
-      setMessage(t('bots.saved'));
+      showToast(t('bots.saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     }
@@ -39,6 +38,8 @@ export function BotsForm() {
       <label className="choice">
         <input
           type="checkbox"
+          role="switch"
+          className="switch"
           checked={hide ?? false}
           disabled={hide === null}
           onChange={(event) => void change(event.target.checked)}
@@ -46,7 +47,6 @@ export function BotsForm() {
         {t('bots.hide')}
       </label>
       {error && <ErrorMessage message={error} />}
-      <p role="status">{message}</p>
     </section>
   );
 }

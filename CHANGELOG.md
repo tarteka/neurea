@@ -2,6 +2,17 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- Al guardar o publicar sale un aviso arriba a la derecha.
+
+### Cambiado
+
+- Las cuentas sin imagen muestran un avatar propio en lugar de la inicial del nombre.
+- Las casillas de sí o no son ahora interruptores. Las de votar en una encuesta siguen igual.
+
 ## 0.17.3 - 2027-01-02
 
 ### Arreglado

@@ -3,12 +3,12 @@ import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { getRetention, setRetention } from './api';
 import { t } from '../../shared/i18n';
+import { showToast } from '../../shared/toast';
 
 const MAX_DAYS = 3650;
 
 export function RetentionForm() {
   const [days, setDays] = useState('');
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -24,11 +24,10 @@ export function RetentionForm() {
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    setMessage('');
     setError('');
     try {
       await setRetention(Number(days));
-      setMessage(t('retention.saved'));
+      showToast(t('retention.saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     }
@@ -50,7 +49,6 @@ export function RetentionForm() {
         />
       </label>
       {error && <ErrorMessage message={error} />}
-      <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={days === ''}>
         {t('retention.save')}
       </button>

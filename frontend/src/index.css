@@ -544,6 +544,15 @@ button:disabled {
   color: var(--on-accent);
   font-weight: 700;
 }
+.avatar-wave {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+.avatar-dot {
+  fill: var(--accent);
+}
 .avatar-large {
   width: 5rem;
   height: 5rem;
@@ -1011,16 +1020,37 @@ button.to-top > .icon {
   width: 1.4rem;
   height: 1.4rem;
 }
-.toast {
+/* Avisos flotantes, arriba a la derecha. */
+.toasts {
   position: fixed;
-  z-index: 2;
-  left: 1rem;
-  bottom: 1rem;
-  margin: 0;
-  padding: 0.75rem 1rem;
+  z-index: 3;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
   border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
   border-radius: 0.6rem;
   background: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+  pointer-events: auto;
+}
+.toast > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.toast > svg {
+  flex: none;
+  color: var(--accent);
 }
 @media (max-width: 52rem) {
   .shell > main {
@@ -1909,7 +1939,10 @@ a.server-link > .icon {
   min-width: 0;
 }
 
-/* Interruptor: lo que marca se aplica al momento, sin «Guardar». */
+/* Interruptor: las casillas de sí o no. */
+.choice:has(> .switch) {
+  gap: 0.75rem;
+}
 .switch-row {
   flex-direction: row;
   align-items: center;

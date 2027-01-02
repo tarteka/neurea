@@ -126,7 +126,7 @@ export function RemotePostCard(props: { post: RemotePost }) {
         {/* Repite el enlace del nombre: fuera del tabulador y del lector de pantalla. */}
         <AccountHover id={author.id}>
           <Link to={`/cuentas/${author.id}`} tabIndex={-1} aria-hidden="true">
-            <Avatar url={author.avatarUrl} name={name} />
+            <Avatar url={author.avatarUrl} />
           </Link>
         </AccountHover>
         <div>

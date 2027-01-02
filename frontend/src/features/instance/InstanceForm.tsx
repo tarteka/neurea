@@ -4,6 +4,7 @@ import { ErrorMessage } from '../../shared/components/Status';
 import { DEFAULT_LOGO, type Instance, useInstance } from '../../shared/instance';
 import { removeLogo, updateInstance, uploadLogo } from './api';
 import { t } from '../../shared/i18n';
+import { showToast } from '../../shared/toast';
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
@@ -19,16 +20,14 @@ export function InstanceForm() {
   const name = draft.name ?? instance.name;
   const description = draft.description ?? instance.description;
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   async function run(action: () => Promise<Instance>, done: string) {
     setBusy(true);
-    setMessage('');
     setError('');
     try {
       instance.update(await action());
-      setMessage(done);
+      showToast(done);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -122,7 +121,6 @@ export function InstanceForm() {
         </label>
       </section>
       {error && <ErrorMessage message={error} />}
-      <p role="status">{message}</p>
       <button className="primary" type="submit" disabled={busy}>
         {t('instance.save')}
       </button>

@@ -25,6 +25,7 @@ import { SessionProvider } from '../features/session/SessionProvider';
 import { ErrorMessage, Loading } from '../shared/components/Status';
 import { Layout } from './Layout';
 import { t } from '../shared/i18n';
+import { Toaster } from '../shared/components/Toaster';
 
 function NotFound() {
   return (
@@ -51,6 +52,7 @@ export function App() {
     <InstanceProvider>
       <EmojiProvider>
         <BrowserRouter>
+          <Toaster />
           <SessionProvider>
             <Routes>
               <Route element={<Layout />}>
