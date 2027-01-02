@@ -107,9 +107,16 @@ export type QuotedPost = Pick<
   | 'sensitive'
   | 'createdAt'
   | 'author'
->;
+> & {
+  /** Es una publicación nuestra. */
+  own?: boolean;
+};
 
 export type Entry = Post | RemotePost;
+
+/** La publicación ajena deja de tener permiso para citar la nuestra. */
+export const revokeQuote = (postId: string) =>
+  request<void>(`/remote-posts/${postId}/quote`, { method: 'DELETE' });
 
 export const refreshPost = (postId: string) =>
   request<RemotePost>(`/remote-posts/${postId}/refresh`, { method: 'POST' });

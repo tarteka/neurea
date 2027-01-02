@@ -40,6 +40,7 @@ const profileSchema = z.strictObject({
   displayName: z.string().max(1000).optional(),
   bio: z.string().max(5000).optional(),
   manuallyApprovesFollowers: z.boolean().optional(),
+  quotePolicy: z.enum(['anyone', 'followers', 'nobody']).optional(),
   fields: z
     .array(z.strictObject({ name: z.string().max(1000), value: z.string().max(1000) }))
     .max(10)
@@ -166,14 +167,13 @@ export function identityRoutes(deps: IdentityRoutesDependencies): FastifyPluginA
     });
 
     app.patch('/profile', authenticated, async (request) => {
-      const { displayName, bio, manuallyApprovesFollowers, fields } = parseInput(
-        profileSchema,
-        request.body,
-      );
+      const { displayName, bio, manuallyApprovesFollowers, fields, quotePolicy } =
+        parseInput(profileSchema, request.body);
       await profile.update(request.accountId, {
         ...(displayName !== undefined && { displayName }),
         ...(bio !== undefined && { bio }),
         ...(manuallyApprovesFollowers !== undefined && { manuallyApprovesFollowers }),
+        ...(quotePolicy !== undefined && { quotePolicy }),
         // La verificación la decide el caso de uso, no quien envía.
         ...(fields && { fields: fields.map((f) => ({ ...f, verifiedAt: null })) }),
       });

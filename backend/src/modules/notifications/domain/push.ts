@@ -6,7 +6,9 @@ export const MAX_SUBSCRIPTIONS = 20;
  * Textos del aviso en el idioma de ese navegador: los pone la web al suscribirse.
  * `{name}` se sustituye por quien lo ha hecho.
  */
-export type PushTexts = Record<NotificationKind, string>;
+export type PushTexts = Record<PushKind, string>;
+/** Para el móvil, que te citen es una mención. */
+export type PushKind = Exclude<NotificationKind, 'quote'>;
 
 export interface PushSubscription {
   endpoint: string;

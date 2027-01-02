@@ -25,6 +25,7 @@ function Quoted({
   const open = useOpenPost(post.postId);
   const { author } = post;
   const name = author.displayName || author.handle;
+  const profile = post.own ? `/@${author.handle.split('@')[0]}` : `/cuentas/${author.id}`;
   return (
     <article
       className="quote"
@@ -37,7 +38,7 @@ function Quoted({
       <header>
         <Avatar url={author.avatarUrl} name={name} />
         <div>
-          <Link to={`/cuentas/${author.id}`} className="name">
+          <Link to={profile} className="name">
             <strong>
               <Emojified text={name} emojis={author.emojis ?? []} />
             </strong>

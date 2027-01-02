@@ -1,5 +1,7 @@
 import { request } from '../../shared/api/client';
 
+export type QuotePolicy = 'anyone' | 'followers' | 'nobody';
+
 export interface Profile {
   username: string;
   displayName: string;
@@ -8,6 +10,7 @@ export interface Profile {
   headerUrl: string | null;
   fields: { name: string; value: string; verifiedAt: string | null }[];
   manuallyApprovesFollowers: boolean;
+  quotePolicy: QuotePolicy;
 }
 
 export const getProfile = (signal: AbortSignal) =>
@@ -16,6 +19,7 @@ export const updateProfile = (changes: {
   displayName: string;
   bio: string;
   manuallyApprovesFollowers: boolean;
+  quotePolicy: QuotePolicy;
   fields: { name: string; value: string }[];
 }) => request<Profile>('/profile', { method: 'PATCH', body: changes });
 export const uploadAvatar = (file: File) =>

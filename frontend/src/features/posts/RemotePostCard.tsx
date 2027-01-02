@@ -12,6 +12,7 @@ import { AccountHover } from '../accounts/AccountHover';
 import { useSession } from '../session/session-context';
 import {
   refreshPost,
+  revokeQuote,
   type RemotePost,
   setReaction,
   type Visibility,
@@ -40,6 +41,12 @@ export function RemotePostCard(props: { post: RemotePost }) {
     const found = await refreshPost(post.postId);
     // Su sitio en la lista y quién la impulsó no cambian.
     setUpdated({ ...found, id: post.id, boostedBy: post.boostedBy });
+  }
+  // Solo se puede retirar el permiso cuando lo citado es nuestro.
+  const quotesUs = post.quote?.state === 'accepted' && post.quote.post.own === true;
+  async function revoke() {
+    await revokeQuote(post.postId);
+    setUpdated({ ...post, quote: null });
   }
   const { author } = post;
   const name = author.displayName || author.handle;
@@ -157,6 +164,7 @@ export function RemotePostCard(props: { post: RemotePost }) {
         <PostMenu
           url={post.url}
           onRefresh={status === 'authenticated' ? refresh : undefined}
+          onRevokeQuote={status === 'authenticated' && quotesUs ? revoke : undefined}
         />
       </div>
     </article>

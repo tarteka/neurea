@@ -20,7 +20,9 @@ export const notification = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`uuidv7()`),
-    kind: text('kind', { enum: ['follow', 'favourite', 'boost', 'mention'] }).notNull(),
+    kind: text('kind', {
+      enum: ['follow', 'favourite', 'boost', 'mention', 'quote'],
+    }).notNull(),
     accountId: uuid('account_id')
       .notNull()
       .references(() => remoteAccount.id, { onDelete: 'cascade' }),

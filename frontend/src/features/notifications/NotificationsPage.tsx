@@ -29,6 +29,7 @@ const ACTIONS = {
   favourite: t('notifications.favourite'),
   boost: t('notifications.boost'),
   mention: t('notifications.mention'),
+  quote: t('notifications.quote'),
 };
 
 const FILTERS: {
@@ -42,7 +43,7 @@ const FILTERS: {
     id: 'todos',
     label: t('notifications.all'),
     icon: 'bell',
-    kinds: ['follow', 'favourite', 'boost', 'mention'],
+    kinds: ['follow', 'favourite', 'boost', 'mention', 'quote'],
     empty: t('notifications.none'),
   },
   {
@@ -56,7 +57,7 @@ const FILTERS: {
     id: 'interacciones',
     label: t('notifications.interactions'),
     icon: 'heart',
-    kinds: ['favourite', 'boost'],
+    kinds: ['favourite', 'boost', 'quote'],
     empty: t('notifications.noInteractions'),
   },
   {

@@ -232,6 +232,13 @@
       "when": 1798889582602,
       "tag": "0032_tricky_puppet_master",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798890342577,
+      "tag": "0033_lying_silvermane",
+      "breakpoints": true
     }
   ]
 }

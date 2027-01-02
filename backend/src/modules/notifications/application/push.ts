@@ -1,13 +1,13 @@
 import { InvalidInputError } from '../../../shared/domain/errors.ts';
-import type { NotificationKind } from '../domain/notification.ts';
 import {
   MAX_SUBSCRIPTIONS,
+  type PushKind,
   type PushSender,
   type PushSubscription,
   type PushSubscriptionRepository,
 } from '../domain/push.ts';
 
-const PAGES: Record<NotificationKind, string> = {
+const PAGES: Record<PushKind, string> = {
   follow: '/avisos',
   favourite: '/avisos',
   boost: '/avisos',
@@ -42,7 +42,7 @@ export function pushUseCases(deps: {
     unsubscribe: (endpoint: string) => subscriptions.remove(endpoint),
 
     /** Solo dice quién y qué: el texto de la publicación no sale de aquí. */
-    async notify(kind: NotificationKind, name: string): Promise<void> {
+    async notify(kind: PushKind, name: string): Promise<void> {
       const devices = await subscriptions.active(now());
       await Promise.all(
         devices.map(async (device) => {

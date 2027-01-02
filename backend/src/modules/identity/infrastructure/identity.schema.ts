@@ -30,6 +30,10 @@ export const localAccount = pgTable(
     manuallyApprovesFollowers: boolean('manually_approves_followers')
       .notNull()
       .default(false),
+    /** Quién puede citar lo público. */
+    quotePolicy: text('quote_policy', { enum: ['anyone', 'followers', 'nobody'] })
+      .notNull()
+      .default('anyone'),
     fields: jsonb('fields').$type<ProfileField[]>().notNull().default([]),
     createdAt: instant('created_at').notNull().defaultNow(),
     updatedAt: instant('updated_at').notNull().defaultNow(),

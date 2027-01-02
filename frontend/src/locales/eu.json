@@ -174,7 +174,8 @@
     "new": "berria",
     "dismiss": "Ezabatu jakinarazpena",
     "clear": "Ezabatu guztiak",
-    "clearQuestion": "Jakinarazpen guztiak ezabatu?"
+    "clearQuestion": "Jakinarazpen guztiak ezabatu?",
+    "quote": "aipatu zaitu"
   },
   "moderation": {
     "silenceOption": "Mututu: ikusteari utzi, berak jakin gabe",
@@ -348,7 +349,12 @@
     "removeAvatar": "Kendu abatarra",
     "headerImage": "Goiburuko irudia",
     "headerNew": "Irudi berria (1500 × 500 neurrira mozten da)",
-    "removeHeader": "Kendu goiburua"
+    "removeHeader": "Kendu goiburua",
+    "quotePolicy": "Nork aipa zaitzake",
+    "quoteAnyone": "Edonork",
+    "quoteFollowers": "Nire jarraitzaileek bakarrik",
+    "quoteNobody": "Inork ez",
+    "quoteHint": "Zure argitalpen publiko eta zerrendatu gabeentzat balio du. Gainerakoak ezin dira aipatu."
   },
   "language": {
     "auto": "Nabigatzailearena"
@@ -413,7 +419,9 @@
     "openOriginal": "Ireki bere zerbitzarian",
     "refresh": "Eguneratu jatorritik",
     "refreshed": "Eguneratuta",
-    "quoteHidden": "Ikusten ez duzun kontu baten aipua."
+    "quoteHidden": "Ikusten ez duzun kontu baten aipua.",
+    "revokeQuote": "Kendu ni aipatzeko baimena",
+    "revokeQuoteSure": "Sakatu berriz kentzeko"
   },
   "media": {
     "enlarged": "Irudi handitua",

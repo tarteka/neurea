@@ -16,6 +16,7 @@ function open(path: string) {
     avatarUrl: null,
     headerUrl: null,
     manuallyApprovesFollowers: false,
+    quotePolicy: 'anyone',
     createdAt: '2027-01-01T00:00:00.000Z',
   };
   const replies: Record<string, unknown> = {

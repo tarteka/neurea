@@ -290,6 +290,8 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
   /** De qué tipo es un aviso, como lo llama Mastodon. */
   async function typeOf(item: Notification) {
     if (item.kind === 'boost') return 'reblog';
+    // Las aplicaciones que aún no saben de citas descartarían un aviso «quote».
+    if (item.kind === 'quote') return 'mention';
     if (item.kind !== 'follow') return item.kind;
     const who = await accounts.findById(item.accountId);
     const follower = who && (await deps.followers.find(who.actorUri));

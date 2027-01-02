@@ -59,7 +59,7 @@ export function profileUseCases(deps: {
       const found = await accounts.findProfile();
       if (!found) return null;
       const { username, displayName, bio, avatarUpdatedAt } = found;
-      const { manuallyApprovesFollowers, fields, headerUpdatedAt } = found;
+      const { manuallyApprovesFollowers, fields, headerUpdatedAt, quotePolicy } = found;
       return {
         fields,
         headerUrl: headerUpdatedAt ? `/api/header?v=${headerUpdatedAt.getTime()}` : null,
@@ -67,6 +67,7 @@ export function profileUseCases(deps: {
         displayName,
         bio,
         manuallyApprovesFollowers,
+        quotePolicy,
         avatarUrl: avatarUpdatedAt ? `/api/avatar?v=${avatarUpdatedAt.getTime()}` : null,
       };
     },
@@ -85,7 +86,7 @@ export function profileUseCases(deps: {
     },
 
     async update(accountId: string, changes: ProfileChanges): Promise<void> {
-      const { manuallyApprovesFollowers } = changes;
+      const { manuallyApprovesFollowers, quotePolicy } = changes;
       const displayName = changes.displayName?.trim();
       const bio = changes.bio?.trim();
       if (
@@ -111,6 +112,7 @@ export function profileUseCases(deps: {
         ...(displayName !== undefined && { displayName }),
         ...(bio !== undefined && { bio }),
         ...(manuallyApprovesFollowers !== undefined && { manuallyApprovesFollowers }),
+        ...(quotePolicy !== undefined && { quotePolicy }),
       });
       await publisher?.profileChanged();
     },

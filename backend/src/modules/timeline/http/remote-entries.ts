@@ -33,6 +33,27 @@ function pollView(poll: RemotePoll, ownVotes: number[] | null) {
   };
 }
 
+/** Lo que se enseña de una publicación nuestra dentro de la que la cita. */
+export interface OwnQuoted {
+  postId: string;
+  own: true;
+  contentHtml: string;
+  emojis: [];
+  contentWarning: string | null;
+  url: string;
+  hasAttachments: false;
+  attachments: { url: string; mediaType: string; description: string }[];
+  sensitive: boolean;
+  createdAt: string;
+  author: {
+    id: '';
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+    emojis: [];
+  };
+}
+
 export interface RemoteRef {
   post: RemotePost;
   /** Id de la entrada: el de la publicación o el de la republicación. */
@@ -43,6 +64,8 @@ export interface RemoteRef {
 export function remotePresenter(deps: {
   accounts: RemoteAccountRepository;
   posts: Pick<RemotePostRepository, 'findByUri'>;
+  /** Una publicación nuestra citada, si la dirección lo es y cualquiera puede leerla. */
+  ownQuoted: (uri: string) => Promise<OwnQuoted | null>;
   /** Cuentas que no se deben ver, tampoco citadas. */
   hiddenAccountIds: () => Promise<string[]>;
   reactions: ReactionRepository;
@@ -57,8 +80,14 @@ export function remotePresenter(deps: {
   return async (refs: RemoteRef[]) => {
     // Solo se enseña lo citado con permiso y que pueda leer cualquiera.
     const quoted = new Map<string, RemotePost>();
+    const own = new Map<string, OwnQuoted>();
     for (const { post } of refs) {
       if (!post.quoteApproved || !post.quoteUri) continue;
+      const mine = await deps.ownQuoted(post.quoteUri);
+      if (mine) {
+        own.set(post.quoteUri, mine);
+        continue;
+      }
       const target = await deps.posts.findByUri(post.quoteUri);
       if (target && !target.deletedAt && isOpen(target.visibility)) {
         quoted.set(post.quoteUri, target);
@@ -66,6 +95,8 @@ export function remotePresenter(deps: {
     }
     const quotedBy = (post: RemotePost) =>
       post.quoteApproved && post.quoteUri ? quoted.get(post.quoteUri) : undefined;
+    const ownBy = (post: RemotePost) =>
+      post.quoteApproved && post.quoteUri ? own.get(post.quoteUri) : undefined;
     const hidden = new Set(quoted.size ? await deps.hiddenAccountIds() : []);
     const ids = [
       ...refs.flatMap((ref) => [ref.post.accountId, ref.boostedById ?? []]).flat(),
@@ -99,7 +130,7 @@ export function remotePresenter(deps: {
         ? null
         : // El «RE: enlace» de una cita que se enseña no lleva vista previa.
           firstLink(
-            quotedBy(post)
+            quotedBy(post) || ownBy(post)
               ? post.contentHtml.replace(QUOTE_FALLBACK, '')
               : post.contentHtml,
           );
@@ -130,6 +161,8 @@ export function remotePresenter(deps: {
       };
     };
     const quote = (post: RemotePost) => {
+      const mine = ownBy(post);
+      if (mine) return { state: 'accepted' as const, post: mine };
       const target = quotedBy(post);
       if (!target) return null;
       if (hidden.has(target.accountId)) return { state: 'hidden' as const };

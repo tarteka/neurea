@@ -174,7 +174,8 @@
     "new": "new",
     "dismiss": "Delete notification",
     "clear": "Delete all",
-    "clearQuestion": "Delete all notifications?"
+    "clearQuestion": "Delete all notifications?",
+    "quote": "quoted you"
   },
   "moderation": {
     "silenceOption": "Mute: stop seeing it, without them knowing",
@@ -348,7 +349,12 @@
     "removeAvatar": "Remove avatar",
     "headerImage": "Header image",
     "headerNew": "New image (cropped to 1500 × 500)",
-    "removeHeader": "Remove header"
+    "removeHeader": "Remove header",
+    "quotePolicy": "Who can quote you",
+    "quoteAnyone": "Anyone",
+    "quoteFollowers": "Only my followers",
+    "quoteNobody": "Nobody",
+    "quoteHint": "Applies to your public and unlisted posts. The rest cannot be quoted."
   },
   "language": {
     "auto": "Same as the browser"
@@ -413,7 +419,9 @@
     "openOriginal": "Open on its server",
     "refresh": "Update from the origin",
     "refreshed": "Updated",
-    "quoteHidden": "Quote from an account you do not see."
+    "quoteHidden": "Quote from an account you do not see.",
+    "revokeQuote": "Withdraw permission to quote me",
+    "revokeQuoteSure": "Press again to withdraw it"
   },
   "media": {
     "enlarged": "Enlarged image",

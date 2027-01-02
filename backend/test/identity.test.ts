@@ -190,6 +190,7 @@ describe('perfil', () => {
       displayName: 'Ana',
       bio: 'Hola',
       manuallyApprovesFollowers: false,
+      quotePolicy: 'anyone',
       fields: [],
       headerUrl: null,
       avatarUrl: null,

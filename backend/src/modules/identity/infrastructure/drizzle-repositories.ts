@@ -50,6 +50,7 @@ export function drizzleAccountRepository(db: Database): AccountRepository {
           bio: localAccount.bio,
           avatarUpdatedAt: avatar.updatedAt,
           manuallyApprovesFollowers: localAccount.manuallyApprovesFollowers,
+          quotePolicy: localAccount.quotePolicy,
           fields: localAccount.fields,
           headerUpdatedAt: header.updatedAt,
         })

@@ -9,9 +9,11 @@ interface PostMenuProps {
   url: string;
   /** Vuelve a pedir la publicación a su servidor. */
   onRefresh?: (() => Promise<void>) | undefined;
+  /** Si cita algo nuestro, le retira el permiso. */
+  onRevokeQuote?: (() => Promise<void>) | undefined;
 }
 
-export function PostMenu({ url, onRefresh }: PostMenuProps) {
+export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
   const list = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -19,6 +21,19 @@ export function PostMenu({ url, onRefresh }: PostMenuProps) {
   const [copied, setCopied] = useState(false);
   const [refresh, setRefresh] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
+  // No se puede deshacer: hay que pulsar dos veces.
+  const [sure, setSure] = useState(false);
+
+  async function runRevoke() {
+    if (!sure) return setSure(true);
+    setError('');
+    try {
+      await onRevokeQuote!();
+      setOpen(false);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    }
+  }
 
   async function runRefresh() {
     setRefresh('busy');
@@ -67,6 +82,7 @@ export function PostMenu({ url, onRefresh }: PostMenuProps) {
           setCopied(false);
           setRefresh('idle');
           setError('');
+          setSure(false);
           setOpen(!open);
         }}
       >
@@ -110,6 +126,15 @@ export function PostMenu({ url, onRefresh }: PostMenuProps) {
                 {refresh === 'done' ? t('post.refreshed') : t('post.refresh')}
               </button>
               {error && <ErrorMessage message={error} />}
+            </li>
+          )}
+          {onRevokeQuote && (
+            <li>
+              <button type="button" onClick={() => void runRevoke()}>
+                <Icon name="eyeOff" />
+                {sure ? t('post.revokeQuoteSure') : t('post.revokeQuote')}
+              </button>
+              {!onRefresh && error && <ErrorMessage message={error} />}
             </li>
           )}
         </ul>

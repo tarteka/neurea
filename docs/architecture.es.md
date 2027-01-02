@@ -189,8 +189,16 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 - Solo se muestran citadas las publicaciones públicas o no listadas, nunca las de dominios
   bloqueados; las de cuentas bloqueadas o silenciadas se ocultan. Los filtros se aplican
   también al texto citado.
-- Citar, que te citen (permisos e `interactionPolicy`) y mostrar citas a publicaciones
-  propias aún no están hechos.
+- Que te citen: las publicaciones públicas y no listadas publican `interactionPolicy.canQuote`
+  (cualquiera, seguidores o nadie, según el perfil; por defecto, cualquiera). A un
+  `QuoteRequest` se contesta con `Accept`, que apunta a un `QuoteAuthorization` que servimos,
+  o con `Reject`. A las cuentas bloqueadas no se les contesta, y lo demás nunca se autoriza.
+- Una cita nuestra que llega con permiso válido (o en un formato antiguo, si el ajuste lo
+  admite) se muestra y avisa. El permiso se retira desde su menú: el permiso deja de
+  servirse, se envía un `Delete` a su autor y a nuestros seguidores y no se vuelve a dar.
+  Cambiar el ajuste no revoca los ya concedidos.
+- A las aplicaciones y en los avisos push, una cita cuenta como mención.
+- Citar a otros aún no está hecho.
 
 ## Cronologías, conversaciones y etiquetas
 

@@ -187,8 +187,16 @@ are handled.
   more lenient than FEP-044f, chosen so that those quotes are not lost.
 - Only public or unlisted posts are shown quoted, never those of blocked domains; quotes of
   blocked or silenced accounts are hidden. Filters apply to the quoted text too.
-- Quoting, being quoted (permissions and `interactionPolicy`) and showing quotes of our own
-  posts are not implemented yet.
+- Being quoted: public and unlisted posts publish `interactionPolicy.canQuote` (anyone,
+  followers or nobody, set in the profile; anyone by default). A `QuoteRequest` is answered
+  with `Accept`, pointing to a `QuoteAuthorization` served by us, or with `Reject`. Blocked
+  accounts get no answer, and other visibilities are never authorised.
+- A quote of ours arriving with a valid permission (or in an older format, if the setting
+  allows it) is shown and notified. The permission can be withdrawn from its menu: the
+  authorization stops being served, a `Delete` goes to its author and our followers, and it is
+  not granted again. Changing the setting does not revoke permissions already given.
+- To apps and push notifications a quote is reported as a mention.
+- Quoting others is not implemented yet.
 
 ## Timelines, conversations and tags
 

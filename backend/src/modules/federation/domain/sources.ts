@@ -6,6 +6,7 @@ export interface ActorProfile {
   bio: string;
   avatarUpdatedAt: Date | null;
   manuallyApprovesFollowers: boolean;
+  quotePolicy: 'anyone' | 'followers' | 'nobody';
   fields: { name: string; value: string }[];
   headerUpdatedAt: Date | null;
   createdAt: Date;

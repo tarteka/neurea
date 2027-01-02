@@ -20,6 +20,7 @@ export interface ProfileChanges {
   displayName?: string;
   bio?: string;
   manuallyApprovesFollowers?: boolean;
+  quotePolicy?: Profile['quotePolicy'];
   fields?: ProfileField[];
 }
 

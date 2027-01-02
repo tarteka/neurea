@@ -24,6 +24,7 @@ export interface Profile {
   avatarUpdatedAt: Date | null;
   /** Cada seguidor nuevo espera aprobación. */
   manuallyApprovesFollowers: boolean;
+  quotePolicy: 'anyone' | 'followers' | 'nobody';
 }
 
 export interface Credentials {

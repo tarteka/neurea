@@ -174,7 +174,8 @@
     "new": "nuevo",
     "dismiss": "Borrar aviso",
     "clear": "Borrar todos",
-    "clearQuestion": "¿Borrar todos los avisos?"
+    "clearQuestion": "¿Borrar todos los avisos?",
+    "quote": "te ha citado"
   },
   "moderation": {
     "silenceOption": "Silenciar: dejar de verlo, sin que lo sepa",
@@ -348,7 +349,12 @@
     "removeAvatar": "Quitar avatar",
     "headerImage": "Imagen de cabecera",
     "headerNew": "Imagen nueva (se recorta a 1500 × 500)",
-    "removeHeader": "Quitar cabecera"
+    "removeHeader": "Quitar cabecera",
+    "quotePolicy": "Quién puede citarte",
+    "quoteAnyone": "Cualquiera",
+    "quoteFollowers": "Solo quien me sigue",
+    "quoteNobody": "Nadie",
+    "quoteHint": "Vale para tus publicaciones públicas y no listadas. Las demás no se pueden citar."
   },
   "language": {
     "auto": "El del navegador"
@@ -413,7 +419,9 @@
     "openOriginal": "Abrir en su servidor",
     "refresh": "Actualizar desde el origen",
     "refreshed": "Actualizada",
-    "quoteHidden": "Cita de una cuenta que no ves."
+    "quoteHidden": "Cita de una cuenta que no ves.",
+    "revokeQuote": "Retirar permiso para citarme",
+    "revokeQuoteSure": "Pulsa otra vez para retirarlo"
   },
   "media": {
     "enlarged": "Imagen ampliada",

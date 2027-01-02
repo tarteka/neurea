@@ -1,6 +1,6 @@
 import type { PageCursor } from '../../../shared/domain/cursor.ts';
 
-export type NotificationKind = 'follow' | 'favourite' | 'boost' | 'mention';
+export type NotificationKind = 'follow' | 'favourite' | 'boost' | 'mention' | 'quote';
 
 export interface NotificationData {
   kind: NotificationKind;

@@ -5,6 +5,9 @@ import {
   Delete,
   Follow,
   Like,
+  Accept,
+  QuoteRequest,
+  Reject,
   Note,
   PUBLIC_COLLECTION,
   Undo,
@@ -104,7 +107,7 @@ async function setup() {
   const cookie = String(login.headers['set-cookie']).split(';')[0]!;
 
   const request = async <T>(
-    method: 'GET' | 'PUT' | 'DELETE' | 'POST',
+    method: 'GET' | 'PUT' | 'DELETE' | 'POST' | 'PATCH',
     url: string,
     payload?: object,
   ) => {
@@ -493,6 +496,107 @@ describe('citas', () => {
     const author = await instance.find(other);
     await instance.request('POST', '/api/blocks', { accountId: author });
     expect((await quoting(instance)).quote).toEqual({ state: 'hidden' });
+  });
+});
+
+describe('que me citen', () => {
+  const requestFor = (instance: Instance, postId: string, quoting: string) =>
+    new QuoteRequest({
+      id: new URL(`${remote.origin}/quote-requests/${quoting}-${++sequence}`),
+      actor: remote.actorUri,
+      object: noteUri(instance, postId),
+      instrument: new URL(`${remote.origin}/notes/${quoting}`),
+    });
+  /** La respuesta de bob: si se aceptó, la dirección del permiso. */
+  async function ask(instance: Instance, postId: string, quoting: string) {
+    remote.received.length = 0;
+    await remote.send(instance.me, requestFor(instance, postId, quoting));
+    let stamp: string | null | undefined;
+    await until(async () => {
+      const [yes] = receivedOf(remote, Accept) as Accept[];
+      if (yes) stamp = yes.resultId?.href;
+      else if (receivedOf(remote, Reject).length) stamp = null;
+      return stamp !== undefined;
+    });
+    return stamp;
+  }
+  const activityJson = async (instance: Instance, url: string) => {
+    const response = await instance.app.inject({
+      url: new URL(url).pathname,
+      headers: { accept: 'application/activity+json' },
+    });
+    return { status: response.statusCode, body: response.body };
+  };
+
+  it('da el permiso, avisa de la cita, la enseña y lo retira', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    const mine = await instance.publish('lo mío');
+    const note = await activityJson(instance, noteUri(instance, mine).href);
+    expect(note.body).toContain('canQuote');
+
+    const quoting = new URL(`${remote.origin}/notes/q1`);
+    const stamp = (await ask(instance, mine, 'q1'))!;
+    expect(stamp).toContain('/quotes/');
+    // Pedirlo otra vez da el mismo.
+    expect(await ask(instance, mine, 'q1')).toBe(stamp);
+    const published = await activityJson(instance, stamp);
+    expect(published.body).toContain(quoting.href);
+
+    await deliver(
+      instance,
+      wrap(
+        Create,
+        remote.note('q1', 'te cito', {
+          quote: noteUri(instance, mine),
+          quoteAuthorization: new URL(stamp),
+        }),
+      ),
+    );
+    const notices = await instance.notices();
+    expect(notices.map((notice) => notice.kind)).toContain('quote');
+    const quoted = async () =>
+      (
+        await instance.request<{
+          items: { postId?: string; quote?: { post?: { own?: boolean } } | null }[];
+        }>('GET', '/api/timeline')
+      ).body.items.find((item) => item.postId && item.quote !== undefined)!;
+    const entry = await quoted();
+    expect(entry.quote).toMatchObject({ state: 'accepted', post: { own: true } });
+
+    remote.received.length = 0;
+    const revoked = await instance.request(
+      'DELETE',
+      `/api/remote-posts/${entry.postId!}/quote`,
+    );
+    expect(revoked.status).toBe(204);
+    expect((await quoted()).quote).toBeNull();
+    expect((await activityJson(instance, stamp)).status).toBe(404);
+    await until(() => Promise.resolve(receivedOf(remote, Delete).length > 0));
+    // Y no se vuelve a dar.
+    expect(await ask(instance, mine, 'q1')).toBeNull();
+  }, 20_000);
+
+  it('solo lo da a quien dicen las reglas, y nunca a lo privado', async () => {
+    const instance = await setup();
+    const mine = await instance.publish('lo mío');
+    const policy = (quotePolicy: string) =>
+      instance.request('PATCH', '/api/profile', { quotePolicy });
+
+    await policy('nobody');
+    expect(await ask(instance, mine, 'p1')).toBeNull();
+    await policy('followers');
+    expect(await ask(instance, mine, 'p2')).toBeNull();
+    await policy('anyone');
+    expect(await ask(instance, mine, 'p3')).not.toBeNull();
+
+    const secret = (
+      await instance.request<{ id: string }>('POST', '/api/posts', {
+        content: 'solo seguidores',
+        visibility: 'followers',
+      })
+    ).body.id;
+    expect(await ask(instance, secret, 'p4')).toBeNull();
   });
 });
 

@@ -29,6 +29,7 @@ import { TwoFactorForm } from '../session/TwoFactorForm';
 import { useSession } from '../session/session-context';
 import {
   type Profile,
+  type QuotePolicy,
   removeAvatar,
   removeHeader,
   updateProfile,
@@ -192,6 +193,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [bio, setBio] = useState(profile.bio);
   const [manual, setManual] = useState(profile.manuallyApprovesFollowers);
+  const [quotePolicy, setQuotePolicy] = useState(profile.quotePolicy);
   const [message, setMessage] = useState('');
   const [fields, setFields] = useState(() =>
     Array.from({ length: 4 }, (_, i) => ({
@@ -216,6 +218,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           displayName,
           bio,
           manuallyApprovesFollowers: manual,
+          quotePolicy,
           fields,
         }),
       );
@@ -315,6 +318,19 @@ function ProfileForm({ profile }: { profile: Profile }) {
         />
         {t('settings.approve')}
       </label>
+      <div className="field">
+        <label htmlFor="profile-quotes">{t('settings.quotePolicy')}</label>
+        <select
+          id="profile-quotes"
+          value={quotePolicy}
+          onChange={(event) => setQuotePolicy(event.target.value as QuotePolicy)}
+        >
+          <option value="anyone">{t('settings.quoteAnyone')}</option>
+          <option value="followers">{t('settings.quoteFollowers')}</option>
+          <option value="nobody">{t('settings.quoteNobody')}</option>
+        </select>
+        <p className="muted">{t('settings.quoteHint')}</p>
+      </div>
       {error && <ErrorMessage message={error} />}
       <p role="status">{message}</p>
       <button className="primary" type="submit">

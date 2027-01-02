@@ -27,6 +27,9 @@ import {
   PropertyValue,
   PUBLIC_COLLECTION,
   QuoteAuthorization,
+  InteractionPolicy,
+  InteractionRule,
+  QuoteRequest,
   Question,
   Collection,
   Reject,
@@ -42,6 +45,7 @@ import type {
 } from '../../accounts/domain/remote-account.ts';
 import type { RemoteAccountRepository } from '../../accounts/domain/remote-account.ts';
 import { isOpen } from '../../posts/domain/visibility.ts';
+import type { QuoteUseCases } from '../../posts/application/quotes.ts';
 import type { ReactionPublisher } from '../../posts/domain/reaction.ts';
 import type {
   Follower,
@@ -89,6 +93,8 @@ export interface FederationDependencies {
   followers: FollowerRepository;
   accounts: RemoteAccountRepository;
   inbound: InboundUseCases;
+  /** Que nos citen. */
+  quotes?: Pick<QuoteUseCases, 'requested' | 'find'>;
   relays: RelayRepository;
   keys: { getKeyPairs(accountId: string): Promise<CryptoKeyPair[]> };
   /** Solo para pruebas en local: desactiva la protección SSRF. */
@@ -159,6 +165,23 @@ export function createActivityPub(deps: FederationDependencies) {
       );
   }
 
+  /** Quién puede citarla (FEP-044f). Uno mismo, siempre. */
+  async function quotingRules(ctx: Context<void>, post: LocalPost) {
+    const self = ctx.getActorUri(post.authorId);
+    const policy = isOpen(post.visibility)
+      ? ((await actors.find())?.quotePolicy ?? 'nobody')
+      : 'nobody';
+    const approved =
+      policy === 'anyone'
+        ? [PUBLIC_COLLECTION]
+        : policy === 'followers'
+          ? [ctx.getFollowersUri(post.authorId), self]
+          : [self];
+    return new InteractionPolicy({
+      canQuote: new InteractionRule({ automaticApprovals: approved }),
+    });
+  }
+
   /** Con encuesta es un `Question`, en la misma dirección. */
   async function toNote(ctx: Context<void>, post: LocalPost): Promise<Note> {
     const identifier = post.authorId;
@@ -208,6 +231,7 @@ export function createActivityPub(deps: FederationDependencies) {
       ...(post.editedAt && { updated: instant(post.editedAt) }),
       ...(replyTarget && { replyTarget }),
       ...audience(ctx, post),
+      interactionPolicy: await quotingRules(ctx, post),
     };
     const { poll } = post;
     if (!poll) return new Note(values);
@@ -409,6 +433,22 @@ export function createActivityPub(deps: FederationDependencies) {
     if (found) await inbound.imported(found.note, found.loadAuthor);
   }
 
+  federation.setObjectDispatcher(
+    QuoteAuthorization,
+    '/users/{identifier}/quotes/{id}',
+    async (ctx, { identifier, id }) => {
+      if (!UUID.test(id) || !(await findActor(identifier))) return null;
+      const found = await deps.quotes?.find(id);
+      if (found?.authorId !== identifier) return null;
+      return new QuoteAuthorization({
+        id: ctx.getObjectUri(QuoteAuthorization, { identifier, id }),
+        attribution: ctx.getActorUri(identifier),
+        interactingObject: new URL(found.quotingUri),
+        interactionTarget: ctx.getObjectUri(Note, { identifier, id: found.postId }),
+      });
+    },
+  );
+
   federation
     .setInboxListeners('/users/{identifier}/inbox', '/inbox')
     // En el buzón compartido, las consultas remotas se firman con la cuenta local.
@@ -452,6 +492,40 @@ export function createActivityPub(deps: FederationDependencies) {
         if (await relayAnswered(actorUri, reject.objectId.href, 'rejected')) return;
         await inbound.followAnswered(actorUri, reject.objectId.href, false);
       }
+    })
+    .on(QuoteRequest, async (ctx, request) => {
+      const actorUri = await sender(request);
+      const { id, objectId, instrumentId } = request;
+      const actor = await localId();
+      if (!actorUri || !actor || !id || !objectId || !instrumentId) return;
+      // Nadie pide permiso para la publicación de otro servidor.
+      if (instrumentId.origin !== new URL(actorUri).origin) return;
+      if ((await ownPostId(ctx, objectId)) === null) return;
+      const requester = await request.getActor(ctx);
+      if (!requester) return;
+      const stamp = await deps.quotes?.requested(
+        actorUri,
+        objectId.href,
+        instrumentId.href,
+      );
+      const values = {
+        id: new URL(
+          `#quote-answers/${encodeURIComponent(id.href)}`,
+          ctx.getActorUri(actor),
+        ),
+        actor: ctx.getActorUri(actor),
+        object: new QuoteRequest({
+          id,
+          actor: new URL(actorUri),
+          object: objectId,
+          instrument: instrumentId,
+        }),
+      };
+      await ctx.sendActivity(
+        { identifier: actor },
+        requester,
+        stamp ? new Accept({ ...values, result: new URL(stamp) }) : new Reject(values),
+      );
     })
     .on(Like, async (ctx, like) => {
       const actorUri = await sender(like);
@@ -792,6 +866,23 @@ export function createActivityPub(deps: FederationDependencies) {
     },
   };
 
+  /** Se retira un permiso: lo saben quien citó y quienes nos siguen. */
+  async function quoteRevoked(authorId: string, stampUri: string, quoter: string) {
+    const ctx = federation.createContext(new URL(deps.origin));
+    const actorUri = ctx.getActorUri(authorId);
+    const activity = new Delete({
+      id: new URL(`#quote-revocations/${randomUUID()}`, actorUri),
+      actor: actorUri,
+      object: new URL(stampUri),
+      to: PUBLIC_COLLECTION,
+    });
+    const account = await deps.accounts.findByActorUri(quoter);
+    if (account) {
+      await ctx.sendActivity({ identifier: authorId }, recipient(account), activity);
+    }
+    await ctx.sendActivity({ identifier: authorId }, 'followers', activity);
+  }
+
   /** El permiso para citar, pedido a quien lo concede. */
   async function quoteStamp(uri: string): Promise<QuoteStamp | null> {
     if (!URL.canParse(uri) || (await inbound.isBlocked(uri))) return null;
@@ -1003,6 +1094,7 @@ export function createActivityPub(deps: FederationDependencies) {
     directory,
     remoteNotes,
     quoteStamp,
+    quoteRevoked,
     relayPublisher,
     followPublisher,
     followerPublisher,

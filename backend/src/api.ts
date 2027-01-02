@@ -31,6 +31,10 @@ import { drizzleLinkCardRepository } from './modules/posts/infrastructure/drizzl
 import { linkCardFetcher } from './modules/posts/infrastructure/fetch-link-card.ts';
 import { linkCardRoutes } from './modules/posts/http/link-card-routes.ts';
 import { cardLink, postRoutes, presentPost } from './modules/posts/http/routes.ts';
+import { quoteUseCases } from './modules/posts/application/quotes.ts';
+import { drizzleQuoteRepository } from './modules/posts/infrastructure/drizzle-quote-repository.ts';
+import { quoteRoutes } from './modules/posts/http/quote-routes.ts';
+import { isOpen } from './modules/posts/domain/visibility.ts';
 import { drizzleRemotePostRepository } from './modules/posts/infrastructure/drizzle-remote-post-repository.ts';
 import { drizzlePostRepository } from './modules/posts/infrastructure/drizzle-post-repository.ts';
 import { drizzleFollowerRepository } from './modules/relationships/infrastructure/drizzle-follower-repository.ts';
@@ -84,7 +88,10 @@ import { extractHandles, type Mention } from './modules/posts/domain/mention.ts'
 import { reactionRoutes } from './modules/posts/http/reaction-routes.ts';
 import { drizzleBoostRepository } from './modules/posts/infrastructure/drizzle-boost-repository.ts';
 import { drizzleReactionRepository } from './modules/posts/infrastructure/drizzle-reaction-repository.ts';
-import { remotePresenter } from './modules/timeline/http/remote-entries.ts';
+import {
+  type OwnQuoted,
+  remotePresenter,
+} from './modules/timeline/http/remote-entries.ts';
 import type { Database } from './shared/db/client.ts';
 import { oauthUseCases } from './modules/mastodon/application/oauth.ts';
 import { mastodonClientRoutes } from './modules/mastodon/http/client-routes.ts';
@@ -230,13 +237,16 @@ export function createApi(options: ApiOptions) {
     const name = from?.displayName || from?.handle || '';
     const follower = from ? await followers.find(from.actorUri) : null;
     const type =
-      kind === 'boost'
-        ? 'reblog'
-        : kind === 'follow' && follower?.state === 'pending'
-          ? 'follow_request'
-          : kind;
+      kind === 'quote'
+        ? 'mention'
+        : kind === 'boost'
+          ? 'reblog'
+          : kind === 'follow' && follower?.state === 'pending'
+            ? 'follow_request'
+            : kind;
     await Promise.all([
-      push.notify(kind, name),
+      // Para el móvil, que te citen es una mención.
+      push.notify(kind === 'quote' ? 'mention' : kind, name),
       appPush.notify(type, {
         name,
         followed: (await following.find(accountId))?.state === 'accepted',
@@ -244,7 +254,22 @@ export function createApi(options: ApiOptions) {
       }),
     ]);
   }
+  const ownPostUri = new RegExp(`^${origin}/users/[0-9a-f-]{36}/posts/([0-9a-f-]{36})$`);
+  const localId = (uri: string) => ownPostUri.exec(uri)?.[1] ?? null;
+  const quoting = quoteUseCases({
+    authorizations: drizzleQuoteRepository(db),
+    localPosts: postRepository,
+    posts: remotePosts,
+    accounts,
+    followers,
+    policy: async () => (await identity.profile.find())?.quotePolicy ?? 'nobody',
+    isBlocked,
+    localId,
+    stampUri: (authorId, id) => `${origin}/users/${authorId}/quotes/${id}`,
+    revoked: (...args) => activityPub.quoteRevoked(...args),
+  });
   const inbound = inboundUseCases({
+    ownQuotes: quoting,
     voted: (postId, actorUri, option) => polls.received(postId, actorUri, option),
     accounts,
     followers,
@@ -283,6 +308,7 @@ export function createApi(options: ApiOptions) {
   const activityPub = createActivityPub({
     sourceUrl: options.sourceUrl,
     inbound,
+    quotes: quoting,
     relays: relayRepository,
     origin,
     kv,
@@ -346,14 +372,13 @@ export function createApi(options: ApiOptions) {
     },
   });
 
-  const ownPostUri = new RegExp(`^${origin}/users/[0-9a-f-]{36}/posts/([0-9a-f-]{36})$`);
   const conversations = conversationUseCases({
     posts: postRepository,
     remotePosts,
     remoteNotes: { fetch: (uri) => activityPub.remoteNotes.fetch(uri) },
     imported: (note, loadAuthor) => inbound.imported(note, loadAuthor),
     localUri: (post) => `${origin}/users/${post.authorId}/posts/${post.id}`,
-    localId: (uri) => ownPostUri.exec(uri)?.[1] ?? null,
+    localId,
     hiddenAccountIds: () => hiddenEverywhere(),
   });
 
@@ -537,8 +562,38 @@ export function createApi(options: ApiOptions) {
     reactions,
     posts: remotePosts,
     hiddenAccountIds: () => hiddenEverywhere(),
+    ownQuoted,
     measures: () => restrictions.lookup(),
   });
+
+  /** Una publicación nuestra, para enseñarla dentro de la que la cita. */
+  async function ownQuoted(uri: string): Promise<OwnQuoted | null> {
+    const id = localId(uri);
+    const post = id ? await posts.findById(id) : null;
+    if (!post || post.deletedAt || !isOpen(post.visibility)) return null;
+    const [shown] = await presentLocal([post]);
+    if (!shown?.author) return null;
+    const { username, displayName, avatarUrl } = shown.author;
+    return {
+      postId: post.id,
+      own: true,
+      contentHtml: shown.contentHtml,
+      emojis: [],
+      contentWarning: shown.contentWarning,
+      url: new URL(`/publicaciones/${post.id}`, origin).href,
+      hasAttachments: false,
+      attachments: shown.attachments,
+      sensitive: shown.sensitive,
+      createdAt: shown.createdAt,
+      author: {
+        id: '',
+        handle: `${username}@${new URL(origin).host}`,
+        displayName: displayName || username,
+        avatarUrl,
+        emojis: [],
+      },
+    };
+  }
 
   /** Bloqueadas y cuentas silenciadas. */
   async function hiddenEverywhere() {
@@ -973,6 +1028,12 @@ export function createApi(options: ApiOptions) {
     await api.register(pollRoutes({ ...polls, requireSession: guard.requireSession }));
     await api.register(
       refreshRoutes({ refresh: refreshRemote, requireSession: guard.requireSession }),
+    );
+    await api.register(
+      quoteRoutes({
+        revoke: (id) => quoting.revoke(id),
+        requireSession: guard.requireSession,
+      }),
     );
     await api.register(pushRoutes({ ...push, requireSession: guard.requireSession }));
     await api.register(

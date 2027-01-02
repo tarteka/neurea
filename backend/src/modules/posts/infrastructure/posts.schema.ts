@@ -222,3 +222,20 @@ export const pollVote = pgTable(
   },
   (table) => [primaryKey({ columns: [table.postId, table.actorUri, table.option] })],
 );
+
+/** Permisos dados para citar publicaciones propias. */
+export const quoteAuthorization = pgTable(
+  'quote_authorization',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => post.id, { onDelete: 'cascade' }),
+    actorUri: text('actor_uri').notNull(),
+    quotingUri: text('quoting_uri').notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [unique('quote_authorization_once').on(table.postId, table.quotingUri)],
+);

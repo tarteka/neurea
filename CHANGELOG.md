@@ -9,6 +9,8 @@ Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 - Las citas que llegan de otros servidores se ven dentro de la publicación, también en la
   API para aplicaciones. Las publicaciones ya recibidas se completan con «Actualizar desde
   el origen».
+- Pueden citarte: en el perfil se elige quién (cualquiera, quien te sigue o nadie), llega un
+  aviso y se puede retirar el permiso desde el menú de la publicación que te cita.
 
 ## 0.13.0 - 2027-01-02
 

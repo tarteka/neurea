@@ -3,7 +3,7 @@ import type { Entry, RemoteAuthor } from '../posts/api';
 
 export interface Notice {
   id: string;
-  kind: 'follow' | 'favourite' | 'boost' | 'mention';
+  kind: 'follow' | 'favourite' | 'boost' | 'mention' | 'quote';
   createdAt: string;
   read: boolean;
   account: RemoteAuthor;

@@ -9,6 +9,7 @@ import type { IsBlocked } from '../../moderation/domain/block.ts';
 import type { NotificationRepository } from '../../notifications/domain/notification.ts';
 import type { RemotePoll } from '../../posts/domain/poll.ts';
 import type { PostRepository } from '../../posts/domain/post.ts';
+import type { QuoteUseCases } from '../../posts/application/quotes.ts';
 import type {
   BoostRepository,
   RemoteAttachment,
@@ -91,6 +92,8 @@ export function inboundUseCases(deps: {
   notifications: NotificationRepository;
   isBlocked: IsBlocked;
   quotes?: QuoteSource;
+  /** Las citas a publicaciones nuestras. */
+  ownQuotes?: Pick<QuoteUseCases, 'localId' | 'approves'>;
   sanitize: (html: string) => string;
   now?: () => Date;
   /** Un voto a una encuesta propia. */
@@ -134,6 +137,17 @@ export function inboundUseCases(deps: {
       quoteApproved: false,
     };
     if (depth >= MAX_QUOTE_DEPTH || (await isBlocked(quote.uri))) return found;
+    const own = deps.ownQuotes?.localId(quote.uri);
+    if (own) {
+      const quoteApproved = await deps.ownQuotes!.approves({
+        actorUri: note.attributedTo!,
+        postId: own,
+        quotingUri: note.uri,
+        authorizationUri: quote.authorizationUri,
+        legacy: quote.legacy,
+      });
+      return { ...found, quoteApproved };
+    }
     let target = await posts.findByUri(quote.uri);
     if (!target) {
       const remote = await deps.quotes?.note(quote.uri);
@@ -291,16 +305,25 @@ export function inboundUseCases(deps: {
       const followed = existing !== null && (await isFollowed(existing));
       // Un mensaje directo tiene que ir a nosotros.
       if (note.visibility === 'direct' && !note.addressedToUs) return;
-      // De quien no seguimos solo interesa lo dirigido a nosotros y, si hay un relay,
-      // lo público.
-      const wanted = followed || note.mentionsUs;
+      const quotedId = note.quote ? deps.ownQuotes?.localId(note.quote.uri) : null;
+      // De quien no seguimos solo interesa lo dirigido a nosotros, lo que nos cita y,
+      // si hay un relay, lo público.
+      const wanted = followed || note.mentionsUs || Boolean(quotedId);
       if (!wanted && !(note.visibility === 'public' && (await deps.relayActive()))) {
         return;
       }
       const account = existing ?? (await known(actorUri, load));
       if (!account) return;
       const post = await store(account.id, note);
-      if (post && note.mentionsUs) {
+      // Una cita que enseñamos avisa como tal, aunque además nos mencione.
+      if (post?.quoteApproved && quotedId) {
+        await notifications.add({
+          kind: 'quote',
+          accountId: account.id,
+          postId: quotedId,
+          remotePostId: post.id,
+        });
+      } else if (post && note.mentionsUs) {
         await notifications.add({
           kind: 'mention',
           accountId: account.id,
