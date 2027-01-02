@@ -624,8 +624,8 @@
     "on": "Gailu honek jakinarazpenak jasotzen ditu.",
     "off": "Jaso abisuak webgunea itxita egon arren.",
     "denied": "Nabigatzaileak gune honetako jakinarazpenak blokeatuta ditu.",
-    "enable": "Aktibatu jakinarazpenak",
-    "disable": "Desaktibatu"
+    "title": "Jakinarazpenak gailu honetan",
+    "unsupported": "Nabigatzaile honek ezin du jakinarazpenik jaso. iPhone eta iPad-en, gehitu lehenik webgunea hasierako pantailan."
   },
   "apps": {
     "tab": "Aplikazioak",

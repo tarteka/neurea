@@ -25,18 +25,26 @@ export function PushToggle() {
     }
   }
 
-  if (state === null || state === 'unsupported') return null;
+  const available = state === 'on' || state === 'off';
   return (
-    <div className="push-toggle">
-      <span className="muted">
-        {state === 'denied' ? t('push.denied') : t(`push.${state}`)}
-      </span>
-      {state !== 'denied' && (
-        <button type="button" disabled={busy} onClick={() => void toggle()}>
-          {state === 'on' ? t('push.disable') : t('push.enable')}
-        </button>
-      )}
+    <section className="card stack" aria-labelledby="push-title">
+      <h2 id="push-title">{t('notifications.title')}</h2>
+      <label className="switch-row">
+        <span>{t('push.title')}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          aria-describedby="push-state"
+          checked={state === 'on'}
+          disabled={busy || !available}
+          onChange={() => void toggle()}
+        />
+      </label>
+      <p id="push-state" className="muted">
+        {state && t(`push.${state}`)}
+      </p>
       {error && <ErrorMessage message={error} />}
-    </div>
+    </section>
   );
 }

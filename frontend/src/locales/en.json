@@ -624,8 +624,8 @@
     "on": "This device gets notifications.",
     "off": "Get notified even when the site is closed.",
     "denied": "The browser is blocking notifications from this site.",
-    "enable": "Turn on notifications",
-    "disable": "Turn off"
+    "title": "Notifications on this device",
+    "unsupported": "This browser cannot receive notifications. On iPhone and iPad, add the site to the home screen first."
   },
   "apps": {
     "tab": "Apps",

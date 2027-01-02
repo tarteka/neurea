@@ -14,7 +14,10 @@ async function registration() {
   // En desarrollo no se registra: `ready` no llegaría nunca.
   const supported = 'serviceWorker' in navigator && 'PushManager' in window;
   // Al cargar la página puede no estar registrado todavía.
-  return supported && import.meta.env.PROD ? navigator.serviceWorker.ready : null;
+  if (!supported || !import.meta.env.PROD) return null;
+  // Si no llega a registrarse, `ready` no termina nunca: no se espera para siempre.
+  const late = new Promise<null>((resolve) => setTimeout(resolve, 5000, null));
+  return Promise.race([navigator.serviceWorker.ready, late]);
 }
 
 async function current() {

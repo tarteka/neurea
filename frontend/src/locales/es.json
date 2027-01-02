@@ -624,8 +624,8 @@
     "on": "Este dispositivo recibe notificaciones.",
     "off": "Recibe los avisos aunque no tengas la web abierta.",
     "denied": "El navegador tiene bloqueadas las notificaciones de este sitio.",
-    "enable": "Activar notificaciones",
-    "disable": "Desactivar"
+    "title": "Notificaciones en este dispositivo",
+    "unsupported": "Este navegador no puede recibir notificaciones. En iPhone y iPad hay que añadir antes la web a la pantalla de inicio."
   },
   "apps": {
     "tab": "Aplicaciones",

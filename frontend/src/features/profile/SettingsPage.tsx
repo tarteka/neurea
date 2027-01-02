@@ -19,6 +19,7 @@ import { AppsList } from '../apps/AppsList';
 import { RelaySettings } from '../federated/RelaySettings';
 import { InstanceForm } from '../instance/InstanceForm';
 import { AboutForm } from '../about/AboutForm';
+import { PushToggle } from '../notifications/PushToggle';
 import { BotsForm } from '../instance/BotsForm';
 import { EmojiForm } from '../instance/EmojiForm';
 import { EmojiPicker } from '../../shared/emoji/EmojiPicker';
@@ -178,6 +179,11 @@ export function SettingsPage() {
                     id: 'idioma',
                     label: t('settings.language'),
                     content: <LanguageForm />,
+                  },
+                  {
+                    id: 'avisos',
+                    label: t('notifications.title'),
+                    content: <PushToggle />,
                   },
                 ]}
               />

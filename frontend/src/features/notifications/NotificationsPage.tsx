@@ -22,7 +22,6 @@ import {
   type Notice,
 } from './api';
 import { t } from '../../shared/i18n';
-import { PushToggle } from './PushToggle';
 
 const ACTIONS = {
   follow: t('notifications.follow'),
@@ -74,7 +73,6 @@ export function NotificationsPage() {
   return (
     <>
       <h1>{t('notifications.title')}</h1>
-      <PushToggle />
       <Notices />
     </>
   );
