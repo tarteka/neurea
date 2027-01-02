@@ -45,6 +45,8 @@ export interface ClientSource {
   tag(tag: string): Promise<Timeline>;
   list(id: string): Promise<Timeline>;
   accountTimeline(id: string): Promise<Timeline | null>;
+  /** Las fijadas; de las cuentas ajenas no se sabe. */
+  pinned(accountId: string): Promise<Status[]>;
   /** Mensajes directos, enviados y recibidos. */
   messages(): Promise<Timeline>;
   /** En el mismo orden que las entradas. */
@@ -249,8 +251,7 @@ export function mastodonClientRoutes(deps: {
       const { id } = parseInput(idSchema, request.params);
       const entries = found(await source.accountTimeline(uuid(id)));
       const query = parseInput(pageSchema, request.query);
-      // No hay publicaciones fijadas.
-      if (query.pinned) return [];
+      if (query.pinned) return source.pinned(uuid(id));
       return timeline(
         request,
         reply,

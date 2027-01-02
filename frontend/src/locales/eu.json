@@ -318,7 +318,8 @@
   "profile": {
     "edit": "Editatu profila",
     "verifiedHint": "Orri honek zure profilera estekatzen du",
-    "verified": "egiaztatuta"
+    "verified": "egiaztatuta",
+    "pinned": "Finkatutako argitalpenak"
   },
   "settings": {
     "sections": "Ezarpenen atalak",
@@ -453,7 +454,9 @@
     "nowSilenced": "{{handle}} mututu duzu.",
     "nowBlocked": "{{handle}} blokeatu duzu.",
     "seeAccount": "Ikusi kontua",
-    "sent": "Bidalita."
+    "sent": "Bidalita.",
+    "pin": "Finkatu profilean",
+    "unpin": "Kendu finkatutakoetatik"
   },
   "media": {
     "enlarged": "Irudi handitua",
@@ -493,7 +496,10 @@
     "server": "Zerbaitek huts egin du zerbitzarian.",
     "unexpected": "Ustekabeko errore bat gertatu da.",
     "cannot_quote": "Argitalpen hori ezin da aipatu.",
-    "quote_direct": "Mezu zuzen batek ezin du aipatu."
+    "quote_direct": "Mezu zuzen batek ezin du aipatu.",
+    "pin_private": "Publikoak edo zerrendatu gabeak bakarrik finka daitezke.",
+    "pin_remote": "Zure argitalpenak bakarrik finka ditzakezu.",
+    "too_many_pins": "Gehienez {{max}} argitalpen finka daitezke."
   },
   "serverError": {
     "reply_target_missing": "Erantzuten ari zaren bidalketa ez da existitzen.",

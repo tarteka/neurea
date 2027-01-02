@@ -10,6 +10,7 @@ import { t } from '../../shared/i18n';
 interface Grouped {
   /** Para pintarlas de otra forma que una tras otra. */
   list?: ReactNode;
+  onPinChange?: () => void;
 }
 
 export function PostList(posts: ReturnType<typeof usePosts> & Grouped) {
@@ -34,7 +35,12 @@ export function PostList(posts: ReturnType<typeof usePosts> & Grouped) {
           isRemote(post) ? (
             <RemotePostCard key={post.id} post={post} />
           ) : (
-            <PostCard key={post.id} post={post} onDeleted={remove} />
+            <PostCard
+              key={post.id}
+              post={post}
+              onDeleted={remove}
+              onPinChange={posts.onPinChange}
+            />
           ),
         )}
       {loading && <Loading />}

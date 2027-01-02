@@ -318,7 +318,8 @@
   "profile": {
     "edit": "Edit profile",
     "verifiedHint": "This page links back to your profile",
-    "verified": "verified"
+    "verified": "verified",
+    "pinned": "Pinned posts"
   },
   "settings": {
     "sections": "Settings sections",
@@ -453,7 +454,9 @@
     "nowSilenced": "You muted {{handle}}.",
     "nowBlocked": "You blocked {{handle}}.",
     "seeAccount": "View account",
-    "sent": "Sent."
+    "sent": "Sent.",
+    "pin": "Pin to profile",
+    "unpin": "Unpin"
   },
   "media": {
     "enlarged": "Enlarged image",
@@ -493,7 +496,10 @@
     "server": "Something went wrong on the server.",
     "unexpected": "An unexpected error occurred.",
     "cannot_quote": "That post cannot be quoted.",
-    "quote_direct": "A direct message cannot quote."
+    "quote_direct": "A direct message cannot quote.",
+    "pin_private": "Only public or unlisted posts can be pinned.",
+    "pin_remote": "You can only pin your own posts.",
+    "too_many_pins": "Up to {{max}} pinned posts."
   },
   "serverError": {
     "reply_target_missing": "The post you are replying to does not exist.",

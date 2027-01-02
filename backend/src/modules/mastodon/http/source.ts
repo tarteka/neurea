@@ -76,6 +76,8 @@ export interface MastodonSourceDependencies {
   notifications: Pick<NotificationRepository, 'list'>;
   isBlocked(actorUri: string): Promise<boolean>;
   mutes(accountId: string): Promise<boolean>;
+  /** Las publicaciones fijadas en el perfil propio. */
+  pinned(): Promise<Post[]>;
   rejectsMedia(actorUri: string): Promise<boolean>;
   hiddenAccountIds(): Promise<string[]>;
   emojis(): Promise<CustomEmoji[]>;
@@ -471,6 +473,17 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
     },
     lists: () => deps.lists(),
     ...deps.timelines,
+    async pinned(accountId) {
+      if ((await deps.profile())?.id !== accountId) return [];
+      const own = await deps.pinned();
+      const views = await deps.presentLocal(own);
+      return translate(
+        own.map((entry, i) => ({
+          view: { kind: 'local', ...views[i] } as View,
+          entry,
+        })),
+      );
+    },
     statuses: (entries: Entry[]) =>
       translate(entries.map((entry) => ({ view: entry.present() as View, entry }))),
     async status(id) {

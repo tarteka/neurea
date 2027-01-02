@@ -473,6 +473,31 @@ describe('API para participar', () => {
     return { accountId, postId };
   }
 
+  it('fija las propias y las da como fijadas de la cuenta', async () => {
+    const { send, app, token } = await writer();
+    const read = async <T>(url: string) =>
+      (
+        await app.inject({ url, headers: { authorization: `Bearer ${token}` } })
+      ).json<T>();
+    const me = await read<{ id: string }>('/api/v1/accounts/verify_credentials');
+    const post = (
+      await send('POST', '/api/v1/statuses', { status: 'fija' })
+    ).json<Status>();
+    const pinned = () => read<Status[]>(`/api/v1/accounts/${me.id}/statuses?pinned=true`);
+
+    const done = await send('POST', `/api/v1/statuses/${post.id}/pin`);
+    expect(done.json()).toMatchObject({ id: post.id, pinned: true });
+    expect((await pinned()).map((s) => s.id)).toEqual([post.id]);
+
+    await send('POST', `/api/v1/statuses/${post.id}/unpin`);
+    expect(await pinned()).toEqual([]);
+
+    const theirs = await bob();
+    expect((await send('POST', `/api/v1/statuses/${theirs.postId}/pin`)).statusCode).toBe(
+      422,
+    );
+  });
+
   it('publica, sin duplicar al reintentar, responde y borra', async () => {
     const { send, form, token, app } = await writer();
     const key = { 'idempotency-key': 'abc' };

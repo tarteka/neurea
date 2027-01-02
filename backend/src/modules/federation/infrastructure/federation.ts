@@ -9,6 +9,7 @@ import {
 import {
   Accept,
   type Activity,
+  Add,
   Announce,
   Create,
   Delete,
@@ -31,6 +32,7 @@ import {
   InteractionRule,
   QuoteRequest,
   Question,
+  Remove,
   Collection,
   Reject,
   Tombstone,
@@ -86,6 +88,8 @@ export interface FederationDependencies {
   /** Nombre y descripción, para los directorios del Fediverso. */
   instance: () => Promise<{ name: string; description: string }>;
   posts: PostSource;
+  /** Las publicaciones fijadas en el perfil. */
+  pinned: () => Promise<LocalPost[]>;
   /** Votos de una encuesta propia. */
   pollResults: (postId: string, options: number) => Promise<PollResults>;
   /** Emoticonos propios: lo que los usa dice dónde está cada imagen. */
@@ -332,6 +336,7 @@ export function createActivityPub(deps: FederationDependencies) {
       inbox: ctx.getInboxUri(id),
       outbox: ctx.getOutboxUri(id),
       followers: ctx.getFollowersUri(id),
+      featured: ctx.getFeaturedUri(id),
       endpoints: new Endpoints({ sharedInbox: ctx.getInboxUri() }),
       manuallyApprovesFollowers: actor.manuallyApprovesFollowers,
       publicKey: pairs[0]?.cryptographicKey ?? null,
@@ -403,6 +408,15 @@ export function createActivityPub(deps: FederationDependencies) {
     .setCounter(async (_ctx, identifier) =>
       (await findActor(identifier)) ? followers.count() : null,
     );
+
+  federation.setFeaturedDispatcher(
+    '/users/{identifier}/featured',
+    async (ctx, identifier) => {
+      if (!(await findActor(identifier))) return null;
+      const open = (await deps.pinned()).filter((post) => isOpen(post.visibility));
+      return { items: await Promise.all(open.map((post) => toNote(ctx, post))) };
+    },
+  );
 
   /** Quien firma la actividad, si no está bloqueado. Antes de descargar nada. */
   async function sender(activity: Activity): Promise<string | null> {
@@ -700,7 +714,9 @@ export function createActivityPub(deps: FederationDependencies) {
   async function broadcast(
     identifier: string,
     orderingKey: string,
-    build: (ctx: Context<void>) => Promise<Create | Delete | Update | Announce | Undo>,
+    build: (
+      ctx: Context<void>,
+    ) => Promise<Create | Delete | Update | Announce | Undo | Add | Remove>,
     others: string[] = [],
     toFollowers = true,
     toRelays = false,
@@ -764,7 +780,23 @@ export function createActivityPub(deps: FederationDependencies) {
     },
   };
 
+  /** Fijar o quitar: se añade o se saca de la colección del perfil. */
+  const featuredChanged = (post: LocalPost, pinned: boolean) =>
+    broadcast(post.authorId, post.id, async (ctx) => {
+      const Change = pinned ? Add : Remove;
+      return new Change({
+        id: new URL(`#featured/${randomUUID()}`, noteUri(ctx, post)),
+        actor: ctx.getActorUri(post.authorId),
+        object: noteUri(ctx, post),
+        target: ctx.getFeaturedUri(post.authorId),
+        to: PUBLIC_COLLECTION,
+        cc: ctx.getFollowersUri(post.authorId),
+      });
+    });
+
   const publisher = {
+    postPinned: (post: LocalPost) => featuredChanged(post, true),
+    postUnpinned: (post: LocalPost) => featuredChanged(post, false),
     /** Los resultados, a los seguidores y a quien ha votado. */
     pollUpdated: (post: LocalPost, voters: string[]) =>
       broadcast(

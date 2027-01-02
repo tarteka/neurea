@@ -33,7 +33,7 @@ en español, euskera e inglés, y [puedes ayudar a traducirla](CONTRIBUTING.es.m
 
 Tiene además encuestas, marcadores, filtros por palabras y etiquetas, y notificaciones en
 el móvil o el ordenador aunque la web esté cerrada. Permite moderar cuentas y servidores,
-denunciar una cuenta ante su instancia, silenciar una conversación y ocultar los bots que no sigues. Los mensajes directos
+denunciar una cuenta ante su instancia, silenciar una conversación, fijar publicaciones en el perfil y ocultar los bots que no sigues. Los mensajes directos
 se agrupan por conversación.
 
 También ofrece una [API compatible con la de Mastodon](docs/development.es.md), pensada para

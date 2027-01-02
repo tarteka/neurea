@@ -1,5 +1,6 @@
 import { InProcessMessageQueue, MemoryKvStore } from '@fedify/fedify';
 import {
+  Add,
   Announce,
   Create,
   Delete,
@@ -8,6 +9,7 @@ import {
   Accept,
   QuoteRequest,
   Reject,
+  Remove,
   Note,
   PUBLIC_COLLECTION,
   Undo,
@@ -806,5 +808,71 @@ describe('silenciar una conversación', () => {
     expect((await instance.request('PUT', url)).status).toBe(404);
     const anonymous = await instance.app.inject({ method: 'GET', url });
     expect(anonymous.statusCode).toBe(401);
+  });
+});
+
+describe('publicaciones fijadas', () => {
+  it('las publica en la colección del perfil y avisa al fijar y al quitar', async () => {
+    const instance = await setup();
+    await instance.find(remote);
+    await remote.send(
+      instance.me,
+      new Follow({
+        id: new URL(`${remote.origin}/follows/pins`),
+        actor: remote.actorUri,
+        object: instance.me.actorId,
+      }),
+    );
+    await until(() => receivedOf(remote, Accept).length === 1);
+    const id = await instance.publish('para fijar');
+    const featured = async () => {
+      const response = await fetch(`${instance.me.actorId.href}/featured`, {
+        headers: { accept: 'application/activity+json' },
+      });
+      return response.text();
+    };
+    const actor = await fetch(instance.me.actorId, {
+      headers: { accept: 'application/activity+json' },
+    });
+    expect(await actor.text()).toContain(`${instance.me.actorId.href}/featured`);
+    expect(await featured()).not.toContain(noteUri(instance, id).href);
+
+    expect((await instance.request('PUT', `/api/posts/${id}/pin`)).status).toBe(204);
+    await until(() => receivedOf(remote, Add).length === 1);
+    const added = receivedOf(remote, Add)[0] as Add;
+    expect(added.objectId?.href).toBe(noteUri(instance, id).href);
+    expect(added.targetId?.href).toBe(`${instance.me.actorId.href}/featured`);
+    expect(await featured()).toContain(noteUri(instance, id).href);
+    const listed = await instance.request<{ items: { id: string }[] }>(
+      'GET',
+      '/api/pins',
+    );
+    expect(listed.body.items.map((post) => post.id)).toEqual([id]);
+
+    await instance.request('DELETE', `/api/posts/${id}/pin`);
+    await until(() => receivedOf(remote, Remove).length === 1);
+    expect(await featured()).not.toContain(noteUri(instance, id).href);
+  });
+
+  it('no fija lo privado ni más de cinco', async () => {
+    const instance = await setup();
+    const hidden = await instance.request<{ id: string }>('POST', '/api/posts', {
+      content: 'solo seguidores',
+      visibility: 'private',
+    });
+    const pin = (id: string) => instance.request('PUT', `/api/posts/${id}/pin`);
+    expect((await pin(hidden.body.id)).status).toBe(400);
+    for (let n = 0; n < 5; n += 1) {
+      expect((await pin(await instance.publish(`fija ${n}`))).status).toBe(204);
+    }
+    const sixth = await instance.publish('sexta');
+    expect((await pin(sixth)).body).toMatchObject({ code: 'too_many_pins' });
+    // Al borrar una fijada queda sitio.
+    const { body } = await instance.request<{ items: { id: string }[] }>(
+      'GET',
+      '/api/pins',
+    );
+    await instance.request('DELETE', `/api/posts/${body.items[0]!.id}`);
+    expect((await pin(sixth)).status).toBe(204);
   });
 });

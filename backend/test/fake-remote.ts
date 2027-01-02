@@ -29,6 +29,8 @@ import {
   QuoteAuthorization,
   Undo,
   Update,
+  Add,
+  Remove,
 } from '@fedify/vocab';
 import Fastify from 'fastify';
 
@@ -156,6 +158,8 @@ export async function startFakeRemote() {
       }
     })
     .on(Delete, record)
+    .on(Add, record)
+    .on(Remove, record)
     .on(Update, record);
 
   const app = Fastify();

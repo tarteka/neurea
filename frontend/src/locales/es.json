@@ -318,7 +318,8 @@
   "profile": {
     "edit": "Editar perfil",
     "verifiedHint": "Esta página enlaza a tu perfil",
-    "verified": "verificado"
+    "verified": "verificado",
+    "pinned": "Publicaciones fijadas"
   },
   "settings": {
     "sections": "Secciones de la configuración",
@@ -453,7 +454,9 @@
     "nowSilenced": "Has silenciado a {{handle}}.",
     "nowBlocked": "Has bloqueado a {{handle}}.",
     "seeAccount": "Ver la cuenta",
-    "sent": "Enviada."
+    "sent": "Enviada.",
+    "pin": "Fijar en el perfil",
+    "unpin": "Dejar de fijar"
   },
   "media": {
     "enlarged": "Imagen ampliada",
@@ -493,7 +496,10 @@
     "server": "Algo ha fallado en el servidor.",
     "unexpected": "Ha ocurrido un error inesperado.",
     "cannot_quote": "Esa publicación no se puede citar.",
-    "quote_direct": "Un mensaje directo no puede citar."
+    "quote_direct": "Un mensaje directo no puede citar.",
+    "pin_private": "Solo se fija lo público o no listado.",
+    "pin_remote": "Solo se fija lo propio.",
+    "too_many_pins": "Máximo {{max}} publicaciones fijadas."
   },
   "serverError": {
     "reply_target_missing": "La publicación a la que respondes no existe.",

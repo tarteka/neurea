@@ -238,6 +238,8 @@ are handled.
   sends is rejected before processing. Its deletions are still honoured: checking their
   signature may mean asking that server for the key. A deletion that arrives before its post only
   holds against its own author.
+- Up to five public or unlisted posts can be pinned. They are served in the actor's `featured`
+  collection, and followers get an `Add` or a `Remove`. Other accounts' pinned posts are not shown.
 - Muting a conversation only stops its new notifications. The highest known post is stored, and
   each notification is traced upwards through what is already stored, fetching nothing: if a
   link in the middle is missing, whatever hangs below it still notifies.

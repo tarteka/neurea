@@ -46,6 +46,7 @@ const PATHS = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   down: 'M6 9l6 6 6-6',
   bookmark: 'M6 4h12v17l-6-4-6 4z',
+  pin: 'M9 3h6l-1 6 4 4H6l4-4zM12 13v8',
   poll: 'M5 5v14M5 7h13M5 12h8M5 17h11',
   monitor: 'M3 5h18v11H3zM8 20h8M12 16v4',
   sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19',

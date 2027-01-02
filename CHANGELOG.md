@@ -2,6 +2,13 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- Publicaciones fijadas en el perfil (hasta 5), desde el menú «···»; se federan en la colección
+  `featured` y funcionan en la API para aplicaciones. Requiere migración.
+
 ## 0.15.2 - 2027-01-02
 
 ### Cambiado

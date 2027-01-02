@@ -192,6 +192,12 @@ export const votePoll = (postId: string, choices: number[]) =>
     body: { choices },
   });
 
+export const isPinned = async (id: string, signal: AbortSignal) =>
+  (await request<{ pinned: boolean }>(`/posts/${id}/pin`, { signal })).pinned;
+
+export const setPinned = (id: string, pinned: boolean) =>
+  request<void>(`/posts/${id}/pin`, { method: pinned ? 'PUT' : 'DELETE' });
+
 export const setBookmark = (
   kind: 'posts' | 'remote-posts',
   id: string,

@@ -5,7 +5,9 @@ import { ErrorMessage, Loading } from '../../shared/components/Status';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { Icon } from '../../shared/components/Icon';
+import { PostCard } from '../posts/PostCard';
 import { PostList } from '../posts/PostList';
+import { usePins } from '../posts/usePins';
 import { usePosts } from '../posts/usePosts';
 import { useSession } from '../session/session-context';
 import { ProfileFields } from './ProfileFields';
@@ -17,6 +19,7 @@ export function ProfilePage() {
   const { profile, error, reload } = useProfile();
   const { status } = useSession();
   const posts = usePosts();
+  const pins = usePins(status === 'authenticated');
 
   if (!profile) {
     return error ? <ErrorMessage message={error} onRetry={reload} /> : <Loading />;
@@ -52,8 +55,31 @@ export function ProfilePage() {
           {status === 'authenticated' && <ConnectionCounts />}
         </div>
       </header>
+      {pins.items.length > 0 && (
+        <>
+          <h2>{t('profile.pinned')}</h2>
+          {pins.items.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              onDeleted={(id) => {
+                posts.remove(id);
+                pins.reload();
+              }}
+              onPinChange={pins.reload}
+            />
+          ))}
+        </>
+      )}
       <h2>{t('search.posts')}</h2>
-      <PostList {...posts} />
+      <PostList
+        {...posts}
+        remove={(id) => {
+          posts.remove(id);
+          pins.reload();
+        }}
+        onPinChange={pins.reload}
+      />
     </>
   );
 }

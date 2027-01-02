@@ -218,6 +218,8 @@ export interface PostView {
   liked?: boolean;
   boosted?: boolean;
   bookmarked: boolean;
+  /** Solo las propias se fijan. */
+  pinned?: boolean;
   filtered?: { phrase: string; action: string } | null | undefined;
 }
 
@@ -283,7 +285,7 @@ export function status(origin: string, view: PostView, context: StatusContext) {
     reblogged: view.boosted ?? false,
     bookmarked: view.bookmarked,
     muted: false,
-    pinned: false,
+    pinned: view.pinned ?? false,
     filtered: view.filtered
       ? [
           {

@@ -253,6 +253,13 @@
       "when": 1798903757794,
       "tag": "0035_pretty_golden_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798912382921,
+      "tag": "0036_curly_old_lace",
+      "breakpoints": true
     }
   ]
 }

@@ -82,6 +82,9 @@ import { mediaUseCases } from './modules/posts/application/media.ts';
 import { bookmarkUseCases } from './modules/posts/application/bookmarks.ts';
 import { drizzleBookmarkRepository } from './modules/posts/infrastructure/drizzle-bookmark-repository.ts';
 import { bookmarkRoutes } from './modules/posts/http/bookmark-routes.ts';
+import { pinUseCases } from './modules/posts/application/pins.ts';
+import { drizzlePinRepository } from './modules/posts/infrastructure/drizzle-pin-repository.ts';
+import { pinRoutes } from './modules/posts/http/pin-routes.ts';
 import { pollUseCases } from './modules/posts/application/polls.ts';
 import { drizzlePollRepository } from './modules/posts/infrastructure/drizzle-poll-repository.ts';
 import { pollRoutes } from './modules/posts/http/poll-routes.ts';
@@ -204,6 +207,7 @@ export function createApi(options: ApiOptions) {
   const media = drizzleMediaRepository(db);
   const pollVotes = drizzlePollRepository(db);
   const bookmarks = drizzleBookmarkRepository(db);
+  const pinRepository = drizzlePinRepository(db);
   const emojis = emojiUseCases({
     emojis: drizzleEmojiRepository(db),
     processImage: async (input) =>
@@ -341,6 +345,12 @@ export function createApi(options: ApiOptions) {
       // Solo se publica en el outbox lo que puede leer cualquiera.
       list: (limit, cursor) => posts.list(limit, cursor, { open: true }),
       count: () => posts.count(),
+    },
+    pinned: async () => {
+      const found = await Promise.all(
+        (await pinRepository.list()).map((id) => posts.findById(id)),
+      );
+      return found.filter((post) => post !== null);
     },
     followers,
     accounts,
@@ -517,6 +527,7 @@ export function createApi(options: ApiOptions) {
       ),
     );
     const saved = await bookmarks.among(items.map((post) => post.id));
+    const pinned = new Set(await pinRepository.list());
     const links = new Map(items.map((post) => [post.id, cardLink(post)]));
     const found = await cards.forUrls([...links.values()].filter((url) => url !== null));
     const images = new Map(
@@ -538,6 +549,7 @@ export function createApi(options: ApiOptions) {
         saved.has(post.id),
         results.get(post.id),
       ),
+      pinned: pinned.has(post.id),
       quote: quotes[i] ?? null,
     }));
   }
@@ -625,6 +637,14 @@ export function createApi(options: ApiOptions) {
     async exists({ kind, id }) {
       const post = await (kind === 'local' ? posts : remotePosts).findById(id);
       return Boolean(post && !post.deletedAt);
+    },
+  });
+  const pins = pinUseCases({
+    pins: pinRepository,
+    find: (id) => posts.findById(id),
+    publisher: {
+      postPinned: (post) => activityPub.publisher.postPinned(post),
+      postUnpinned: (post) => activityPub.publisher.postUnpinned(post),
     },
   });
   const presentRemote = remotePresenter({
@@ -909,6 +929,7 @@ export function createApi(options: ApiOptions) {
     notifications,
     isBlocked,
     mutes: (id) => restrictions.mutes(id),
+    pinned: () => pins.list(),
     rejectsMedia: async (uri) => (await restrictions.lookup())(uri).rejectMedia,
     hiddenAccountIds: hiddenEverywhere,
     emojis: () => emojis.list(),
@@ -965,6 +986,7 @@ export function createApi(options: ApiOptions) {
           removeFollower: (id) => followerActions.remove(id),
           bookmark: (target, active) => bookmarking.set(target, active),
           bookmarked: bookmarkedPosts,
+          pin: (accountId, id, pinned) => pins.set(accountId, id, pinned),
           searchPosts,
           async resolveAccount(query) {
             // Una búsqueda que no es una dirección, o que no responde, no es un error.
@@ -1050,6 +1072,9 @@ export function createApi(options: ApiOptions) {
         remoteThread,
         prepare: (post) => cards.prepare(cardLink(post)),
       }),
+    );
+    await api.register(
+      pinRoutes({ ...pins, present: presentLocal, requireSession: guard.requireSession }),
     );
     await api.register(emojiRoutes({ emojis, requireSession: guard.requireSession }));
     await api.register(linkCardRoutes({ cards, requireSession: guard.requireSession }));

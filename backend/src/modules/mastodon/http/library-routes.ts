@@ -20,6 +20,7 @@ import type { Target } from './write-routes.ts';
 export interface LibraryActions {
   bookmark: ReturnType<typeof bookmarkUseCases>['set'];
   bookmarked(): Promise<Timeline>;
+  pin(accountId: string, postId: string, pinned: boolean): Promise<void>;
   searchPosts(text: string): Promise<Timeline>;
   /** Busca en su servidor la cuenta de una dirección. Null si no la hay. */
   resolveAccount(query: string): Promise<string | null>;
@@ -177,6 +178,25 @@ export function libraryRoutes(
         const kind = found.own ? 'local' : 'remote';
         await actions.bookmark({ kind, id: found.post.id }, active);
         return source.status(parseInput(idSchema, request.params).id);
+      },
+    );
+  }
+
+  // Fijadas en el perfil: solo lo propio.
+  for (const [name, pinned] of [
+    ['pin', true],
+    ['unpin', false],
+  ] as const) {
+    app.post(
+      `/api/v1/statuses/:id/${name}`,
+      requires('write:accounts'),
+      async (request) => {
+        const { id } = parseInput(idSchema, request.params);
+        const found = await target(id);
+        if (!found.own)
+          throw new InvalidInputError('Solo se fija lo propio.', 'pin_remote');
+        await actions.pin(auth.accountId(request), found.post.id, pinned);
+        return source.status(id);
       },
     );
   }

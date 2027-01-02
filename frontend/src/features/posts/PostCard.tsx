@@ -37,6 +37,8 @@ function Count(props: { icon: IconName; value: number; label: string }) {
 interface PostCardProps {
   post: Post;
   onDeleted(id: string): void;
+  /** Se ha fijado o dejado de fijar. */
+  onPinChange?: (() => void) | undefined;
   /** La publicación principal de su propia página. */
   focused?: boolean;
   /** Dentro de una conversación el enlace al padre sobra. */
@@ -197,6 +199,12 @@ export function PostCard(props: PostCardProps) {
             url={new URL(url, window.location.origin).href}
             expandTo={url}
             threadId={post.id}
+            pinId={
+              post.visibility === 'public' || post.visibility === 'unlisted'
+                ? post.id
+                : undefined
+            }
+            onPinChange={props.onPinChange}
           />
         </div>
       )}

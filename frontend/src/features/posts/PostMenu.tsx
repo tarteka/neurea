@@ -5,7 +5,7 @@ import { ErrorMessage } from '../../shared/components/Status';
 import { Icon } from '../../shared/components/Icon';
 import { t } from '../../shared/i18n';
 import { getAccountMeasures, type Measures, setAccountMeasures } from '../moderation/api';
-import { isThreadMuted, setThreadMuted } from './api';
+import { isPinned, isThreadMuted, setPinned, setThreadMuted } from './api';
 
 /** Aire entre el menú y el borde de la ventana, y lo mínimo que mide. */
 const GAP = 12;
@@ -21,6 +21,9 @@ interface PostMenuProps {
   expandTo: string;
   /** Si hay sesión: la publicación, para silenciar su conversación. */
   threadId?: string | undefined;
+  /** Si es propia y pública o no listada: su id, para fijarla en el perfil. */
+  pinId?: string | undefined;
+  onPinChange?: (() => void) | undefined;
   /** Si hay sesión y es ajena. */
   author?:
     | {
@@ -39,7 +42,7 @@ interface PostMenuProps {
 }
 
 export function PostMenu(props: PostMenuProps) {
-  const { url, expandTo, threadId, author, onRefresh, onRevokeQuote } = props;
+  const { url, expandTo, threadId, pinId, author, onRefresh, onRevokeQuote } = props;
   const list = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -53,6 +56,7 @@ export function PostMenu(props: PostMenuProps) {
   // Como está ahora; hasta saberlo, esas opciones esperan.
   const [muted, setMuted] = useState<boolean | null>(null);
   const [measures, setMeasures] = useState<Measures | null>(null);
+  const [pinned, setPinnedState] = useState<boolean | null>(null);
 
   async function run(action: () => Promise<void>) {
     setError('');
@@ -86,6 +90,14 @@ export function PostMenu(props: PostMenuProps) {
       setMuted(!muted);
     });
 
+  const togglePin = () =>
+    run(async () => {
+      await setPinned(pinId!, !pinned);
+      setPinnedState(!pinned);
+      setOpen(false);
+      props.onPinChange?.();
+    });
+
   function toggleMeasure(measure: 'silenced' | 'blocked') {
     const on = !measures![measure];
     // Bloquear corta los seguimientos.
@@ -115,11 +127,12 @@ export function PostMenu(props: PostMenuProps) {
       if (!controller.signal.aborted) setError(errorMessage(cause));
     };
     if (threadId) isThreadMuted(threadId, controller.signal).then(setMuted, failed);
+    if (pinId) isPinned(pinId, controller.signal).then(setPinnedState, failed);
     if (authorId) {
       getAccountMeasures(authorId, controller.signal).then(setMeasures, failed);
     }
     return () => controller.abort();
-  }, [open, threadId, authorId]);
+  }, [open, threadId, pinId, authorId]);
 
   // Siempre a la vista: hacia donde quepa y, si no cabe en ningún lado, con desplazamiento.
   useLayoutEffect(() => {
@@ -172,6 +185,7 @@ export function PostMenu(props: PostMenuProps) {
           setSure(null);
           setMuted(null);
           setMeasures(null);
+          setPinnedState(null);
           setOpen(!open);
         }}
       >
@@ -229,6 +243,18 @@ export function PostMenu(props: PostMenuProps) {
               <button type="button" onClick={runRevoke}>
                 <Icon name="eyeOff" />
                 {sure === 'quote' ? t('post.revokeQuoteSure') : t('post.revokeQuote')}
+              </button>
+            </li>
+          )}
+          {pinId && (
+            <li>
+              <button
+                type="button"
+                disabled={pinned === null}
+                onClick={() => void togglePin()}
+              >
+                <Icon name="pin" />
+                {pinned ? t('post.unpin') : t('post.pin')}
               </button>
             </li>
           )}

@@ -241,3 +241,11 @@ export const quoteAuthorization = pgTable(
   },
   (table) => [unique('quote_authorization_once').on(table.postId, table.quotingUri)],
 );
+
+/** Fijadas en el perfil. */
+export const pinnedPost = pgTable('pinned_post', {
+  postId: uuid('post_id')
+    .primaryKey()
+    .references(() => post.id, { onDelete: 'cascade' }),
+  createdAt: instant('created_at').notNull().defaultNow(),
+});
