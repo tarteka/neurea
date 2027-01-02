@@ -705,6 +705,27 @@ describe('API: avisos, búsqueda, marcadores, encuestas, filtros y listas', () =
     expect(no.statusCode).toBe(404);
   });
 
+  it('no enseña publicaciones a quien solo puede buscar', async () => {
+    const { app, signIn } = await setup();
+    const owner = await signIn('read write');
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/statuses',
+      headers: { authorization: `Bearer ${owner.token}` },
+      payload: { status: 'un secreto', visibility: 'private' },
+    });
+    const search = async (token: string) =>
+      (
+        await app.inject({
+          url: '/api/v2/search?q=secreto',
+          headers: { authorization: `Bearer ${token}` },
+        })
+      ).json<{ statuses: unknown[] }>().statuses;
+
+    expect(await search((await signIn('read:search')).token)).toEqual([]);
+    expect(await search(owner.token)).toHaveLength(1);
+  });
+
   it('busca, guarda marcadores y vota', async () => {
     const { call, bobId, theirs } = await user();
     await call('POST', '/api/v1/statuses', { status: 'un gato #felino' });

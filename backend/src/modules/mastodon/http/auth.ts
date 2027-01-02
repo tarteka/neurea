@@ -4,7 +4,10 @@ import type { OAuthUseCases } from '../application/oauth.ts';
 import { allows } from '../domain/oauth.ts';
 
 export function bearerAuth(oauth: OAuthUseCases) {
-  const accounts = new WeakMap<FastifyRequest, { accountId: string; token: string }>();
+  const accounts = new WeakMap<
+    FastifyRequest,
+    { accountId: string; token: string; scopes: string[] }
+  >();
 
   /** Exige un token de usuario con ese permiso. */
   const requires =
@@ -22,12 +25,19 @@ export function bearerAuth(oauth: OAuthUseCases) {
           .code(403)
           .send({ error: 'This action is outside the authorized scopes' });
       }
-      accounts.set(request, { accountId: grant.accountId, token: oauth.key(token!) });
+      accounts.set(request, {
+        accountId: grant.accountId,
+        token: oauth.key(token!),
+        scopes: grant.scopes,
+      });
       return undefined;
     };
 
   return {
     requires,
+    /** Para lo que, además del permiso de la ruta, necesita otro. */
+    can: (request: FastifyRequest, scope: string) =>
+      allows(accounts.get(request)!.scopes, scope),
     accountId: (request: FastifyRequest) => accounts.get(request)!.accountId,
     tokenHash: (request: FastifyRequest) => accounts.get(request)!.token,
   };

@@ -2,6 +2,7 @@ import { InProcessMessageQueue, MemoryKvStore } from '@fedify/fedify';
 import {
   Announce,
   Create,
+  Delete,
   Follow,
   Like,
   Note,
@@ -350,6 +351,52 @@ describe('republicaciones', () => {
     });
     await deliver(instance, wrap(Announce, sent));
     expect(await instance.timeline()).toEqual([]);
+  });
+});
+
+describe('borrados', () => {
+  // En el mismo servidor que bob, pero otra cuenta.
+  const alice = () => new URL(`${remote.origin}/users/alice`);
+
+  it('solo su autor puede borrar una publicación que aún no ha llegado', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    // A alice no la seguimos: su publicación llega porque nos menciona.
+    const victim = remote.note('v1', 'de alice', {
+      attribution: alice(),
+      mention: instance.me.actorId,
+    });
+    // bob intenta borrarla antes de que llegue.
+    await deliver(instance, wrap(Delete, victim.id!));
+    await remote.send(
+      instance.me,
+      new Create({
+        id: new URL(`${remote.origin}/activities/v1`),
+        actor: alice(),
+        object: victim,
+        to: PUBLIC_COLLECTION,
+      }),
+      'alice',
+    );
+    await settle();
+    const [row] = await db.execute(
+      sql`select a.actor_uri, p.deleted_at from remote_post p
+          join remote_account a on a.id = p.account_id`,
+    );
+    expect(row).toMatchObject({ actor_uri: alice().href, deleted_at: null });
+  });
+
+  it('atiende los borrados de una cuenta bloqueada', async () => {
+    const instance = await setup();
+    const bob = await instance.followBob();
+    const note = remote.note('b1', 'antes');
+    await deliver(instance, wrap(Create, note));
+    await instance.request('POST', '/api/blocks', { accountId: bob });
+
+    await deliver(instance, wrap(Delete, note.id!));
+    const [row] = await db.execute(sql`select content_html, deleted_at from remote_post`);
+    expect(row!.content_html).toBe('');
+    expect(row!.deleted_at).not.toBeNull();
   });
 });
 

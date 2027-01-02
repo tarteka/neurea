@@ -78,7 +78,8 @@ export async function startFakeRemote() {
           inbox: ctx.getInboxUri(identifier),
         });
       }
-      if (identifier !== 'bob' && identifier !== 'relay') return null;
+      // alice es otra cuenta del mismo servidor, que también firma lo suyo.
+      if (!['bob', 'alice', 'relay'].includes(identifier)) return null;
       const [pair] = await ctx.getActorKeyPairs(identifier);
       const Actor = state.bot ? Service : Person;
       return new Actor({
@@ -101,7 +102,7 @@ export async function startFakeRemote() {
       });
     })
     .setKeyPairsDispatcher((_ctx, identifier) =>
-      identifier === 'bob' || identifier === 'relay' ? [keys] : [],
+      ['bob', 'alice', 'relay'].includes(identifier) ? [keys] : [],
     );
   federation.setObjectDispatcher(
     Note,
@@ -254,10 +255,10 @@ export async function startFakeRemote() {
     },
     received,
     state,
-    /** Envía una actividad firmada por bob al buzón compartido de `to`. */
-    send(to: { actorId: URL; inbox: URL }, activity: Activity) {
+    /** Envía una actividad firmada al buzón compartido de `to`; por defecto, por bob. */
+    send(to: { actorId: URL; inbox: URL }, activity: Activity, identifier = 'bob') {
       return context.sendActivity(
-        { identifier: 'bob' },
+        { identifier },
         { id: to.actorId, inboxId: to.inbox },
         activity,
       );

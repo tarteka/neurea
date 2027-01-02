@@ -115,7 +115,8 @@ export function libraryRoutes(
     // Solo las publicaciones se paginan: lo demás sale entero la primera vez.
     const first = input.offset === 0;
     const statuses = async () => {
-      if (!first) return [];
+      // Leer publicaciones, también las privadas, pide su propio permiso.
+      if (!first || !auth.can(request, 'read:statuses')) return [];
       const query = parseInput(pageSchema, { max_id: input.max_id, limit });
       return source.statuses(await page(await actions.searchPosts(input.q), query));
     };

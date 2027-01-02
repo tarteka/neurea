@@ -128,7 +128,8 @@ dónde vuelven. A partir de ahí usan un token.
 - El registro es público, como esperan las aplicaciones: como mucho 5 por minuto y por IP, 30 en total y 200
   aplicaciones; las que nadie autoriza se borran al día, o antes para hacer sitio.
 - Los permisos se comprueban en cada ruta. Una aplicación con permiso de escritura publica, borra
-  tus publicaciones, sube archivos, marca favoritos, republica y sigue en tu nombre.
+  tus publicaciones, sube archivos, marca favoritos, republica y sigue en tu nombre. La búsqueda
+  solo devuelve publicaciones si la aplicación también puede leerlas.
 - Las rutas de Mastodon llaman a los mismos casos de uso que la web: límites, privacidad y
   federación son iguales. Los cuerpos grandes solo se admiten al subir archivos, tras comprobar
   el token.
@@ -207,7 +208,9 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 - A un relay se le envía un `Follow` de lo público. Lo que reenvía se acepta por la
   firma del autor; si solo lo anuncia, se pide a su origen.
 - Bloquear una cuenta o un dominio (con sus subdominios) corta las relaciones, y sus
-  envíos se rechazan antes de procesarlos. Sus borrados sí se atienden.
+  envíos se rechazan antes de procesarlos. Sus borrados sí se atienden: para comprobar la firma
+  puede hacer falta pedir la clave a ese servidor. Un borrado que llega antes que su publicación
+  solo vale contra su propio autor.
 - Silenciar, forzar contenido sensible y rechazar multimedia solo cambian lo que ves.
 - Denunciar envía un `Flag` al servidor de la cuenta, firmado por tu actor y con tu
   comentario. Es una vía de ida: no hay respuesta ni se guarda registro.

@@ -2,6 +2,16 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## 0.11.2 - 2027-01-02
+
+### Seguridad
+
+- Una aplicación que solo tiene permiso de búsqueda ya no recibe publicaciones, que podían ser
+  mensajes directos.
+- Una cuenta ya no puede impedir, borrándola por adelantado, que llegue una publicación de otra
+  cuenta de su servidor.
+- Los borrados de las cuentas bloqueadas se atienden, como decía la documentación.
+
 ## 0.11.1 - 2027-01-02
 
 ### Seguridad

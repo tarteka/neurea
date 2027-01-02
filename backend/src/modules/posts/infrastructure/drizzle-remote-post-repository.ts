@@ -5,6 +5,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   notInArray,
@@ -86,7 +87,18 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
       return true;
     },
     async insert(post) {
-      await db.insert(remotePost).values(post).onConflictDoNothing();
+      // Una lápida puesta por otra cuenta no vale: solo su autor puede borrarla.
+      await db
+        .insert(remotePost)
+        .values(post)
+        .onConflictDoUpdate({
+          target: remotePost.uri,
+          set: { ...post, deletedAt: null },
+          setWhere: and(
+            isNotNull(remotePost.deletedAt),
+            ne(remotePost.accountId, post.accountId),
+          )!,
+        });
     },
     async update(post) {
       const { uri, accountId, contentHtml, contentWarning } = post;

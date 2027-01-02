@@ -128,7 +128,8 @@ where they return. They then use a token.
 - Registration is public, as apps expect: at most 5 per minute per IP, 30 overall and 200 apps; those nobody
   authorised are removed after a day, or earlier to make room.
 - Scopes are enforced per endpoint. An app with write permission publishes, deletes your posts,
-  uploads files, favourites, boosts and follows as you.
+  uploads files, favourites, boosts and follows as you. Search returns posts only if the app may
+  also read them.
 - The Mastodon routes call the same use cases as the web, so limits, privacy and federation are
   the same. Only large bodies are accepted on the upload routes, after checking the token.
 - An app with the `push` scope has one Web Push subscription per token, deleted along with it.
@@ -205,7 +206,9 @@ are handled.
 - A relay is sent a `Follow` of the public collection. What it forwards is accepted on the
   author's signature; if it only announces it, it is fetched from its origin.
 - Blocking an account or a domain (with its subdomains) cuts the relationships, and what it
-  sends is rejected before processing. Its deletions are still honoured.
+  sends is rejected before processing. Its deletions are still honoured: checking their
+  signature may mean asking that server for the key. A deletion that arrives before its post only
+  holds against its own author.
 - Silencing, forcing sensitive content and rejecting media only change what you see.
 - Reporting sends a `Flag` to the account's server, signed by your actor and with your
   comment. It is one way: there is no answer and no record is kept.
