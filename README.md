@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/badges/version.svg" alt="Version 0.15.2">
+  <img src="docs/images/badges/version.svg" alt="Version 0.16.0">
   <img src="docs/images/badges/license.svg" alt="AGPL-3.0 licence">
   <img src="docs/images/badges/activitypub.svg" alt="ActivityPub protocol">
   <img src="docs/images/badges/node.svg" alt="Node.js 26">

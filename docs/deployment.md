@@ -68,7 +68,7 @@ the server, from a clone of the repository:
 
 ```bash
 git fetch --tags
-git checkout v0.15.2
+git checkout v0.16.0
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
 ```
 
