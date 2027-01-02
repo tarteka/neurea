@@ -19,7 +19,7 @@ import {
 } from './modules/instance/infrastructure/sharp-icons.ts';
 import { aboutRoutes } from './modules/instance/http/about-routes.ts';
 import { SOFTWARE_VERSION } from './modules/federation/infrastructure/federation.ts';
-import { postHtml } from './shared/html/render.ts';
+import { pageHtml } from './shared/html/render.ts';
 import { emojiUseCases } from './modules/instance/application/emojis.ts';
 import { emojiPath, MAX_EMOJI_BYTES } from './modules/instance/domain/emoji.ts';
 import { emojiRoutes } from './modules/instance/http/emoji-routes.ts';
@@ -1054,7 +1054,7 @@ export function createApi(options: ApiOptions) {
               reason,
             })),
         html: async (markdown) =>
-          postHtml(markdown, 'markdown', {
+          pageHtml(markdown, {
             emojis: new Map(
               (await emojis.list()).map((e) => [e.shortcode, emojiPath(e)]),
             ),

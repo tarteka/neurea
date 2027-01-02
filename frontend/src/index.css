@@ -467,6 +467,13 @@ button:disabled {
 .rich {
   overflow-wrap: anywhere;
 }
+.rich :is(h3, h4, h5, h6) {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+.rich > :first-child {
+  margin-top: 0;
+}
 .rich p,
 .rich ul,
 .rich ol,

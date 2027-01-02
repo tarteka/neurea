@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { postHtml } from './render.ts';
+import { pageHtml, postHtml } from './render.ts';
 
 const links = { mentions: [], tagBase: '/etiquetas/' };
 const html = (text: string) => postHtml(text, 'markdown', links);
@@ -25,6 +25,11 @@ describe('Markdown', () => {
     expect(html('![x](https://a.example/x.png)')).not.toContain('<img');
     expect(html('[x](javascript:alert(1))')).not.toContain('href="javascript');
     expect(html('[x](https://a.example/"><script>)')).not.toContain('<script');
+  });
+
+  it('solo admite títulos en las páginas propias, un nivel por debajo', () => {
+    expect(pageHtml('## Hola', links)).toBe('<h3>Hola</h3>');
+    expect(html('## Hola')).toBe('<p>## Hola</p>');
   });
 
   it('el texto plano no interpreta nada', () => {

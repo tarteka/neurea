@@ -33,6 +33,13 @@ markdown.renderer.rules.text = (tokens, index, _options, env) => {
   return depth > 0 ? escapeHtml(content) : linkify(content, env as Links);
 };
 
+// Los títulos solo se activan para «Acerca de», y quedan por debajo del de su apartado.
+const headingTag = (tag: string) => `h${Math.min(Number(tag.slice(1)) + 1, 6)}`;
+markdown.renderer.rules.heading_open = (tokens, index) =>
+  `<${headingTag(tokens[index]!.tag)}>`;
+markdown.renderer.rules.heading_close = (tokens, index) =>
+  `</${headingTag(tokens[index]!.tag)}>\n`;
+
 markdown.renderer.rules.link_open = (tokens, index, options, _env, self) => {
   const token = tokens[index]!;
   token.attrSet('rel', 'nofollow noopener noreferrer');
@@ -44,4 +51,14 @@ markdown.renderer.rules.link_open = (tokens, index, options, _env, self) => {
 export function postHtml(text: string, format: PostFormat, links: Links): string {
   if (format !== 'markdown') return textToHtml(text, links);
   return markdown.render(text, { ...links }).trim();
+}
+
+/** El HTML de un texto que solo se ve aquí, como «Acerca de»: admite además títulos. */
+export function pageHtml(text: string, links: Links): string {
+  markdown.enable('heading');
+  try {
+    return markdown.render(text, { ...links }).trim();
+  } finally {
+    markdown.disable('heading');
+  }
 }

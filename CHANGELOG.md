@@ -2,6 +2,12 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Arreglado
+
+- El texto de «Acerca de» admite títulos de Markdown.
+
 ## 0.17.4 - 2027-01-02
 
 ### Añadido
