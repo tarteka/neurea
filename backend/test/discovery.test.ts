@@ -235,6 +235,16 @@ describe('conversación completa', () => {
     );
 
     const [leaf] = await instance.items('/api/timeline');
+    // Lo guardado sale sin preguntar fuera.
+    const stored = await instance.request<Thread>(
+      'GET',
+      `/api/conversations/${leaf!.postId}?stored=1`,
+    );
+    expect(stored.body.items.map((item) => item.post?.contentHtml)).toEqual([
+      '<p>respuesta</p>',
+    ]);
+    expect(stored.body.partial).toBe(false);
+
     const { body } = await instance.request<Thread>(
       'GET',
       `/api/conversations/${leaf!.postId}`,

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Icon } from '../../shared/components/Icon';
 import { ErrorMessage, Loading } from '../../shared/components/Status';
@@ -39,10 +39,40 @@ export function ConversationPage() {
 
 function Thread({ id }: { id: string }) {
   useDocumentTitle(t('thread.title'));
-  const load = useCallback((signal: AbortSignal) => getConversation(id, signal), [id]);
+  // Primero lo guardado; lo de otros servidores llega después.
+  const load = useCallback(
+    (signal: AbortSignal) => getConversation(id, signal, true),
+    [id],
+  );
   const { data, setData, error } = useLoad(load);
+  const [searching, setSearching] = useState(true);
+  const loaded = data !== null;
+  // Lo borrado mientras se buscaba no debe volver.
+  const removed = useRef(new Set<string>());
 
-  const remove = (gone: string) =>
+  useEffect(() => {
+    if (!loaded) return;
+    const controller = new AbortController();
+    getConversation(id, controller.signal).then(
+      (full) => {
+        setData({
+          ...full,
+          items: full.items.map((item) =>
+            removed.current.has(item.id) ? { ...item, post: null } : item,
+          ),
+        });
+        setSearching(false);
+      },
+      // Con lo guardado a la vista, un fallo aquí no estorba.
+      () => {
+        if (!controller.signal.aborted) setSearching(false);
+      },
+    );
+    return () => controller.abort();
+  }, [id, loaded, setData]);
+
+  const remove = (gone: string) => {
+    removed.current.add(gone);
     setData(
       (current) =>
         current && {
@@ -52,6 +82,7 @@ function Thread({ id }: { id: string }) {
           ),
         },
     );
+  };
 
   return (
     <>
@@ -61,6 +92,11 @@ function Thread({ id }: { id: string }) {
       </h1>
       {error && <ErrorMessage message={error} />}
       {!data && !error && <Loading />}
+      {data && searching && (
+        <p className="muted" role="status">
+          {t('thread.searching')}
+        </p>
+      )}
       {data?.partial && (
         <p className="muted" role="status">
           {t('thread.partial')}

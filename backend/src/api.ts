@@ -410,8 +410,8 @@ export function createApi(options: ApiOptions) {
     hiddenAccountIds: () => hiddenEverywhere(),
   });
 
-  async function conversation(id: string) {
-    const { items, partial } = await conversations.of(id);
+  async function conversation(id: string, options?: { stored: boolean }) {
+    const { items, partial } = await conversations.of(id, options);
     const visible = items.filter((item) => !item.hidden);
     const locals = visible.flatMap(({ node }) =>
       node.kind === 'local' ? [node.post] : [],

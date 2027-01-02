@@ -123,7 +123,8 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `GET /api/follow-requests` | Sí | Solicitudes de seguimiento pendientes |
 | `PUT`, `DELETE /api/accounts/:id/follower` | Sí | Aceptar, o rechazar y expulsar |
 | `GET /api/search/posts?q=` | Sí | Buscar publicaciones |
-| `GET /api/conversations/:id` | Sí | Conversación completa |
+| `GET /api/conversations/:id` | Sí | Conversación completa; con `?stored=1`, solo lo guardado |
+| `PUT`, `DELETE /api/posts/:id/pin`; `GET /api/posts/:id/pin`, `/api/pins` | Sí | Fijar en el perfil, y las fijadas |
 | `GET`, `POST /api/lists`; `GET`, `DELETE /api/lists/:id` | Sí | Listas |
 | `PUT`, `DELETE /api/lists/:id/members/:accountId` | Sí | Cuentas de una lista |
 | `GET /api/lists/:id/posts` | Sí | Publicaciones de una lista |
@@ -176,6 +177,7 @@ el acceso está en [architecture.es.md](architecture.es.md).
 | `/api/v1/follow_requests` | Aceptar o rechazar solicitudes de seguimiento |
 | `/api/v2/search`, `/api/v1/accounts/search` | Buscar cuentas, publicaciones y etiquetas |
 | `/api/v1/bookmarks`; `…/statuses/:id/bookmark`, `unbookmark` | Marcadores |
+| `…/statuses/:id/pin`, `unpin` | Fijar en el perfil lo propio |
 | `/api/v1/polls/:id`, `:id/votes` | Encuestas |
 | `/api/v2/filters` (y `/api/v1/filters`, solo lectura) | Filtros |
 | `/api/v1/lists` y sus `accounts` | Crear, renombrar, borrar y llenar listas |

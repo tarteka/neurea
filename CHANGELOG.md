@@ -2,6 +2,14 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Arreglado
+
+- Las conversaciones se abren al momento con lo guardado; lo que falta de otros servidores se
+  busca después.
+- En los avisos, tu publicación se ve como texto, en tres líneas, y no como un enlace entero.
+
 ## 0.17.0 - 2027-01-02
 
 ### Añadido

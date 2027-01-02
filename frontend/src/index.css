@@ -1952,6 +1952,19 @@ a.server-link > .icon {
   border: 0;
   background: none;
 }
+/* Lo tuyo a lo que reaccionan se lee como texto, aunque se pueda pulsar. */
+.notice a.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  color: var(--muted);
+  text-decoration: none;
+}
+.notice a.excerpt:hover {
+  color: var(--text);
+}
 @media (max-width: 30rem) {
   .notice > .card {
     margin-left: 0;

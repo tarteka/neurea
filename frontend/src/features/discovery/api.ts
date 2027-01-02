@@ -9,9 +9,15 @@ export interface ConversationItem {
   post: Entry | null;
 }
 
-export const getConversation = (id: string, signal: AbortSignal) =>
-  request<{ items: ConversationItem[]; partial: boolean }>(
-    `/conversations/${encodeURIComponent(id)}`,
+export interface Conversation {
+  items: ConversationItem[];
+  partial: boolean;
+}
+
+/** `stored`: lo que ya se tiene, al momento; sin ello se pregunta a otros servidores. */
+export const getConversation = (id: string, signal: AbortSignal, stored = false) =>
+  request<Conversation>(
+    `/conversations/${encodeURIComponent(id)}${stored ? '?stored=1' : ''}`,
     { signal },
   );
 

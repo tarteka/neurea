@@ -12,7 +12,8 @@ type Timeline = ReturnType<typeof mergedTimeline<TimelineEntry>>;
 export interface DiscoveryRoutesDependencies {
   search: (text: string) => Promise<Timeline>;
   listTimeline: (memberIds: string[]) => Promise<Timeline>;
-  conversation: (id: string) => Promise<object>;
+  /** Con `stored`, sin preguntar a otros servidores. */
+  conversation: (id: string, options: { stored: boolean }) => Promise<object>;
   lists: ReturnType<typeof listUseCases>;
   /** Cuentas de una lista, listas para mostrar. */
   members: (accountIds: string[]) => Promise<object[]>;
@@ -24,6 +25,7 @@ const pageSchema = z.object({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+const conversationSchema = z.object({ stored: z.literal('1').optional() });
 const searchSchema = pageSchema.extend({ q: z.string().trim().min(2).max(100) });
 const idSchema = z.object({ id: z.uuid() });
 const memberSchema = z.object({ id: z.uuid(), accountId: z.uuid() });
@@ -53,9 +55,12 @@ export function discoveryRoutes(deps: DiscoveryRoutesDependencies): FastifyPlugi
       return respond(await deps.search(query.q), query);
     });
 
-    app.get('/conversations/:id', async (request) =>
-      deps.conversation(parseInput(idSchema, request.params).id),
-    );
+    app.get('/conversations/:id', async (request) => {
+      const { stored } = parseInput(conversationSchema, request.query);
+      return deps.conversation(parseInput(idSchema, request.params).id, {
+        stored: stored !== undefined,
+      });
+    });
 
     app.get('/lists', async () => ({ items: await lists.all() }));
     app.post('/lists', async (request, reply) => {

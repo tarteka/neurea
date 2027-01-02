@@ -232,7 +232,8 @@
     "partial": "It is very long or a server is slow: some replies may be missing.",
     "unavailable": "Post unavailable.",
     "short": "Conversation",
-    "seeFull": "View full conversation"
+    "seeFull": "View full conversation",
+    "searching": "Looking for more replies on other servers…"
   },
   "lists": {
     "newName": "Name of the new list",

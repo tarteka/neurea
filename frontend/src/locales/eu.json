@@ -232,7 +232,8 @@
     "partial": "Oso luzea da edo zerbitzariren bat mantso dabil: baliteke erantzun batzuk falta izatea.",
     "unavailable": "Bidalketa ez dago eskuragarri.",
     "short": "Elkarrizketa",
-    "seeFull": "Ikusi elkarrizketa osoa"
+    "seeFull": "Ikusi elkarrizketa osoa",
+    "searching": "Erantzun gehiago bilatzen beste zerbitzarietan…"
   },
   "lists": {
     "newName": "Zerrenda berriaren izena",

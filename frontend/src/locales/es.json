@@ -232,7 +232,8 @@
     "partial": "Es muy larga o algún servidor tarda: puede que falten respuestas.",
     "unavailable": "Publicación no disponible.",
     "short": "Conversación",
-    "seeFull": "Ver conversación completa"
+    "seeFull": "Ver conversación completa",
+    "searching": "Buscando más respuestas en otros servidores…"
   },
   "lists": {
     "newName": "Nombre de la lista nueva",

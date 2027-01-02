@@ -36,10 +36,13 @@ export function conversationUseCases(deps: {
 }) {
   const { posts, remotePosts } = deps;
 
-  /** Límites de una sola consulta: cuántas peticiones fuera y durante cuánto. */
-  function fetcher() {
+  /**
+   * Límites de una sola consulta: cuántas peticiones fuera y durante cuánto. Con
+   * `stored`, ninguna: solo lo que ya se tiene.
+   */
+  function fetcher(stored: boolean) {
     const deadline = Date.now() + TIME_BUDGET_MS;
-    let left = MAX_FETCHES;
+    let left = stored ? 0 : MAX_FETCHES;
     const seen = new Map<string, ReturnType<RemoteNotes['fetch']>>();
     const budget = {
       partial: false,
@@ -47,7 +50,7 @@ export function conversationUseCases(deps: {
         let found = seen.get(uri);
         if (!found) {
           if (left <= 0 || Date.now() > deadline) {
-            budget.partial = true;
+            budget.partial ||= !stored;
             return Promise.resolve(null);
           }
           left -= 1;
@@ -114,7 +117,7 @@ export function conversationUseCases(deps: {
   }
 
   return {
-    async of(id: string) {
+    async of(id: string, { stored = false } = {}) {
       const hidden = new Set(await deps.hiddenAccountIds());
       const remote = await remotePosts.findById(id);
       const start: ConversationNode | null = remote
@@ -123,7 +126,7 @@ export function conversationUseCases(deps: {
       if (!start || start.post.deletedAt) {
         throw new NotFoundError('No existe la publicación.');
       }
-      const budget = fetcher();
+      const budget = fetcher(stored);
 
       let root = start;
       const above = new Set([uriOf(start)]);

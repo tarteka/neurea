@@ -212,8 +212,9 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
 
 - Inicio: lo propio y lo de las cuentas seguidas. «Fediverso»: todo lo público que hay
   en la base. Se paginan con un cursor por fecha e identificador.
-- Las conversaciones se completan al abrirlas, con consultas firmadas y un límite de
-  peticiones y de tiempo.
+- Al abrir una conversación, la web muestra primero lo guardado y después la completa, con
+  consultas firmadas y un límite de peticiones y de tiempo. La API para aplicaciones responde
+  cuando ya está completa.
 - Las ediciones solo llegan a seguidores, mencionados y relays. Una publicación llegada por
   otra vía puede quedarse anticuada y se puede volver a pedir a mano.
 - Las etiquetas seguidas preguntan a la API pública de los servidores elegidos qué

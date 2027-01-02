@@ -210,8 +210,9 @@ are handled.
 
 - Home: your own posts and those of the accounts you follow. “Fediverse”: everything public
   in the database. Paginated with a cursor on date and identifier.
-- Conversations are completed when opened, with signed queries and a limit on requests and
-  time.
+- When a conversation is opened, the web shows what is already stored and then completes it,
+  with signed queries and a limit on requests and time. The API for apps answers once it is
+  complete.
 - Edits only reach followers, mentioned accounts and relays. A post that arrived some other
   way can go stale, and can be fetched again by hand.
 - Followed tags ask the public API of the chosen servers which posts exist; each one is then

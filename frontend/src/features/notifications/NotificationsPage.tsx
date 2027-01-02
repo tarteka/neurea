@@ -247,7 +247,7 @@ function NoticeText({ notice }: { notice: Notice }) {
           <RemotePostCard post={post} />
         ) : (
           <p className="card">
-            <Link to={`/publicaciones/${post.id}`}>
+            <Link to={`/publicaciones/${post.id}`} className="excerpt">
               <Emojified text={post.contentWarning ?? post.content} />
             </Link>
           </p>
