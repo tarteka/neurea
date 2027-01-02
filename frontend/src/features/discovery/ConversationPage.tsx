@@ -113,7 +113,13 @@ function Thread({ id }: { id: string }) {
           ) : isRemote(item.post) ? (
             <RemotePostCard post={item.post} />
           ) : (
-            <PostCard post={item.post} onDeleted={remove} focused={item.id === id} />
+            <PostCard
+              post={item.post}
+              onDeleted={remove}
+              focused={item.id === id}
+              // Debajo de otra, lo contestado ya está a la vista.
+              inThread={item.depth > 0}
+            />
           )}
         </div>
       ))}
