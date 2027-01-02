@@ -67,7 +67,9 @@
     "servers": "Servidores moderados",
     "source": "Código fuente",
     "serversHidden": "Esta instancia no publica a quién modera.",
-    "noServers": "No hay ningún servidor moderado."
+    "noServers": "No hay ningún servidor moderado.",
+    "website": "Web de Neurea",
+    "websiteUrl": "https://tarteka.github.io/neurea/es/"
   },
   "measure": {
     "blocked": "Bloqueado",

@@ -88,6 +88,10 @@ export function AboutPage() {
       </section>
       <p className="muted about-version">
         Neurea {about.version}
+        {' · '}
+        <a href={t('about.websiteUrl')} target="_blank" rel="noopener noreferrer">
+          {t('about.website')}
+        </a>
         {about.sourceUrl && (
           <>
             {' · '}

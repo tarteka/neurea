@@ -67,7 +67,9 @@
     "servers": "Moderatutako zerbitzariak",
     "source": "Iturburu-kodea",
     "serversHidden": "Instantzia honek ez du argitaratzen nor moderatzen duen.",
-    "noServers": "Ez dago moderatutako zerbitzaririk."
+    "noServers": "Ez dago moderatutako zerbitzaririk.",
+    "website": "Neurearen webgunea",
+    "websiteUrl": "https://tarteka.github.io/neurea/eu/"
   },
   "measure": {
     "blocked": "Blokeatuta",

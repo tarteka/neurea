@@ -399,7 +399,8 @@ a.button {
   color: var(--text);
   text-decoration: none;
 }
-button.primary {
+button.primary,
+a.button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
@@ -594,6 +595,11 @@ main.welcome {
 }
 .hero .lead {
   font-size: 1.2rem;
+}
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 .welcome form {
   padding: 1.5rem;

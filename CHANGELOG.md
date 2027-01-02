@@ -2,6 +2,11 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+- El acceso y «Acerca de» enlazan a la web de Neurea. En el acceso, ese enlace y el de
+  «Acerca de» son botones.
+
 ## 0.12.0 - 2027-01-02
 
 ### Añadido

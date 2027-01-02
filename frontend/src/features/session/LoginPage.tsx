@@ -1,6 +1,8 @@
 import { type SubmitEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage, ApiError } from '../../shared/api/client';
+import { Icon } from '../../shared/components/Icon';
+import { ProjectSite } from '../../shared/components/ProjectSite';
 import { ErrorMessage } from '../../shared/components/Status';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { DEFAULT_LOGO, useInstance } from '../../shared/instance';
@@ -45,8 +47,12 @@ export function LoginPage() {
         <h1>{name}</h1>
         {description && <p className="lead">{description}</p>}
         <p>{t('login.intro')}</p>
-        <p>
-          <Link to="/acerca">{t('nav.about')}</Link>
+        <p className="hero-links">
+          <Link className="button" to="/acerca">
+            <Icon name="info" />
+            {t('nav.about')}
+          </Link>
+          <ProjectSite />
         </p>
       </section>
       <form className="card stack" onSubmit={submit} aria-label={t('login.title')}>
