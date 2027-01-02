@@ -103,6 +103,7 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
     async update(post) {
       const { uri, accountId, contentHtml, contentWarning } = post;
       const { hasAttachments, attachments, tags, sensitive, poll, emojis } = post;
+      const { quoteUri, quoteAuthorizationUri, quoteApproved } = post;
       await db
         .update(remotePost)
         .set({
@@ -114,6 +115,9 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
           tags,
           sensitive,
           poll,
+          quoteUri,
+          quoteAuthorizationUri,
+          quoteApproved,
         })
         .where(
           and(
@@ -122,6 +126,14 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
             isNull(remotePost.deletedAt),
           ),
         );
+    },
+    listByQuoteAuthorization: (uri) =>
+      db.select().from(remotePost).where(eq(remotePost.quoteAuthorizationUri, uri)),
+    async revokeQuote(id) {
+      await db
+        .update(remotePost)
+        .set({ quoteApproved: false })
+        .where(eq(remotePost.id, id));
     },
     async markDeleted(uri, accountId) {
       const erased = {

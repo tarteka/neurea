@@ -2,6 +2,14 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- Las citas que llegan de otros servidores se ven dentro de la publicación, también en la
+  API para aplicaciones. Las publicaciones ya recibidas se completan con «Actualizar desde
+  el origen».
+
 ## 0.13.0 - 2027-01-02
 
 ### Añadido

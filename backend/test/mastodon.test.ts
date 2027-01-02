@@ -646,6 +646,23 @@ describe('API: avisos, búsqueda, marcadores, encuestas, filtros y listas', () =
     return { ...all, call, bobId, theirs };
   }
 
+  it('entrega las citas dentro de la publicación', async () => {
+    const { call, theirs } = await user();
+    await theirs('citado');
+    const quoting = await theirs('cita');
+    await db.execute(sql`
+      update remote_post set quote_uri = 'https://remoto.example/citado',
+        quote_approved = true where id = ${quoting.rowId}`);
+    const read = async () =>
+      (await call('GET', `/api/v1/statuses/${quoting.id}`)).json<object>();
+
+    expect(await read()).toMatchObject({
+      quote: { state: 'accepted', quoted_status: { content: '<p>citado</p>' } },
+    });
+    await db.execute(sql`update remote_post set quote_approved = false`);
+    expect(await read()).toMatchObject({ quote: null });
+  });
+
   it('da los avisos, los filtra por tipo y los descarta sin perder los contadores', async () => {
     const { call, bobId, theirs } = await user();
     const own = (await call('POST', '/api/v1/statuses', { status: 'mía' })).json<Item>();

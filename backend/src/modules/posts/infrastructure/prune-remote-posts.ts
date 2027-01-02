@@ -41,6 +41,10 @@ export async function pruneRemotePosts(db: Database, before: Date): Promise<numb
               .where(eq(boost.postId, remotePost.id)),
           ),
         ),
+        // Citado por otra que se conserva.
+        not(
+          sql`exists (select 1 from ${remotePost} as quoting where quoting.quote_uri = ${remotePost.uri})`,
+        ),
         // Con favorito o republicación propios.
         not(
           exists(

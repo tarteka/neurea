@@ -18,7 +18,11 @@ import {
 import { isClosed, type RemotePoll } from '../../posts/domain/poll.ts';
 import { firstLink } from '../../posts/domain/link-card.ts';
 import type { ReactionRepository } from '../../posts/domain/reaction.ts';
-import type { RemotePost } from '../../posts/domain/remote-post.ts';
+import type { RemotePost, RemotePostRepository } from '../../posts/domain/remote-post.ts';
+import { isOpen } from '../../posts/domain/visibility.ts';
+
+/** El «RE: enlace» que ponen para quien no entiende de citas. */
+const QUOTE_FALLBACK = /<(p|span) class="quote-inline">[\s\S]*?<\/\1>/g;
 
 /** Lo votado desde aquí se cuenta aunque su servidor aún no lo haya dicho. */
 function pollView(poll: RemotePoll, ownVotes: number[] | null) {
@@ -38,6 +42,9 @@ export interface RemoteRef {
 
 export function remotePresenter(deps: {
   accounts: RemoteAccountRepository;
+  posts: Pick<RemotePostRepository, 'findByUri'>;
+  /** Cuentas que no se deben ver, tampoco citadas. */
+  hiddenAccountIds: () => Promise<string[]>;
   reactions: ReactionRepository;
   cards: LinkCardUseCases;
   bookmarks: BookmarkRepository;
@@ -48,7 +55,22 @@ export function remotePresenter(deps: {
   >;
 }) {
   return async (refs: RemoteRef[]) => {
-    const ids = refs.flatMap((ref) => [ref.post.accountId, ref.boostedById ?? []]).flat();
+    // Solo se enseña lo citado con permiso y que pueda leer cualquiera.
+    const quoted = new Map<string, RemotePost>();
+    for (const { post } of refs) {
+      if (!post.quoteApproved || !post.quoteUri) continue;
+      const target = await deps.posts.findByUri(post.quoteUri);
+      if (target && !target.deletedAt && isOpen(target.visibility)) {
+        quoted.set(post.quoteUri, target);
+      }
+    }
+    const quotedBy = (post: RemotePost) =>
+      post.quoteApproved && post.quoteUri ? quoted.get(post.quoteUri) : undefined;
+    const hidden = new Set(quoted.size ? await deps.hiddenAccountIds() : []);
+    const ids = [
+      ...refs.flatMap((ref) => [ref.post.accountId, ref.boostedById ?? []]).flat(),
+      ...[...quoted.values()].map((post) => post.accountId),
+    ];
     const accounts = new Map<string, RemoteAccount>(
       (await deps.accounts.findByIds([...new Set(ids)])).map((a) => [a.id, a]),
     );
@@ -58,13 +80,16 @@ export function remotePresenter(deps: {
     const bookmarked = await deps.bookmarks.among(refs.map((ref) => ref.post.id));
     const measures = await deps.measures();
     const match = filterMatcher(await deps.filters());
+    const words = (post: RemotePost) => [
+      post.contentWarning ?? '',
+      readableText(post.contentHtml),
+      ...post.attachments.map((file) => file.description),
+      ...(post.poll?.options.map((option) => option.name) ?? []),
+    ];
+    // Un filtro afecta también a lo que se cita.
     const filtered = (post: RemotePost) => {
-      const found = match([
-        post.contentWarning ?? '',
-        readableText(post.contentHtml),
-        ...post.attachments.map((file) => file.description),
-        ...(post.poll?.options.map((option) => option.name) ?? []),
-      ]);
+      const target = quotedBy(post);
+      const found = match([...words(post), ...(target ? words(target) : [])]);
       return found && { phrase: found.phrase, action: found.action };
     };
     const of = (id: string) => measures(accounts.get(id)?.actorUri ?? '');
@@ -72,7 +97,12 @@ export function remotePresenter(deps: {
     const link = (post: RemotePost) =>
       post.hasAttachments || of(post.accountId).rejectMedia
         ? null
-        : firstLink(post.contentHtml);
+        : // El «RE: enlace» de una cita que se enseña no lleva vista previa.
+          firstLink(
+            quotedBy(post)
+              ? post.contentHtml.replace(QUOTE_FALLBACK, '')
+              : post.contentHtml,
+          );
     const cards = await deps.cards.forUrls(refs.flatMap((ref) => link(ref.post) ?? []));
     const account = (id: string) => {
       const found = accounts.get(id);
@@ -81,24 +111,45 @@ export function remotePresenter(deps: {
       return of(id).rejectMedia ? withoutFiles(shown) : shown;
     };
 
+    /** El texto y los archivos, según las medidas sobre su autor. */
+    const body = (post: RemotePost) => {
+      const { rejectMedia, sensitive } = of(post.accountId);
+      return {
+        // De quien no se admiten archivos, el emoticono queda como texto.
+        contentHtml: rejectMedia
+          ? withoutEmojiImages(post.contentHtml)
+          : post.contentHtml,
+        emojis: rejectMedia ? [] : post.emojis,
+        contentWarning: post.contentWarning,
+        url: post.url,
+        hasAttachments: post.hasAttachments,
+        attachments: rejectMedia ? [] : post.attachments,
+        sensitive: post.sensitive || sensitive,
+        createdAt: post.createdAt.toISOString(),
+        author: account(post.accountId),
+      };
+    };
+    const quote = (post: RemotePost) => {
+      const target = quotedBy(post);
+      if (!target) return null;
+      if (hidden.has(target.accountId)) return { state: 'hidden' as const };
+      const shown = body(target);
+      return shown.author
+        ? {
+            state: 'accepted' as const,
+            post: { ...shown, author: shown.author, postId: target.id },
+          }
+        : null;
+    };
+
     return ({ post, entryId, boostedById }: RemoteRef) => ({
       kind: 'remote' as const,
       id: entryId,
       postId: post.id,
-      // De quien no se admiten archivos, el emoticono queda como texto.
-      contentHtml: of(post.accountId).rejectMedia
-        ? withoutEmojiImages(post.contentHtml)
-        : post.contentHtml,
-      emojis: of(post.accountId).rejectMedia ? [] : post.emojis,
+      ...body(post),
       card: presentCard(cards.get(link(post) ?? '')),
-      contentWarning: post.contentWarning,
-      url: post.url,
       visibility: post.visibility,
-      hasAttachments: post.hasAttachments,
-      attachments: of(post.accountId).rejectMedia ? [] : post.attachments,
-      sensitive: post.sensitive || of(post.accountId).sensitive,
-      createdAt: post.createdAt.toISOString(),
-      author: account(post.accountId),
+      quote: quote(post),
       boostedBy: boostedById ? account(boostedById) : undefined,
       liked: has(post.id, 'like'),
       boosted: has(post.id, 'boost'),

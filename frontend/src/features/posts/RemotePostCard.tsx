@@ -24,6 +24,7 @@ import { PostMenu } from './PostMenu';
 import { PollView } from './PollView';
 import { PostComposer } from './PostComposer';
 import { LinkPreview } from './LinkPreview';
+import { Quote } from './Quote';
 import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
 import { t } from '../../shared/i18n';
@@ -45,7 +46,10 @@ export function RemotePostCard(props: { post: RemotePost }) {
   const open = useOpenPost(post.postId);
   const content = (
     <>
-      <RemoteHtml html={post.contentHtml} />
+      {/* Con la cita a la vista, sobra su «RE: enlace». */}
+      <div className={post.quote ? 'has-quote' : undefined}>
+        <RemoteHtml html={post.contentHtml} />
+      </div>
       {post.poll && (
         <PollView
           poll={post.poll}
@@ -60,6 +64,7 @@ export function RemotePostCard(props: { post: RemotePost }) {
       {post.hasAttachments && post.attachments.length === 0 && (
         <p className="muted">{t('post.hasAttachments')}</p>
       )}
+      {post.quote && <Quote quote={post.quote} />}
     </>
   );
 

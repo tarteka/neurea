@@ -177,6 +177,19 @@ are handled.
   what protects them is a random address, also for followers-only and direct posts, whose cache
   is private. They are sent in chunks.
 
+### Quotes
+
+- A quoted post is shown inside the one quoting it. Both the Mastodon format (`quote`,
+  FEP-044f) and the older ones (`quoteUrl`, `_misskey_quote`, `quoteUri`) are read.
+- With `quote`, the quoted author’s permission (`QuoteAuthorization`) is fetched from their
+  server and checked; without it the quote is not shown, unless people quote themselves.
+  Deleting the permission withdraws it. Older formats carry no permission and are shown:
+  more lenient than FEP-044f, chosen so that those quotes are not lost.
+- Only public or unlisted posts are shown quoted, never those of blocked domains; quotes of
+  blocked or silenced accounts are hidden. Filters apply to the quoted text too.
+- Quoting, being quoted (permissions and `interactionPolicy`) and showing quotes of our own
+  posts are not implemented yet.
+
 ## Timelines, conversations and tags
 
 - Home: your own posts and those of the accounts you follow. “Fediverse”: everything public

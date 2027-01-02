@@ -25,6 +25,7 @@ import {
   Service,
   PUBLIC_COLLECTION,
   Question,
+  QuoteAuthorization,
   Undo,
   Update,
 } from '@fedify/vocab';
@@ -109,6 +110,12 @@ export async function startFakeRemote() {
     '/notes/{id}',
     (_ctx, { id }) => notes.get(id) ?? null,
   );
+  const stamps = new Map<string, QuoteAuthorization>();
+  federation.setObjectDispatcher(
+    QuoteAuthorization,
+    '/stamps/{id}',
+    (_ctx, { id }) => stamps.get(id) ?? null,
+  );
   const record = (_ctx: unknown, activity: Activity) => {
     received.push(activity);
   };
@@ -184,6 +191,10 @@ export async function startFakeRemote() {
       repliesAt?: URL[];
       hashtag?: string;
       linked?: string;
+      /** Cita de Mastodon (FEP-044f), su permiso y la de los formatos antiguos. */
+      quote?: URL;
+      quoteAuthorization?: URL;
+      quoteUrl?: URL;
       attachments?: { url: string; description: string; mediaType?: string }[];
     } = {},
   ) => {
@@ -216,6 +227,21 @@ export async function startFakeRemote() {
     return created;
   };
 
+  /** El permiso de bob para que alguien cite una publicación suya. */
+  const stamp = (id: string, interactingObject: URL, interactionTarget: URL) => {
+    const url = new URL(`${origin}/stamps/${id}`);
+    stamps.set(
+      id,
+      new QuoteAuthorization({
+        id: url,
+        attribution: actorUri,
+        interactingObject,
+        interactionTarget,
+      }),
+    );
+    return url;
+  };
+
   /** Una encuesta de bob, con los totales que él dice tener. */
   const question = (id: string, options: Record<string, number>) =>
     new Question({
@@ -235,6 +261,7 @@ export async function startFakeRemote() {
 
   return {
     note,
+    stamp,
     question,
     origin,
     actorUri,

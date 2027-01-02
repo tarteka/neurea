@@ -26,6 +26,7 @@ import {
   parseStatusId,
   type PostView,
   reblog,
+  type Quote,
   type Status,
   statusId,
   status,
@@ -33,6 +34,9 @@ import {
 } from './entities.ts';
 
 type RemoteAuthor = ReturnType<typeof presentAccount>;
+
+type RemoteQuoteView =
+  { state: 'accepted'; post: { postId: string } } | { state: 'hidden' };
 
 /** Las vistas que ya prepara nuestra web, con lo que distingue a cada una. */
 type View = PostView &
@@ -42,6 +46,7 @@ type View = PostView &
         kind: 'remote';
         id: string;
         postId: string;
+        quote?: RemoteQuoteView | null;
         url: string;
         author?: RemoteAuthor | undefined;
         boostedBy?: RemoteAuthor | undefined;
@@ -181,6 +186,8 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
   /** Traduce las vistas de la web; las que apuntan a algo desaparecido se omiten. */
   async function translate(
     items: { view: View; entry: { createdAt: Date; id: string } }[],
+    /** Una cita dentro de otra ya no se incluye. */
+    withQuotes = true,
   ): Promise<Status[]> {
     const me = await owner();
     if (!me) return [];
@@ -247,10 +254,21 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
           mentions: [],
           inReplyTo: await replied(parent, me.id),
         });
+        if (withQuotes && view.quote) inner.quote = await quoted(view.quote);
         return view.boostedBy ? reblog(entry, remote(view.boostedBy), inner) : inner;
       }),
     );
     return found.filter((item) => item !== null);
+  }
+
+  async function quoted(quote: RemoteQuoteView): Promise<Quote> {
+    const found = quote.state === 'accepted' ? await view(quote.post.postId) : null;
+    const [shown] = found
+      ? await translate([{ view: found.view, entry: found.post }], false)
+      : [];
+    return shown
+      ? { state: 'accepted', quoted_status: shown }
+      : { state: 'unauthorized', quoted_status: null };
   }
 
   /** Una publicación por su identificador, propia o ajena. */

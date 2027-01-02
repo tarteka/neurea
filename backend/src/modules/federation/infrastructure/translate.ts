@@ -185,6 +185,21 @@ function visibilityOf(note: Published): Visibility {
   return followers ? 'followers' : 'direct';
 }
 
+/**
+ * Lo que cita. El formato de Mastodon («quote», FEP-044f) exige permiso; los
+ * antiguos («quoteUrl», «_misskey_quote») no lo tienen.
+ */
+function quoteOf(note: Published): IncomingNote['quote'] {
+  const uri = note.quoteId ?? note.quoteUrl;
+  return uri
+    ? {
+        uri: uri.href,
+        authorizationUri: note.quoteAuthorizationId?.href ?? null,
+        legacy: note.quoteId === null,
+      }
+    : null;
+}
+
 export async function toIncomingNote(
   ctx: Context<void>,
   note: Published,
@@ -214,6 +229,7 @@ export async function toIncomingNote(
       note instanceof Note && note.name && !note.content && replyToPostId
         ? htmlToText(String(note.name))
         : null,
+    quote: quoteOf(note),
     tags: await hashtags(ctx, note),
     emojis: await customEmojis(ctx, note),
     mentionsUs:

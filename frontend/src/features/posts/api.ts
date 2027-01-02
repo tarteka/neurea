@@ -91,7 +91,23 @@ export interface RemotePost {
   sensitive?: boolean;
   createdAt: string;
   author: RemoteAuthor;
+  /** «hidden»: la cita a alguien bloqueado o silenciado. */
+  quote?: { state: 'accepted'; post: QuotedPost } | { state: 'hidden' } | null;
 }
+
+export type QuotedPost = Pick<
+  RemotePost,
+  | 'postId'
+  | 'contentHtml'
+  | 'emojis'
+  | 'contentWarning'
+  | 'url'
+  | 'hasAttachments'
+  | 'attachments'
+  | 'sensitive'
+  | 'createdAt'
+  | 'author'
+>;
 
 export type Entry = Post | RemotePost;
 

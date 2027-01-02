@@ -259,6 +259,7 @@ export function status(origin: string, view: PostView, context: StatusContext) {
     in_reply_to_id: context.inReplyTo?.id ?? null,
     in_reply_to_account_id: context.inReplyTo?.accountId ?? null,
     reblog: null,
+    quote: null as Quote | null,
     poll: view.poll ? poll(id, view.poll) : null,
     card: view.card && {
       url: view.card.url,
@@ -301,6 +302,12 @@ export function status(origin: string, view: PostView, context: StatusContext) {
         ]
       : [],
   };
+}
+
+/** Como la API de Mastodon: sin permiso o sin verla, el estado lo dice y no va nada. */
+export interface Quote {
+  state: 'accepted' | 'unauthorized';
+  quoted_status: Status | null;
 }
 
 export type Status = Omit<ReturnType<typeof status>, 'reblog'> & {

@@ -419,6 +419,83 @@ describe('actualizar desde el origen', () => {
   });
 });
 
+describe('citas', () => {
+  interface Quoting {
+    postId: string;
+    contentHtml: string;
+    quote: { state: string; post?: { contentHtml: string } } | null;
+  }
+  const quoting = async (instance: Instance) =>
+    (await instance.request<{ items: Quoting[] }>('GET', '/api/timeline')).body.items[0]!;
+
+  /** bob, a quien seguimos, cita algo de la cuenta del otro servidor. */
+  async function setupQuote(id: string) {
+    const instance = await setup();
+    await instance.followBob();
+    const target = other.note(`t-${id}`, '<p>lo citado</p>');
+    const uri = new URL(`${remote.origin}/notes/${id}`);
+    return { instance, target, uri };
+  }
+
+  it('enseña lo citado cuando su autor da permiso, hasta que lo retira', async () => {
+    const { instance, target, uri } = await setupQuote('c1');
+    const permission = other.stamp('c1', uri, target.id!);
+    const note = remote.note('c1', 'ay no', {
+      quote: target.id!,
+      quoteAuthorization: permission,
+    });
+    await deliver(instance, wrap(Create, note));
+    expect((await quoting(instance)).quote).toMatchObject({
+      state: 'accepted',
+      post: { contentHtml: '<p>lo citado</p>' },
+    });
+
+    await other.send(
+      instance.me,
+      new Delete({
+        id: new URL(`${other.origin}/activities/revoke-c1`),
+        actor: other.actorUri,
+        object: permission,
+      }),
+    );
+    await settle();
+    expect((await quoting(instance)).quote).toBeNull();
+  });
+
+  it('no la enseña sin permiso, ni con uno dado para otra publicación', async () => {
+    const { instance, target } = await setupQuote('c2');
+    await deliver(
+      instance,
+      wrap(Create, remote.note('c2', 'sin permiso', { quote: target.id! })),
+    );
+    expect((await quoting(instance)).quote).toBeNull();
+
+    const borrowed = other.stamp('c3', new URL(`${remote.origin}/notes/x`), target.id!);
+    await deliver(
+      instance,
+      wrap(
+        Create,
+        remote.note('c3', 'permiso de otra', {
+          quote: target.id!,
+          quoteAuthorization: borrowed,
+        }),
+      ),
+    );
+    expect((await quoting(instance)).quote).toBeNull();
+  });
+
+  it('enseña las del formato antiguo y oculta las de quien está bloqueado', async () => {
+    const { instance, target } = await setupQuote('c4');
+    const note = remote.note('c4', 'mira', { quoteUrl: target.id! });
+    await deliver(instance, wrap(Create, note));
+    expect((await quoting(instance)).quote).toMatchObject({ state: 'accepted' });
+
+    const author = await instance.find(other);
+    await instance.request('POST', '/api/blocks', { accountId: author });
+    expect((await quoting(instance)).quote).toEqual({ state: 'hidden' });
+  });
+});
+
 describe('bloqueos', () => {
   const follow = (instance: Instance) => wrap(Follow, instance.me.actorId);
 

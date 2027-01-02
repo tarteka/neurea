@@ -94,6 +94,12 @@ export const remotePost = pgTable(
     ownVotes: jsonb('own_votes').$type<number[]>(),
     visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('public'),
     inReplyToUri: text('in_reply_to_uri'),
+    /** Publicación que cita, sea de quien sea. */
+    quoteUri: text('quote_uri'),
+    /** El permiso del autor citado, si su servidor lo da. */
+    quoteAuthorizationUri: text('quote_authorization_uri'),
+    /** Solo entonces se enseña la cita. */
+    quoteApproved: boolean('quote_approved').notNull().default(false),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     /** Publicación propia a la que responde. */
     replyToPostId: uuid('reply_to_post_id').references(() => post.id),
@@ -106,6 +112,8 @@ export const remotePost = pgTable(
       .on(table.createdAt.desc(), table.id.desc())
       .where(sql`${table.visibility} = 'public' and ${table.deletedAt} is null`),
     index('remote_post_reply_uri_idx').on(table.inReplyToUri),
+    index('remote_post_quote_uri_idx').on(table.quoteUri),
+    index('remote_post_quote_authorization_idx').on(table.quoteAuthorizationUri),
     index('remote_post_tags_idx').using('gin', table.tags),
     index('remote_post_account_idx').on(
       table.accountId,

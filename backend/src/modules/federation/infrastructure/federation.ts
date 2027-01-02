@@ -26,6 +26,7 @@ import {
   Person,
   PropertyValue,
   PUBLIC_COLLECTION,
+  QuoteAuthorization,
   Question,
   Collection,
   Reject,
@@ -51,6 +52,7 @@ import type { FollowPublisher } from '../../relationships/domain/following.ts';
 import type { InboundUseCases } from '../application/inbound.ts';
 import type { RemoteNotes } from '../application/conversation.ts';
 import type { RelayPublisher, RelayRepository } from '../domain/relay.ts';
+import type { QuoteStamp } from '../application/inbound.ts';
 import { isPublished, toAccountData, toIncomingNote } from './translate.ts';
 import type { PollResults } from '../../posts/domain/poll.ts';
 import { isClosed } from '../../posts/domain/poll.ts';
@@ -536,7 +538,11 @@ export function createActivityPub(deps: FederationDependencies) {
       if (!actorId || !objectId) return;
       // Los borrados se atienden también de quien está bloqueado: solo quitan datos.
       if (actorId.href === objectId.href) await inbound.accountDeleted(actorId.href);
-      else await inbound.noteDeleted(actorId.href, objectId.href);
+      else {
+        await inbound.noteDeleted(actorId.href, objectId.href);
+        // Borrar el permiso de una cita es retirarlo.
+        await inbound.quoteRevoked(actorId.href, objectId.href);
+      }
     })
     .onError((_ctx, error) => {
       logger.error('Error al procesar una actividad entrante: {error}', { error });
@@ -786,6 +792,23 @@ export function createActivityPub(deps: FederationDependencies) {
     },
   };
 
+  /** El permiso para citar, pedido a quien lo concede. */
+  async function quoteStamp(uri: string): Promise<QuoteStamp | null> {
+    if (!URL.canParse(uri) || (await inbound.isBlocked(uri))) return null;
+    const { ctx, identifier } = await localContext();
+    const documentLoader = await ctx.getDocumentLoader({ identifier });
+    const object = await ctx
+      .lookupObject(uri, { documentLoader, signal: AbortSignal.timeout(5000) })
+      .catch(() => null);
+    if (!(object instanceof QuoteAuthorization) || !object.id) return null;
+    return {
+      id: object.id.href,
+      attributedTo: object.attributionId?.href ?? null,
+      interactingObject: object.interactingObjectId?.href ?? null,
+      interactionTarget: object.interactionTargetId?.href ?? null,
+    };
+  }
+
   const recipient = (account: RemoteAccount) => ({
     id: new URL(account.actorUri),
     inboxId: new URL(account.inboxUri),
@@ -979,6 +1002,7 @@ export function createActivityPub(deps: FederationDependencies) {
     votePublisher,
     directory,
     remoteNotes,
+    quoteStamp,
     relayPublisher,
     followPublisher,
     followerPublisher,

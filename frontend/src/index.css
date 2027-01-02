@@ -596,6 +596,27 @@ main.welcome {
 .hero .lead {
   font-size: 1.2rem;
 }
+/* Citas */
+.has-quote .quote-inline {
+  display: none;
+}
+.quote {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+article.quote {
+  cursor: pointer;
+}
+.quote header {
+  display: flex;
+  gap: 0.5rem;
+}
+.quote header .avatar {
+  width: 2rem;
+  height: 2rem;
+}
 .hero-links {
   display: flex;
   flex-wrap: wrap;

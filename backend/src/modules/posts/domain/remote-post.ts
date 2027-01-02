@@ -8,7 +8,15 @@ export interface RemoteAttachment {
   description: string;
 }
 
-export interface RemotePost {
+export interface RemoteQuote {
+  /** Publicación que cita. */
+  quoteUri: string | null;
+  quoteAuthorizationUri: string | null;
+  /** Solo entonces se enseña. */
+  quoteApproved: boolean;
+}
+
+export interface RemotePost extends RemoteQuote {
   visibility: Visibility;
   attachments: RemoteAttachment[];
   replyToPostId: string | null;
@@ -76,6 +84,10 @@ export interface RemotePostRepository {
   insert(post: RemotePostData): Promise<void>;
   /** Solo si es de esa cuenta y no está eliminada. */
   update(post: RemotePostData): Promise<void>;
+  /** Las que citan con ese permiso. */
+  listByQuoteAuthorization(uri: string): Promise<RemotePost[]>;
+  /** Su autor ha retirado el permiso. */
+  revokeQuote(id: string): Promise<void>;
   /** Deja una lápida aunque el Create aún no haya llegado. */
   markDeleted(uri: string, accountId: string): Promise<void>;
   /**

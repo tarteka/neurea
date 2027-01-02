@@ -271,6 +271,10 @@ export function createApi(options: ApiOptions) {
     },
     isBlocked,
     sanitize: sanitizeRemoteHtml,
+    quotes: {
+      note: (uri) => activityPub.remoteNotes.fetch(uri),
+      stamp: (uri) => activityPub.quoteStamp(uri),
+    },
     relayActive: async () =>
       (await relayRepository.list()).some((relay) => relay.state === 'accepted'),
     approvalRequired: async () =>
@@ -531,6 +535,8 @@ export function createApi(options: ApiOptions) {
     cards,
     accounts,
     reactions,
+    posts: remotePosts,
+    hiddenAccountIds: () => hiddenEverywhere(),
     measures: () => restrictions.lookup(),
   });
 

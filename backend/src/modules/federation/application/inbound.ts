@@ -15,6 +15,7 @@ import type {
   RemotePost,
   RemotePostData,
   RemotePostRepository,
+  RemoteQuote,
 } from '../../posts/domain/remote-post.ts';
 import { isOpen, type Visibility } from '../../posts/domain/visibility.ts';
 import type { FollowerRepository } from '../../relationships/domain/follower.ts';
@@ -44,7 +45,33 @@ export interface IncomingNote {
   poll: RemotePoll | null;
   /** Si es un voto a una encuesta nuestra, la opción elegida. */
   voteFor: string | null;
+  quote?:
+    | {
+        uri: string;
+        authorizationUri: string | null;
+        /** Formato antiguo, que no lleva permisos. */
+        legacy: boolean;
+      }
+    | null
+    | undefined;
 }
+
+/** El permiso para citar, tal como lo publica el autor citado (FEP-044f). */
+export interface QuoteStamp {
+  id: string;
+  attributedTo: string | null;
+  interactingObject: string | null;
+  interactionTarget: string | null;
+}
+
+/** Lo que hay que pedir a otros servidores para enseñar una cita. */
+export interface QuoteSource {
+  note(uri: string): Promise<{ note: IncomingNote; loadAuthor: AccountLoader } | null>;
+  stamp(uri: string): Promise<QuoteStamp | null>;
+}
+
+/** Una cita dentro de una cita se comprueba; más adentro, no. */
+const MAX_QUOTE_DEPTH = 2;
 
 /** Carga los datos de una cuenta solo cuando hacen falta. */
 export type AccountLoader = () => Promise<RemoteAccountData | null>;
@@ -63,6 +90,7 @@ export function inboundUseCases(deps: {
   boosts: BoostRepository;
   notifications: NotificationRepository;
   isBlocked: IsBlocked;
+  quotes?: QuoteSource;
   sanitize: (html: string) => string;
   now?: () => Date;
   /** Un voto a una encuesta propia. */
@@ -94,7 +122,49 @@ export function inboundUseCases(deps: {
     );
   }
 
-  function toPost(accountId: string, note: IncomingNote): RemotePostData {
+  /** Trae lo citado y comprueba que su autor lo permite. */
+  async function resolveQuote(note: IncomingNote, depth: number): Promise<RemoteQuote> {
+    const { quote } = note;
+    if (!quote || quote.uri === note.uri || !/^https?:\/\//i.test(quote.uri)) {
+      return { quoteUri: null, quoteAuthorizationUri: null, quoteApproved: false };
+    }
+    const found = {
+      quoteUri: quote.uri,
+      quoteAuthorizationUri: quote.authorizationUri,
+      quoteApproved: false,
+    };
+    if (depth >= MAX_QUOTE_DEPTH || (await isBlocked(quote.uri))) return found;
+    let target = await posts.findByUri(quote.uri);
+    if (!target) {
+      const remote = await deps.quotes?.note(quote.uri);
+      if (remote?.note.uri === quote.uri) {
+        target = await importNote(remote.note, remote.loadAuthor, depth + 1);
+      }
+    }
+    if (!target || target.deletedAt || !isOpen(target.visibility)) return found;
+    const author = (await accounts.findByIds([target.accountId]))[0];
+    if (!author) return found;
+    // Citarse a uno mismo no necesita permiso.
+    if (author.actorUri === note.attributedTo) return { ...found, quoteApproved: true };
+    if (!quote.authorizationUri) return { ...found, quoteApproved: quote.legacy };
+    const stamp = sameOrigin(quote.authorizationUri, author.actorUri)
+      ? await deps.quotes?.stamp(quote.authorizationUri)
+      : null;
+    return {
+      ...found,
+      quoteApproved:
+        stamp?.id === quote.authorizationUri &&
+        stamp.attributedTo === author.actorUri &&
+        stamp.interactingObject === note.uri &&
+        stamp.interactionTarget === target.uri,
+    };
+  }
+
+  async function toPost(
+    accountId: string,
+    note: IncomingNote,
+    depth = 0,
+  ): Promise<RemotePostData> {
     const published = note.published ?? now();
     return {
       accountId,
@@ -113,14 +183,16 @@ export function inboundUseCases(deps: {
       // Una fecha futura fijaría la publicación arriba del timeline.
       createdAt: new Date(Math.min(published.getTime(), now().getTime())),
       poll: note.poll,
+      ...(await resolveQuote(note, depth)),
     };
   }
 
   async function store(
     accountId: string,
     note: IncomingNote,
+    depth = 0,
   ): Promise<RemotePost | null> {
-    const data = toPost(accountId, note);
+    const data = await toPost(accountId, note, depth);
     // Una respuesta a algo que no existe se guarda sin enlazar.
     const parent = data.replyToPostId && (await ownPost(data.replyToPostId));
     await posts.insert({ ...data, replyToPostId: parent ? parent.id : null });
@@ -132,6 +204,22 @@ export function inboundUseCases(deps: {
   async function ownPost(id: string) {
     const post = await deps.localPosts.findById(id);
     return post && !post.deletedAt ? post : null;
+  }
+
+  /**
+   * Guarda una publicación que hemos ido a buscar nosotros. Solo lo que puede leer
+   * cualquiera, y nunca de quien está bloqueado.
+   */
+  async function importNote(
+    note: IncomingNote,
+    loadAuthor: AccountLoader,
+    depth: number,
+  ): Promise<RemotePost | null> {
+    const author = note.attributedTo;
+    if (!author || (await isBlocked(author)) || !acceptable(author, note)) return null;
+    if (!isOpen(note.visibility)) return null;
+    const account = await known(author, loadAuthor);
+    return account ? store(account.id, note, depth) : null;
   }
 
   return {
@@ -225,7 +313,20 @@ export function inboundUseCases(deps: {
     async noteUpdated(actorUri: string, note: IncomingNote): Promise<void> {
       if ((await isBlocked(actorUri)) || !acceptable(actorUri, note)) return;
       const account = await accounts.findByActorUri(actorUri);
-      if (account) await posts.update(toPost(account.id, note));
+      // Solo cambia lo que ya teníamos: de lo demás no se trae ni la cita.
+      if (account && (await posts.findByUri(note.uri))) {
+        await posts.update(await toPost(account.id, note));
+      }
+    },
+    /** El autor citado retira su permiso. */
+    async quoteRevoked(actorUri: string, stampUri: string): Promise<void> {
+      if (!sameOrigin(stampUri, actorUri)) return;
+      for (const post of await posts.listByQuoteAuthorization(stampUri)) {
+        const target = post.quoteUri && (await posts.findByUri(post.quoteUri));
+        if (!target) continue;
+        const [author] = await accounts.findByIds([target.accountId]);
+        if (author?.actorUri === actorUri) await posts.revokeQuote(post.id);
+      }
     },
     async noteDeleted(actorUri: string, uri: string): Promise<void> {
       if (!sameOrigin(uri, actorUri)) return;
@@ -287,20 +388,9 @@ export function inboundUseCases(deps: {
         createdAt: new Date(Math.min(at.getTime(), now().getTime())),
       });
     },
-    /**
-     * Guarda una publicación que hemos ido a buscar nosotros (conversación o
-     * etiqueta). Solo lo que puede leer cualquiera, y nunca de quien está bloqueado.
-     */
-    async imported(
-      note: IncomingNote,
-      loadAuthor: AccountLoader,
-    ): Promise<RemotePost | null> {
-      const author = note.attributedTo;
-      if (!author || (await isBlocked(author)) || !acceptable(author, note)) return null;
-      if (!isOpen(note.visibility)) return null;
-      const account = await known(author, loadAuthor);
-      return account ? store(account.id, note) : null;
-    },
+    /** Para conversaciones y etiquetas seguidas. */
+    imported: (note: IncomingNote, loadAuthor: AccountLoader) =>
+      importNote(note, loadAuthor, 0),
 
     async likeUndone(actorUri: string, postId: string): Promise<void> {
       const account = await accounts.findByActorUri(actorUri);

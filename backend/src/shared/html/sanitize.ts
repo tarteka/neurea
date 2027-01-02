@@ -23,8 +23,12 @@ export function sanitizeRemoteHtml(html: string): string {
       'li',
     ],
     allowedAttributes: { a: ['href', 'rel', 'target'] },
-    // Mastodon abrevia las URL ocultando partes con estas clases.
-    allowedClasses: { span: ['invisible', 'ellipsis'] },
+    // Mastodon abrevia las URL ocultando partes con estas clases. «quote-inline»
+    // marca el «RE: enlace» que sobra cuando se enseña la cita.
+    allowedClasses: {
+      span: ['invisible', 'ellipsis', 'quote-inline'],
+      p: ['quote-inline'],
+    },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowProtocolRelative: false,
     transformTags: {

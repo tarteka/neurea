@@ -178,6 +178,20 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
   protección es una dirección aleatoria, también en lo de seguidores y en lo directo, cuya caché
   es privada. Se envían por trozos.
 
+### Citas
+
+- La publicación citada se muestra dentro de la que la cita. Se leen el formato de Mastodon
+  (`quote`, FEP-044f) y los antiguos (`quoteUrl`, `_misskey_quote`, `quoteUri`).
+- Con `quote`, el permiso del autor citado (`QuoteAuthorization`) se pide a su servidor y se
+  comprueba; sin él no se muestra, salvo que alguien se cite a sí mismo. Borrar el permiso lo
+  retira. Los formatos antiguos no llevan permiso y se muestran: es más permisivo que
+  FEP-044f, elegido para no perder esas citas.
+- Solo se muestran citadas las publicaciones públicas o no listadas, nunca las de dominios
+  bloqueados; las de cuentas bloqueadas o silenciadas se ocultan. Los filtros se aplican
+  también al texto citado.
+- Citar, que te citen (permisos e `interactionPolicy`) y mostrar citas a publicaciones
+  propias aún no están hechos.
+
 ## Cronologías, conversaciones y etiquetas
 
 - Inicio: lo propio y lo de las cuentas seguidas. «Fediverso»: todo lo público que hay

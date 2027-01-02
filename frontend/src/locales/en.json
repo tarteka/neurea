@@ -412,7 +412,8 @@
     "more": "More options",
     "openOriginal": "Open on its server",
     "refresh": "Update from the origin",
-    "refreshed": "Updated"
+    "refreshed": "Updated",
+    "quoteHidden": "Quote from an account you do not see."
   },
   "media": {
     "enlarged": "Enlarged image",
