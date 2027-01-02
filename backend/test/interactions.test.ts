@@ -307,6 +307,13 @@ describe('favoritos y republicaciones', () => {
     await instance.request('DELETE', '/api/notifications');
     expect(await instance.notices()).toEqual([]);
     expect((await instance.timeline())[0]).toMatchObject({ favourites: 1, boosts: 1 });
+
+    // Lo borrado no vuelve: ni si se repite el envío ni al llegar otro aviso.
+    await deliver(instance, wrap(Like, noteUri(instance, id)));
+    expect(await instance.notices()).toEqual([]);
+    const other = await instance.publish('otra');
+    await deliver(instance, wrap(Like, noteUri(instance, other)));
+    expect(await instance.notices()).toMatchObject([{ post: { id: other } }]);
   });
 
   it('muestra lo que republica alguien a quien seguimos', async () => {

@@ -14,6 +14,7 @@ export interface TimelineRoutesDependencies {
   account: (id: string) => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   messages: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   bookmarks: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
+  favourites: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   /** Todo lo público que conoce la instancia. */
   federated: () => Promise<ReturnType<typeof mergedTimeline<TimelineEntry>>>;
   requireSession: onRequestAsyncHookHandler;
@@ -49,6 +50,10 @@ export function timelineRoutes(deps: TimelineRoutesDependencies): FastifyPluginA
 
     app.get('/bookmarks', async (request) =>
       respond(request.query, await deps.bookmarks()),
+    );
+
+    app.get('/favourites', async (request) =>
+      respond(request.query, await deps.favourites()),
     );
 
     app.get('/messages', async (request) =>

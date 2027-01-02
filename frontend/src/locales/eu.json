@@ -38,7 +38,8 @@
     "lists": "Zerrendak",
     "createList": "Sortu zerrenda",
     "logout": "Irten",
-    "bookmarks": "Laster-markak"
+    "bookmarks": "Laster-markak",
+    "favourites": "Gogokoak"
   },
   "compose": {
     "messageSent": "Mezua bidali da.",

@@ -40,6 +40,7 @@ interface PostCardProps {
   onDeleted(id: string): void;
   /** Se ha fijado o dejado de fijar. */
   onPinChange?: (() => void) | undefined;
+  onUnbookmarked?: ((id: string) => void) | undefined;
   /** La publicación principal de su propia página. */
   focused?: boolean;
   /** Dentro de una conversación el enlace al padre sobra. */
@@ -162,6 +163,7 @@ export function PostCard(props: PostCardProps) {
             kind="posts"
             id={post.id}
             initial={post.bookmarked}
+            onRemoved={() => props.onUnbookmarked?.(post.id)}
           />
           {!editing && (
             <button

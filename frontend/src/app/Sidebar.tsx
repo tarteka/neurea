@@ -13,6 +13,7 @@ const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/buscar', label: t('nav.search'), icon: 'search' },
   { to: '/conexiones', label: t('nav.connections'), icon: 'users' },
   { to: '/etiquetas', label: t('nav.tags'), icon: 'hash' },
+  { to: '/favoritos', label: t('nav.favourites'), icon: 'heart' },
   { to: '/marcadores', label: t('nav.bookmarks'), icon: 'bookmark' },
   { to: '/moderacion', label: t('nav.moderation'), icon: 'shield' },
   { to: '/configuracion', label: t('nav.settings'), icon: 'settings' },

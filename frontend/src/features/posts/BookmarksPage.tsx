@@ -9,7 +9,7 @@ export function BookmarksPage() {
   return (
     <>
       <h1>{t('nav.bookmarks')}</h1>
-      <PostList {...posts} />
+      <PostList {...posts} onUnbookmarked={posts.remove} />
     </>
   );
 }

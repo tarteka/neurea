@@ -110,7 +110,7 @@ export function AccountCard(props: AccountCardProps) {
           )}
           <p className="muted">
             @{account.handle}
-            {meta && ` · ${meta}`}
+            {meta && <span className="account-meta">{meta}</span>}
             {full && (
               <a
                 className="action server-link"

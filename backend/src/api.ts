@@ -763,6 +763,28 @@ export function createApi(options: ApiOptions) {
     ]);
   }
 
+  /** Lo marcado como favorito, en el orden en que se marcó. */
+  async function favouritePosts() {
+    const hidden = await moderation.blockedAccountIds();
+    return mergedTimeline<TimelineEntry>([
+      async (limit, after) => {
+        const liked = await reactions.likes(limit, after, hidden);
+        const found = await remotePosts.findByIds(liked.map((like) => like.postId));
+        const present = await presentRemote(
+          found.map((post) => ({ post, entryId: post.id })),
+        );
+        const shown = new Map(
+          found.map((post) => [post.id, present({ post, entryId: post.id })]),
+        );
+        return liked.map(({ postId, createdAt }) => ({
+          id: postId,
+          createdAt,
+          present: () => shown.get(postId)!,
+        }));
+      },
+    ]);
+  }
+
   /** Publicaciones propias y remotas que contienen un texto. */
   async function searchPosts(text: string) {
     const hidden = await hiddenPublicly();
@@ -987,6 +1009,7 @@ export function createApi(options: ApiOptions) {
           removeFollower: (id) => followerActions.remove(id),
           bookmark: (target, active) => bookmarking.set(target, active),
           bookmarked: bookmarkedPosts,
+          favourites: favouritePosts,
           pin: (accountId, id, pinned) => pins.set(accountId, id, pinned),
           searchPosts,
           async resolveAccount(query) {
@@ -1100,6 +1123,7 @@ export function createApi(options: ApiOptions) {
         home: homeTimeline,
         messages,
         bookmarks: bookmarkedPosts,
+        favourites: favouritePosts,
         account: async (id) => {
           const hidden = (await moderation.blockedAccountIds()).includes(id);
           return mergedTimeline([postSource(hidden ? [] : [id])]);

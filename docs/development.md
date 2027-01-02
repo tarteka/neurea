@@ -124,6 +124,7 @@ refuses to start in production; in development it only warns.
 | `PUT`, `DELETE /api/accounts/:id/follower` | Yes | Accept, or reject and remove |
 | `GET /api/search/posts?q=` | Yes | Search posts |
 | `GET /api/conversations/:id` | Yes | Full conversation; with `?stored=1`, only what is stored |
+| `GET /api/favourites` | Yes | Favourited posts |
 | `PUT`, `DELETE /api/posts/:id/pin`; `GET /api/posts/:id/pin`, `/api/pins` | Yes | Pin to the profile, and the pinned posts |
 | `GET`, `POST /api/lists`; `GET`, `DELETE /api/lists/:id` | Yes | Lists |
 | `PUT`, `DELETE /api/lists/:id/members/:accountId` | Yes | Accounts in a list |
@@ -178,6 +179,7 @@ granted and removed is explained in [architecture.md](architecture.md).
 | `/api/v2/search`, `/api/v1/accounts/search` | Search accounts, posts and tags |
 | `/api/v1/bookmarks`; `…/statuses/:id/bookmark`, `unbookmark` | Bookmarks |
 | `…/statuses/:id/pin`, `unpin` | Pin your own posts to your profile |
+| `/api/v1/favourites` | Favourites |
 | `/api/v1/polls/:id`, `:id/votes` | Polls |
 | `/api/v2/filters` (and `/api/v1/filters`, read only) | Filters |
 | `/api/v1/lists` and their `accounts` | Create, rename, delete and fill lists |
@@ -186,7 +188,7 @@ granted and removed is explained in [architecture.md](architecture.md).
 | `/api/v1/conversations` | Direct messages, grouped by person |
 
 Not possible from an app yet: editing or scheduling posts, blocking and muting, editing the
-profile, deleting conversations, or the favourites, blocked, muted and followed tag lists. For other accounts, the follower and following
+profile, deleting conversations, or the blocked, muted and followed tag lists. For other accounts, the follower and following
 lists come back empty. Favouriting
 or boosting your own posts is not supported, as on the web, and there are no notifications when
 a poll ends. Counts of other people's posts and accounts are 0, and replies are not counted.

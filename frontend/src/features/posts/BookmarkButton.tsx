@@ -9,9 +9,11 @@ interface BookmarkButtonProps {
   kind: 'posts' | 'remote-posts';
   id: string;
   initial: boolean;
+  /** Se ha quitado de marcadores. */
+  onRemoved?: (() => void) | undefined;
 }
 
-export function BookmarkButton({ kind, id, initial }: BookmarkButtonProps) {
+export function BookmarkButton({ kind, id, initial, onRemoved }: BookmarkButtonProps) {
   const [active, setActive] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -23,6 +25,7 @@ export function BookmarkButton({ kind, id, initial }: BookmarkButtonProps) {
     try {
       await setBookmark(kind, id, !active);
       setActive(!active);
+      if (active) onRemoved?.();
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {

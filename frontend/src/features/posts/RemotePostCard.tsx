@@ -33,7 +33,12 @@ import { useOpenPost } from './useOpenPost';
 import { Warned } from './Warned';
 import { t } from '../../shared/i18n';
 
-export function RemotePostCard(props: { post: RemotePost }) {
+export function RemotePostCard(props: {
+  post: RemotePost;
+  /** Para las listas de las que sale al desmarcarla. */
+  onUnliked?: ((id: string) => void) | undefined;
+  onUnbookmarked?: ((id: string) => void) | undefined;
+}) {
   // Lo que se haya vuelto a pedir manda sobre lo que llegó con la lista.
   const [updated, setUpdated] = useState<RemotePost | null>(null);
   const post = updated ?? props.post;
@@ -179,12 +184,17 @@ export function RemotePostCard(props: { post: RemotePost }) {
             />
           )}
         {/* Si cambia desde el servidor, los botones se rehacen con lo nuevo. */}
-        <Reactions key={`${post.liked} ${post.boosted}`} post={post} />
+        <Reactions
+          key={`${post.liked} ${post.boosted}`}
+          post={post}
+          onUnliked={() => props.onUnliked?.(post.id)}
+        />
         <BookmarkButton
           key={String(post.bookmarked)}
           kind="remote-posts"
           id={post.postId}
           initial={post.bookmarked}
+          onRemoved={() => props.onUnbookmarked?.(post.id)}
         />
         <PostMenu
           url={post.url}
@@ -239,7 +249,7 @@ const BUTTONS = [
   { kind: 'like', state: 'liked', label: t('post.favourite'), icon: 'heart' },
 ] as const;
 
-function Reactions({ post }: { post: RemotePost }) {
+function Reactions({ post, onUnliked }: { post: RemotePost; onUnliked(): void }) {
   const [active, setActive] = useState({ liked: post.liked, boosted: post.boosted });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -251,6 +261,7 @@ function Reactions({ post }: { post: RemotePost }) {
     try {
       await setReaction(post.postId, kind, next);
       setActive((current) => ({ ...current, [state]: next }));
+      if (kind === 'like' && !next) onUnliked();
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {

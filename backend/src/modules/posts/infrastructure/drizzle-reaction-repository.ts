@@ -1,7 +1,7 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/client.ts';
 import type { ReactionKind, ReactionRepository } from '../domain/reaction.ts';
-import { reaction } from './posts.schema.ts';
+import { reaction, remotePost } from './posts.schema.ts';
 
 export function drizzleReactionRepository(db: Database): ReactionRepository {
   const match = (postId: string, kind: ReactionKind) =>
@@ -24,5 +24,31 @@ export function drizzleReactionRepository(db: Database): ReactionRepository {
     },
     forPosts: async (ids) =>
       ids.length ? db.select().from(reaction).where(inArray(reaction.postId, ids)) : [],
+    likes(limit, after, hiddenAccountIds) {
+      return db
+        .select({ postId: reaction.postId, createdAt: reaction.createdAt })
+        .from(reaction)
+        .innerJoin(remotePost, eq(remotePost.id, reaction.postId))
+        .where(
+          and(
+            eq(reaction.kind, 'like'),
+            isNull(remotePost.deletedAt),
+            hiddenAccountIds.length
+              ? notInArray(remotePost.accountId, hiddenAccountIds)
+              : undefined,
+            after
+              ? or(
+                  lt(reaction.createdAt, after.createdAt),
+                  and(
+                    eq(reaction.createdAt, after.createdAt),
+                    sql`${reaction.postId} < ${after.id}`,
+                  ),
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(desc(reaction.createdAt), desc(reaction.postId))
+        .limit(limit);
+    },
   };
 }

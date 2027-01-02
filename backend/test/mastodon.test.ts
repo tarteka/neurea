@@ -804,6 +804,12 @@ describe('API: avisos, búsqueda, marcadores, encuestas, filtros y listas', () =
     await call('POST', `/api/v1/statuses/${post.id}/unbookmark`);
     expect((await call('GET', '/api/v1/bookmarks')).json()).toEqual([]);
 
+    await call('POST', `/api/v1/statuses/${post.id}/favourite`);
+    const liked = await call('GET', '/api/v1/favourites');
+    expect(liked.json<Item[]>().map((item) => item.id)).toEqual([post.id]);
+    await call('POST', `/api/v1/statuses/${post.id}/unfavourite`);
+    expect((await call('GET', '/api/v1/favourites')).json()).toEqual([]);
+
     const vote = await call('POST', `/api/v1/polls/${post.id}/votes`, { choices: ['1'] });
     expect(vote.json()).toMatchObject({ voted: true, own_votes: [1] });
     const twice = await call('POST', `/api/v1/polls/${post.id}/votes`, { choices: [0] });

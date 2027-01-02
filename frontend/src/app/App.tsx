@@ -14,6 +14,7 @@ import { ConnectionsPage } from '../features/accounts/ConnectionsPage';
 import { SearchPage } from '../features/accounts/SearchPage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { BookmarksPage } from '../features/posts/BookmarksPage';
+import { FavouritesPage } from '../features/posts/FavouritesPage';
 import { PostPage } from '../features/posts/PostPage';
 import { MessagesPage } from '../features/posts/MessagesPage';
 import { TagPage } from '../features/posts/TagPage';
@@ -66,6 +67,7 @@ export function App() {
                 <Route path="listas/:id" element={<ListPage />} />
                 <Route path="etiquetas" element={<FollowedTagsPage />} />
                 <Route path="etiquetas/:tag" element={<TagPage />} />
+                <Route path="favoritos" element={<FavouritesPage />} />
                 <Route path="marcadores" element={<BookmarksPage />} />
                 <Route path="mensajes" element={<MessagesPage />} />
                 <Route path="avisos" element={<NotificationsPage />} />

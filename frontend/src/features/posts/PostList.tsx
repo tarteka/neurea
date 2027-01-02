@@ -11,6 +11,9 @@ interface Grouped {
   /** Para pintarlas de otra forma que una tras otra. */
   list?: ReactNode;
   onPinChange?: () => void;
+  /** Desmarcar saca la publicación de esta lista. */
+  onUnliked?: (id: string) => void;
+  onUnbookmarked?: (id: string) => void;
 }
 
 export function PostList(posts: ReturnType<typeof usePosts> & Grouped) {
@@ -33,13 +36,19 @@ export function PostList(posts: ReturnType<typeof usePosts> & Grouped) {
       {posts.list ??
         items.map((post) =>
           isRemote(post) ? (
-            <RemotePostCard key={post.id} post={post} />
+            <RemotePostCard
+              key={post.id}
+              post={post}
+              onUnliked={posts.onUnliked}
+              onUnbookmarked={posts.onUnbookmarked}
+            />
           ) : (
             <PostCard
               key={post.id}
               post={post}
               onDeleted={remove}
               onPinChange={posts.onPinChange}
+              onUnbookmarked={posts.onUnbookmarked}
             />
           ),
         )}

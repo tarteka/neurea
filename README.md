@@ -31,7 +31,7 @@ Write in plain text or Markdown, with link previews and your own custom emoji, a
 it as an app on your phone or computer from the browser. The interface is available in
 Spanish, Basque and English, and [you can help translate it](CONTRIBUTING.md).
 
-It also has polls, bookmarks, word and tag filters, and notifications on your phone or
+It also has polls, favourites, bookmarks, word and tag filters, and notifications on your phone or
 computer even with the site closed. It lets you moderate accounts and servers, report an
 account to its own instance, mute a conversation, pin posts to your profile and hide the bots you do not follow. Direct messages are grouped
 into conversations.

@@ -2,6 +2,17 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- Página de favoritos, en el menú y en la API para aplicaciones.
+- En favoritos y marcadores, lo que se desmarca sale de la lista al momento.
+
+### Arreglado
+
+- En los avisos, los seguidores nuevos muestran la fecha y los botones alineados.
+
 ## 0.17.5 - 2027-01-02
 
 ### Arreglado

@@ -124,6 +124,7 @@ en producción el backend se niega a arrancar; en desarrollo solo avisa.
 | `PUT`, `DELETE /api/accounts/:id/follower` | Sí | Aceptar, o rechazar y expulsar |
 | `GET /api/search/posts?q=` | Sí | Buscar publicaciones |
 | `GET /api/conversations/:id` | Sí | Conversación completa; con `?stored=1`, solo lo guardado |
+| `GET /api/favourites` | Sí | Publicaciones marcadas como favoritas |
 | `PUT`, `DELETE /api/posts/:id/pin`; `GET /api/posts/:id/pin`, `/api/pins` | Sí | Fijar en el perfil, y las fijadas |
 | `GET`, `POST /api/lists`; `GET`, `DELETE /api/lists/:id` | Sí | Listas |
 | `PUT`, `DELETE /api/lists/:id/members/:accountId` | Sí | Cuentas de una lista |
@@ -178,6 +179,7 @@ el acceso está en [architecture.es.md](architecture.es.md).
 | `/api/v2/search`, `/api/v1/accounts/search` | Buscar cuentas, publicaciones y etiquetas |
 | `/api/v1/bookmarks`; `…/statuses/:id/bookmark`, `unbookmark` | Marcadores |
 | `…/statuses/:id/pin`, `unpin` | Fijar en el perfil lo propio |
+| `/api/v1/favourites` | Favoritos |
 | `/api/v1/polls/:id`, `:id/votes` | Encuestas |
 | `/api/v2/filters` (y `/api/v1/filters`, solo lectura) | Filtros |
 | `/api/v1/lists` y sus `accounts` | Crear, renombrar, borrar y llenar listas |
@@ -186,7 +188,7 @@ el acceso está en [architecture.es.md](architecture.es.md).
 | `/api/v1/conversations` | Mensajes directos, agrupados por persona |
 
 Desde una aplicación aún no se puede: editar o programar publicaciones, bloquear ni silenciar,
-editar el perfil, borrar conversaciones ni ver las listas de favoritos, bloqueados, silenciados o
+editar el perfil, borrar conversaciones ni ver las listas de bloqueados, silenciados o
 etiquetas seguidas. De las demás cuentas, las listas de seguidores y seguidos salen
 vacías. No se admite marcar como favorita ni republicar una publicación propia, igual que en la
 web, y no hay aviso cuando termina una encuesta. Los contadores de publicaciones y cuentas

@@ -1110,6 +1110,18 @@ button.to-top > .icon {
   flex-basis: 100%;
   margin: 0;
 }
+/* La fecha de un aviso, en su propia línea. */
+.account-meta {
+  display: block;
+  font-size: 0.875rem;
+}
+/* En los avisos: quién y cuándo arriba; distintivos y botones juntos debajo. */
+.dismissable .account-row > .profile {
+  flex-basis: 100%;
+}
+.dismissable .account-row > .profile + * {
+  margin-left: 3.5rem;
+}
 
 /* Pestañas */
 .shell > main > .tabs {

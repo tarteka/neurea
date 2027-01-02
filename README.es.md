@@ -31,7 +31,7 @@ Escribe en texto plano o Markdown, con vista previa de enlaces y emoticonos prop
 instálala como aplicación en el móvil o el ordenador desde el navegador. La interfaz está
 en español, euskera e inglés, y [puedes ayudar a traducirla](CONTRIBUTING.es.md).
 
-Tiene además encuestas, marcadores, filtros por palabras y etiquetas, y notificaciones en
+Tiene además encuestas, favoritos, marcadores, filtros por palabras y etiquetas, y notificaciones en
 el móvil o el ordenador aunque la web esté cerrada. Permite moderar cuentas y servidores,
 denunciar una cuenta ante su instancia, silenciar una conversación, fijar publicaciones en el perfil y ocultar los bots que no sigues. Los mensajes directos
 se agrupan por conversación.

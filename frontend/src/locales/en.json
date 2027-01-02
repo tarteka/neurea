@@ -38,7 +38,8 @@
     "lists": "Lists",
     "createList": "Create list",
     "logout": "Log out",
-    "bookmarks": "Bookmarks"
+    "bookmarks": "Bookmarks",
+    "favourites": "Favourites"
   },
   "compose": {
     "messageSent": "Message sent.",

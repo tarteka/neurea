@@ -20,6 +20,7 @@ import type { Target } from './write-routes.ts';
 export interface LibraryActions {
   bookmark: ReturnType<typeof bookmarkUseCases>['set'];
   bookmarked(): Promise<Timeline>;
+  favourites(): Promise<Timeline>;
   pin(accountId: string, postId: string, pinned: boolean): Promise<void>;
   searchPosts(text: string): Promise<Timeline>;
   /** Busca en su servidor la cuenta de una dirección. Null si no la hay. */
@@ -156,6 +157,13 @@ export function libraryRoutes(
       following: input.following === 'true',
       limit: Math.min(input.limit, MAX_LIMIT),
     });
+  });
+
+  app.get('/api/v1/favourites', requires('read:favourites'), async (request, reply) => {
+    const query = parseInput(pageSchema, request.query);
+    const items = await page(await actions.favourites(), query);
+    link(origin, request, reply, items);
+    return source.statuses(items);
   });
 
   // Marcadores.
