@@ -77,7 +77,7 @@ import type {
 const logger = getLogger(['neurea', 'federation']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const OUTBOX_PAGE = 20;
-export const SOFTWARE_VERSION = '0.17.3';
+export const SOFTWARE_VERSION = '0.17.4';
 
 export interface FederationDependencies {
   origin: string;
