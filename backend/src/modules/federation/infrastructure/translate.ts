@@ -3,9 +3,11 @@ import { withRemoteEmojis } from '../../../shared/html/emojis.ts';
 import type { Context } from '@fedify/fedify';
 import {
   type Actor,
+  Audio,
   Document,
   Emoji,
   Hashtag,
+  Image,
   Link,
   Mention,
   Note,
@@ -14,6 +16,7 @@ import {
   Question,
   Application,
   Service,
+  Video,
 } from '@fedify/vocab';
 import type { RemotePoll } from '../../posts/domain/poll.ts';
 import type { RemoteAttachment } from '../../posts/domain/remote-post.ts';
@@ -110,6 +113,19 @@ export async function toAccountData(
 
 const MAX_REMOTE_ATTACHMENTS = 4;
 
+/**
+ * Hay quien no declara el formato (el puente de Bluesky): lo dice la clase. El navegador
+ * reconoce el archivo por su contenido, así que basta con acertar la familia.
+ */
+const impliedType = (item: Document) =>
+  item instanceof Image
+    ? 'image/jpeg'
+    : item instanceof Video
+      ? 'video/mp4'
+      : item instanceof Audio
+        ? 'audio/mpeg'
+        : '';
+
 /** Solo las direcciones: los archivos no se descargan. */
 async function attachmentsOf(ctx: Context<void>, note: Published) {
   let any = false;
@@ -122,7 +138,7 @@ async function attachmentsOf(ctx: Context<void>, note: Published) {
     if (!url) continue;
     found.push({
       url,
-      mediaType: String(item.mediaType ?? '').slice(0, 100),
+      mediaType: String(item.mediaType ?? impliedType(item)).slice(0, 100),
       description: htmlToText(String(item.name ?? '')).slice(0, 1500),
     });
     if (found.length === MAX_REMOTE_ATTACHMENTS) break;

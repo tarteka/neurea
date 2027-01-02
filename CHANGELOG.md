@@ -2,6 +2,21 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Cambiado
+
+- La pantalla abierta se distingue mejor en el menú lateral: barra e icono en color y, en los
+  iconos de arriba, un subrayado.
+
+### Arreglado
+
+- Las imágenes que llegan sin formato declarado, como las del puente de Bluesky, se ven en
+  vez de quedarse en «Ver archivo adjunto». Las ya recibidas se corrigen con «Actualizar
+  desde el origen».
+- Un avatar que ya no existe deja la inicial del nombre en vez de un hueco.
+- El menú «···» se abre hacia donde quepa y no se sale de la pantalla.
+
 ## 0.15.0 - 2027-01-02
 
 ### Añadido

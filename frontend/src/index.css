@@ -145,12 +145,28 @@ main {
   text-decoration: none;
 }
 .sidebar nav a:hover,
-.sidebar .logout:hover,
-.sidebar nav a[aria-current='page'] {
+.sidebar .logout:hover {
   background: var(--surface);
 }
+/* La pantalla abierta: fondo gris, barra e icono en color. */
 .sidebar nav a[aria-current='page'] {
+  position: relative;
+  /* Más marcado que al pasar el ratón, que en claro apenas se ve. */
+  background: color-mix(in srgb, var(--text) 10%, var(--canvas));
   font-weight: 700;
+}
+.sidebar nav a[aria-current='page'] > .icon {
+  color: var(--accent);
+}
+.sidebar nav a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 0;
+  width: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--accent);
 }
 .sidebar nav .quick {
   display: flex;
@@ -163,6 +179,19 @@ main {
   width: 2.75rem;
   height: 2.5rem;
   padding: 0;
+}
+/* En los iconos de arriba, subrayado como en las pestañas. */
+.sidebar nav .quick a[aria-current='page'] {
+  background: none;
+  border-radius: 0;
+}
+.sidebar nav .quick a[aria-current='page']::before {
+  top: auto;
+  bottom: -0.25rem;
+  left: 0.4rem;
+  right: 0.4rem;
+  width: auto;
+  height: 0.2rem;
 }
 .quick .avatar {
   width: 1.6rem;
@@ -1954,9 +1983,18 @@ button.avatar-zoom {
   margin: 0;
   padding: 0.25rem;
   list-style: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(24rem, 100vw - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.post-menu ul.up {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
 }
 .post-menu li > * {
+  overflow-wrap: anywhere;
+  text-align: left;
   display: flex;
   width: 100%;
   min-height: 2.5rem;

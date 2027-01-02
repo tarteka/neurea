@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
@@ -6,6 +6,10 @@ import { Icon } from '../../shared/components/Icon';
 import { t } from '../../shared/i18n';
 import { getAccountMeasures, type Measures, setAccountMeasures } from '../moderation/api';
 import { isThreadMuted, setThreadMuted } from './api';
+
+/** Aire entre el menú y el borde de la ventana, y lo mínimo que mide. */
+const GAP = 12;
+const MIN_HEIGHT = 160;
 
 /** Lo que se abre debajo de la publicación desde el menú. */
 export type MenuPanel = 'mention' | 'message' | 'report';
@@ -39,6 +43,7 @@ export function PostMenu(props: PostMenuProps) {
   const list = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [refresh, setRefresh] = useState<'idle' | 'busy' | 'done'>('idle');
@@ -116,6 +121,18 @@ export function PostMenu(props: PostMenuProps) {
     return () => controller.abort();
   }, [open, threadId, authorId]);
 
+  // Siempre a la vista: hacia donde quepa y, si no cabe en ningún lado, con desplazamiento.
+  useLayoutEffect(() => {
+    const items = menu.current;
+    if (!open || !items) return;
+    const button = toggle.current!.getBoundingClientRect();
+    const below = window.innerHeight - button.bottom - GAP;
+    const above = button.top - GAP;
+    const up = items.scrollHeight > below && above > below;
+    items.classList.toggle('up', up);
+    items.style.maxHeight = `${Math.max(up ? above : below, MIN_HEIGHT)}px`;
+  }, [open]);
+
   // Pulsar fuera lo cierra.
   useEffect(() => {
     if (!open) return;
@@ -161,7 +178,7 @@ export function PostMenu(props: PostMenuProps) {
         <Icon name="more" />
       </button>
       {open && (
-        <ul id={list}>
+        <ul ref={menu} id={list}>
           <li>
             <Link to={expandTo} onClick={() => setOpen(false)}>
               <Icon name="thread" />

@@ -197,7 +197,13 @@ export async function startFakeRemote() {
       quote?: URL;
       quoteAuthorization?: URL;
       quoteUrl?: URL;
-      attachments?: { url: string; description: string; mediaType?: string }[];
+      attachments?: {
+        url: string;
+        description: string;
+        mediaType?: string;
+        /** Como el puente de Bluesky: `Image` y sin formato. */
+        untyped?: boolean;
+      }[];
     } = {},
   ) => {
     const { mention, attachments, repliesAt, hashtag, linked, ...rest } = extra;
@@ -212,13 +218,14 @@ export async function startFakeRemote() {
       content,
       ...rest,
       ...(attachments && {
-        attachments: attachments.map(
-          (file) =>
-            new Document({
-              url: new URL(file.url),
-              mediaType: file.mediaType ?? 'image/jpeg',
-              name: file.description,
-            }),
+        attachments: attachments.map((file) =>
+          file.untyped
+            ? new Image({ url: new URL(file.url), name: file.description })
+            : new Document({
+                url: new URL(file.url),
+                mediaType: file.mediaType ?? 'image/jpeg',
+                name: file.description,
+              }),
         ),
       }),
       ...(linked && { attachments: [new Link({ href: new URL(linked) })] }),

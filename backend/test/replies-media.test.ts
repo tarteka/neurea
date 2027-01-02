@@ -217,6 +217,25 @@ describe('respuestas a otros servidores', () => {
     });
   });
 
+  it('sin formato declarado, lo dice la clase del adjunto', async () => {
+    const instance = await setup();
+    await instance.request('GET', `/api/accounts/search?q=${remote.actorUri.href}`);
+    const original = remote.note('u1', '<p>foto</p>', {
+      mention: instance.me.actorId,
+      attachments: [
+        { url: `${remote.origin}/getBlob?cid=abc`, description: '', untyped: true },
+      ],
+    });
+    await instance.deliver(create(original));
+    const { body } = await instance.request<{ items: { post: object }[] }>(
+      'GET',
+      '/api/notifications',
+    );
+    expect(body.items[0]!.post).toMatchObject({
+      attachments: [{ mediaType: 'image/jpeg' }],
+    });
+  });
+
   it('responde mencionando al autor y muestra la conversación', async () => {
     const instance = await setup();
     await instance.request('GET', `/api/accounts/search?q=${remote.actorUri.href}`);
