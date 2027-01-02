@@ -2,6 +2,15 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- El menú «···» de las publicaciones permite expandirlas y, en las ajenas, mencionar o
+  escribir a su autor, silenciarlo, bloquearlo, denunciarlo e ir a los filtros. Las
+  publicaciones propias también tienen menú.
+- Silenciar una conversación: deja de haber avisos de lo que llegue colgando de ella.
+
 ## 0.14.0 - 2027-01-02
 
 ### Añadido

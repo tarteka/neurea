@@ -12,6 +12,7 @@ import { Attachments } from './Attachments';
 import { BookmarkButton } from './BookmarkButton';
 import { LinkPreview } from './LinkPreview';
 import { PostEditor } from './PostEditor';
+import { PostMenu } from './PostMenu';
 import { useOpenPost } from './useOpenPost';
 import { PollView } from './PollView';
 import { PostText } from './PostText';
@@ -125,7 +126,7 @@ export function PostCard(props: PostCardProps) {
         {post.quote && <Quote quote={post.quote} />}
       </Warned>
       {status === 'authenticated' && (
-        <div className="actions">
+        <div className="post-actions">
           {!focused && (
             <Link
               to={url}
@@ -192,6 +193,11 @@ export function PostCard(props: PostCardProps) {
               <Icon name="trash" />
             </button>
           )}
+          <PostMenu
+            url={new URL(url, window.location.origin).href}
+            expandTo={url}
+            threadId={post.id}
+          />
         </div>
       )}
       {error && <ErrorMessage message={error} />}

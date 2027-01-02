@@ -241,6 +241,9 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
   envíos se rechazan antes de procesarlos. Sus borrados sí se atienden: para comprobar la firma
   puede hacer falta pedir la clave a ese servidor. Un borrado que llega antes que su publicación
   solo vale contra su propio autor.
+- Silenciar una conversación solo calla sus avisos nuevos. Se guarda la publicación más alta
+  que se conoce y se sube desde cada aviso por lo ya guardado, sin pedir nada fuera: si
+  falta un eslabón intermedio, lo de más abajo sigue avisando.
 - Silenciar, forzar contenido sensible y rechazar multimedia solo cambian lo que ves.
 - Denunciar envía un `Flag` al servidor de la cuenta, firmado por tu actor y con tu
   comentario. Es una vía de ida: no hay respuesta ni se guarda registro.

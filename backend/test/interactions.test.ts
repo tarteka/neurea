@@ -761,3 +761,50 @@ describe('bloqueos', () => {
     expect(remote.state.requests).toBe(0);
   });
 });
+
+describe('silenciar una conversación', () => {
+  const muted = async (instance: Instance, id: string) =>
+    (await instance.request<{ muted: boolean }>('GET', `/api/threads/${id}/mute`)).body;
+
+  it('deja de avisar de lo que cuelga de ella, y vuelve a hacerlo al quitarlo', async () => {
+    const instance = await setup();
+    await instance.find(remote);
+    const id = await instance.publish('mi publicación');
+    expect(await muted(instance, id)).toEqual({ muted: false });
+    expect((await instance.request('PUT', `/api/threads/${id}/mute`)).status).toBe(204);
+    expect(await muted(instance, id)).toEqual({ muted: true });
+
+    const mine = noteUri(instance, id);
+    await deliver(instance, wrap(Like, mine));
+    const answer = (name: string, replyTo: URL) =>
+      wrap(
+        Create,
+        remote.note(name, '<p>hola</p>', {
+          mention: instance.me.actorId,
+          replyTarget: replyTo,
+        }),
+      );
+    await deliver(instance, answer('r1', mine));
+    // También lo que contesta a una respuesta.
+    await deliver(instance, answer('r2', new URL(`${remote.origin}/notes/r1`)));
+    expect(await instance.notices()).toHaveLength(0);
+
+    // Lo de fuera de la conversación avisa como siempre.
+    const other = await instance.publish('otra cosa');
+    await deliver(instance, answer('r3', noteUri(instance, other)));
+    expect(await instance.notices()).toHaveLength(1);
+
+    await instance.request('DELETE', `/api/threads/${id}/mute`);
+    expect(await muted(instance, id)).toEqual({ muted: false });
+    await deliver(instance, answer('r4', mine));
+    expect(await instance.notices()).toHaveLength(2);
+  });
+
+  it('pide sesión y que la publicación exista', async () => {
+    const instance = await setup();
+    const url = '/api/threads/00000000-0000-7000-8000-000000000000/mute';
+    expect((await instance.request('PUT', url)).status).toBe(404);
+    const anonymous = await instance.app.inject({ method: 'GET', url });
+    expect(anonymous.statusCode).toBe(401);
+  });
+});

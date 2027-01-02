@@ -238,6 +238,9 @@ are handled.
   sends is rejected before processing. Its deletions are still honoured: checking their
   signature may mean asking that server for the key. A deletion that arrives before its post only
   holds against its own author.
+- Muting a conversation only stops its new notifications. The highest known post is stored, and
+  each notification is traced upwards through what is already stored, fetching nothing: if a
+  link in the middle is missing, whatever hangs below it still notifies.
 - Silencing, forcing sensitive content and rejecting media only change what you see.
 - Reporting sends a `Flag` to the account's server, signed by your actor and with your
   comment. It is one way: there is no answer and no record is kept.

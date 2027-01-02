@@ -1,19 +1,41 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { ErrorMessage } from '../../shared/components/Status';
 import { Icon } from '../../shared/components/Icon';
 import { t } from '../../shared/i18n';
+import { getAccountMeasures, type Measures, setAccountMeasures } from '../moderation/api';
+import { isThreadMuted, setThreadMuted } from './api';
 
-/** Lo que se hace de tarde en tarde con una publicación ajena. */
+/** Lo que se abre debajo de la publicación desde el menú. */
+export type MenuPanel = 'mention' | 'message' | 'report';
+
+/** Lo que se hace de tarde en tarde con una publicación. */
 interface PostMenuProps {
   url: string;
+  /** Abre la publicación con su conversación. */
+  expandTo: string;
+  /** Si hay sesión: la publicación, para silenciar su conversación. */
+  threadId?: string | undefined;
+  /** Si hay sesión y es ajena. */
+  author?:
+    | {
+        id: string;
+        handle: string;
+        onPanel(panel: MenuPanel): void;
+        onHidden(measure: 'silenced' | 'blocked'): void;
+      }
+    | undefined;
+  /** Enlace a la publicación en su servidor. */
+  original?: boolean;
   /** Vuelve a pedir la publicación a su servidor. */
   onRefresh?: (() => Promise<void>) | undefined;
   /** Si cita algo nuestro, le retira el permiso. */
   onRevokeQuote?: (() => Promise<void>) | undefined;
 }
 
-export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
+export function PostMenu(props: PostMenuProps) {
+  const { url, expandTo, threadId, author, onRefresh, onRevokeQuote } = props;
   const list = useId();
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -21,31 +43,78 @@ export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
   const [copied, setCopied] = useState(false);
   const [refresh, setRefresh] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
-  // No se puede deshacer: hay que pulsar dos veces.
-  const [sure, setSure] = useState(false);
+  // Lo que no se puede deshacer: hay que pulsar dos veces.
+  const [sure, setSure] = useState<'quote' | 'block' | null>(null);
+  // Como está ahora; hasta saberlo, esas opciones esperan.
+  const [muted, setMuted] = useState<boolean | null>(null);
+  const [measures, setMeasures] = useState<Measures | null>(null);
 
-  async function runRevoke() {
-    if (!sure) return setSure(true);
+  async function run(action: () => Promise<void>) {
     setError('');
     try {
-      await onRevokeQuote!();
-      setOpen(false);
+      await action();
     } catch (cause) {
       setError(errorMessage(cause));
     }
   }
+
+  const runRevoke = () => {
+    if (sure !== 'quote') return setSure('quote');
+    void run(async () => {
+      await onRevokeQuote!();
+      setOpen(false);
+    });
+  };
 
   async function runRefresh() {
     setRefresh('busy');
-    setError('');
-    try {
+    await run(async () => {
       await onRefresh!();
       setRefresh('done');
-    } catch (cause) {
-      setError(errorMessage(cause));
-      setRefresh('idle');
-    }
+    });
+    setRefresh((current) => (current === 'busy' ? 'idle' : current));
   }
+
+  const toggleThread = () =>
+    run(async () => {
+      await setThreadMuted(threadId!, !muted);
+      setMuted(!muted);
+    });
+
+  function toggleMeasure(measure: 'silenced' | 'blocked') {
+    const on = !measures![measure];
+    // Bloquear corta los seguimientos.
+    if (measure === 'blocked' && on && sure !== 'block') return setSure('block');
+    void run(async () => {
+      const next = { ...measures!, [measure]: on };
+      await setAccountMeasures(author!.id, next);
+      setMeasures(next);
+      setSure(null);
+      if (!on) return;
+      setOpen(false);
+      author!.onHidden(measure);
+    });
+  }
+
+  function show(panel: MenuPanel) {
+    setOpen(false);
+    author!.onPanel(panel);
+  }
+
+  // Al abrirlo se pregunta cómo está: puede haber cambiado desde otra publicación.
+  const authorId = author?.id;
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const failed = (cause: unknown) => {
+      if (!controller.signal.aborted) setError(errorMessage(cause));
+    };
+    if (threadId) isThreadMuted(threadId, controller.signal).then(setMuted, failed);
+    if (authorId) {
+      getAccountMeasures(authorId, controller.signal).then(setMeasures, failed);
+    }
+    return () => controller.abort();
+  }, [open, threadId, authorId]);
 
   // Pulsar fuera lo cierra.
   useEffect(() => {
@@ -57,6 +126,7 @@ export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
 
+  const handle = author && `@${author.handle}`;
   return (
     <div
       ref={root}
@@ -82,7 +152,9 @@ export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
           setCopied(false);
           setRefresh('idle');
           setError('');
-          setSure(false);
+          setSure(null);
+          setMuted(null);
+          setMeasures(null);
           setOpen(!open);
         }}
       >
@@ -90,6 +162,12 @@ export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
       </button>
       {open && (
         <ul id={list}>
+          <li>
+            <Link to={expandTo} onClick={() => setOpen(false)}>
+              <Icon name="thread" />
+              {t('post.expand')}
+            </Link>
+          </li>
           <li>
             <button
               type="button"
@@ -104,17 +182,19 @@ export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
               {copied ? t('post.linkCopied') : t('post.copyLink')}
             </button>
           </li>
-          <li>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="external" />
-              {t('post.openOriginal')}
-            </a>
-          </li>
+          {props.original && (
+            <li>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+              >
+                <Icon name="external" />
+                {t('post.openOriginal')}
+              </a>
+            </li>
+          )}
           {onRefresh && (
             <li>
               <button
@@ -125,16 +205,85 @@ export function PostMenu({ url, onRefresh, onRevokeQuote }: PostMenuProps) {
                 <Icon name="repeat" />
                 {refresh === 'done' ? t('post.refreshed') : t('post.refresh')}
               </button>
-              {error && <ErrorMessage message={error} />}
             </li>
           )}
           {onRevokeQuote && (
             <li>
-              <button type="button" onClick={() => void runRevoke()}>
+              <button type="button" onClick={runRevoke}>
                 <Icon name="eyeOff" />
-                {sure ? t('post.revokeQuoteSure') : t('post.revokeQuote')}
+                {sure === 'quote' ? t('post.revokeQuoteSure') : t('post.revokeQuote')}
               </button>
-              {!onRefresh && error && <ErrorMessage message={error} />}
+            </li>
+          )}
+          {threadId && (
+            <li className="separated">
+              <button
+                type="button"
+                disabled={muted === null}
+                onClick={() => void toggleThread()}
+              >
+                <Icon name="bell" />
+                {muted ? t('post.unmuteThread') : t('post.muteThread')}
+              </button>
+            </li>
+          )}
+          {author && (
+            <>
+              <li className="separated">
+                <button type="button" onClick={() => show('mention')}>
+                  <Icon name="at" />
+                  {t('post.mention', { handle })}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => show('message')}>
+                  <Icon name="mail" />
+                  {t('post.message', { handle })}
+                </button>
+              </li>
+              <li className="separated danger">
+                <button
+                  type="button"
+                  disabled={!measures}
+                  onClick={() => toggleMeasure('silenced')}
+                >
+                  <Icon name="eyeOff" />
+                  {measures?.silenced
+                    ? t('post.unsilence', { handle })
+                    : t('post.silence', { handle })}
+                </button>
+              </li>
+              <li className="danger">
+                <button
+                  type="button"
+                  disabled={!measures}
+                  onClick={() => toggleMeasure('blocked')}
+                >
+                  <Icon name="shield" />
+                  {sure === 'block'
+                    ? t('post.blockSure')
+                    : measures?.blocked
+                      ? t('post.unblock', { handle })
+                      : t('post.block', { handle })}
+                </button>
+              </li>
+              <li className="danger">
+                <button type="button" onClick={() => show('report')}>
+                  <Icon name="warning" />
+                  {t('post.report', { handle })}
+                </button>
+              </li>
+              <li className="separated">
+                <Link to="/moderacion?tab=filtros" onClick={() => setOpen(false)}>
+                  <Icon name="settings" />
+                  {t('post.filterWords')}
+                </Link>
+              </li>
+            </>
+          )}
+          {error && (
+            <li>
+              <ErrorMessage message={error} />
             </li>
           )}
         </ul>

@@ -1975,6 +1975,14 @@ button.avatar-zoom {
 .post-menu li > *:hover {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
+.post-menu li.separated {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+.post-menu li.danger > * {
+  color: var(--danger);
+}
 .post-menu li .icon {
   width: 1.1rem;
   height: 1.1rem;

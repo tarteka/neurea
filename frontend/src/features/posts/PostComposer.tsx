@@ -32,6 +32,8 @@ interface PostComposerProps {
   quoteId?: string;
   quoteRemoteId?: string;
   defaultVisibility?: Visibility;
+  /** Texto con el que empieza: a quién se menciona. */
+  initialContent?: string;
 }
 
 export function PostComposer(props: PostComposerProps) {
@@ -42,7 +44,7 @@ export function PostComposer(props: PostComposerProps) {
   const id = useId();
   const { maxPostLength } = useInstance();
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState(props.initialContent ?? '');
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [poll, setPoll] = useState<NewPoll | null>(null);
   const [visibility, setVisibility] = useState<Visibility>(initial);

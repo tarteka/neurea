@@ -41,3 +41,9 @@ export const contentFilter = pgTable('content_filter', {
   action: text('action', { enum: FILTER_ACTIONS }).notNull().default('warn'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Conversaciones de las que no se quieren más avisos: la publicación de la que cuelgan. */
+export const mutedThread = pgTable('muted_thread', {
+  uri: text('uri').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

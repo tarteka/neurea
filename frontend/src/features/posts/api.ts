@@ -197,3 +197,9 @@ export const setBookmark = (
   id: string,
   active: boolean,
 ) => request<void>(`/${kind}/${id}/bookmark`, { method: active ? 'PUT' : 'DELETE' });
+
+const threadMute = (id: string) => `/threads/${encodeURIComponent(id)}/mute`;
+export const isThreadMuted = (id: string, signal: AbortSignal) =>
+  request<{ muted: boolean }>(threadMute(id), { signal }).then((found) => found.muted);
+export const setThreadMuted = (id: string, muted: boolean) =>
+  request<void>(threadMute(id), { method: muted ? 'PUT' : 'DELETE' });

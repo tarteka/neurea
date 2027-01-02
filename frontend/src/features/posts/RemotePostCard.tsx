@@ -21,7 +21,8 @@ import {
 import { VISIBILITY_LABELS } from './visibility';
 import { Attachments } from './Attachments';
 import { BookmarkButton } from './BookmarkButton';
-import { PostMenu } from './PostMenu';
+import { type MenuPanel, PostMenu } from './PostMenu';
+import { ReportForm } from '../moderation/ReportForm';
 import { PollView } from './PollView';
 import { PostComposer } from './PostComposer';
 import { LinkPreview } from './LinkPreview';
@@ -37,6 +38,10 @@ export function RemotePostCard(props: { post: RemotePost }) {
   const post = updated ?? props.post;
   const [shown, setShown] = useState(false);
   const { status } = useSession();
+  // Lo que se haya abierto desde el menú.
+  const [panel, setPanel] = useState<MenuPanel | null>(null);
+  const [sentId, setSentId] = useState('');
+  const [measure, setMeasure] = useState<'silenced' | 'blocked' | null>(null);
 
   async function refresh() {
     const found = await refreshPost(post.postId);
@@ -84,6 +89,19 @@ export function RemotePostCard(props: { post: RemotePost }) {
         <button type="button" onClick={() => setShown(true)}>
           {t('filters.show')}
         </button>
+      </article>
+    );
+  }
+
+  if (measure) {
+    return (
+      <article className="card post filtered">
+        <p role="status">
+          {measure === 'blocked'
+            ? t('post.nowBlocked', { handle: `@${author.handle}` })
+            : t('post.nowSilenced', { handle: `@${author.handle}` })}
+        </p>
+        <Link to={`/cuentas/${author.id}`}>{t('post.seeAccount')}</Link>
       </article>
     );
   }
@@ -171,10 +189,48 @@ export function RemotePostCard(props: { post: RemotePost }) {
         </Link>
         <PostMenu
           url={post.url}
+          original
+          expandTo={`/conversacion/${post.postId}`}
+          threadId={status === 'authenticated' ? post.postId : undefined}
+          author={
+            status === 'authenticated'
+              ? {
+                  id: author.id,
+                  handle: author.handle,
+                  onPanel: (next) => {
+                    setSentId('');
+                    setPanel(next);
+                  },
+                  onHidden: setMeasure,
+                }
+              : undefined
+          }
           onRefresh={status === 'authenticated' ? refresh : undefined}
           onRevokeQuote={status === 'authenticated' && quotesUs ? revoke : undefined}
         />
       </div>
+      {panel && (
+        <div className="stack" onClick={(event) => event.stopPropagation()}>
+          {panel === 'report' ? (
+            <ReportForm accountId={author.id} domain={author.handle.split('@')[1]!} />
+          ) : sentId ? (
+            <p role="status">
+              {t('post.sent')}{' '}
+              <Link to={`/publicaciones/${sentId}`}>{t('post.seeThread')}</Link>
+            </p>
+          ) : (
+            <PostComposer
+              key={panel}
+              initialContent={`@${author.handle} `}
+              defaultVisibility={panel === 'message' ? 'direct' : 'public'}
+              onPublished={(sent) => setSentId(sent.id)}
+            />
+          )}
+          <button type="button" onClick={() => setPanel(null)}>
+            {t('common.close')}
+          </button>
+        </div>
+      )}
     </article>
   );
 }

@@ -58,6 +58,9 @@ import { type TimelineEntry, timelineRoutes } from './modules/timeline/http/rout
 import { moderationUseCases } from './modules/moderation/application/moderation.ts';
 import { filterUseCases } from './modules/moderation/application/filters.ts';
 import { filterRoutes } from './modules/moderation/http/filter-routes.ts';
+import { threadUseCases } from './modules/moderation/application/threads.ts';
+import { threadRoutes } from './modules/moderation/http/thread-routes.ts';
+import { drizzleMutedThreadRepository } from './modules/moderation/infrastructure/drizzle-muted-thread-repository.ts';
 import { drizzleFilterRepository } from './modules/moderation/infrastructure/drizzle-filter-repository.ts';
 import { moderationRoutes } from './modules/moderation/http/routes.ts';
 import { drizzleBlockRepository } from './modules/moderation/infrastructure/drizzle-block-repository.ts';
@@ -275,6 +278,13 @@ export function createApi(options: ApiOptions) {
     revoked: (...args) => activityPub.quoteRevoked(...args),
     answered: (post) => activityPub.publisher.quoteChanged(post),
   });
+  const threads = threadUseCases({
+    muted: drizzleMutedThreadRepository(db),
+    posts: postRepository,
+    remotePosts,
+    localUri: (post) => `${origin}/users/${post.authorId}/posts/${post.id}`,
+    localId,
+  });
   const inbound = inboundUseCases({
     ownQuotes: quoting,
     voted: (postId, actorUri, option) => polls.received(postId, actorUri, option),
@@ -289,6 +299,7 @@ export function createApi(options: ApiOptions) {
       ...notifications,
       async add(data) {
         if (await restrictions.mutes(data.accountId)) return false;
+        if (await threads.silences([data.postId, data.remotePostId])) return false;
         const added = await notifications.add(data);
         // El aviso al móvil no retrasa ni hace fallar lo que llega.
         if (added) {
@@ -1115,6 +1126,9 @@ export function createApi(options: ApiOptions) {
     );
     await api.register(
       filterRoutes({ ...filters, requireSession: guard.requireSession }),
+    );
+    await api.register(
+      threadRoutes({ ...threads, requireSession: guard.requireSession }),
     );
     await api.register(relayRoutes({ ...relays, requireSession: guard.requireSession }));
   };
