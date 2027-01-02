@@ -200,7 +200,8 @@
     "noKnown": "Todavía no conoce ninguna.",
     "knownList": "Instancias conocidas",
     "accountCount_one": "{{count}} cuenta",
-    "accountCount_other": "{{count}} cuentas"
+    "accountCount_other": "{{count}} cuentas",
+    "visit": "Visitar {{domain}}"
   },
   "tags": {
     "unfollowTag": "Dejar de seguir la etiqueta",

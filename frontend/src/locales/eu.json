@@ -200,7 +200,8 @@
     "noKnown": "Oraindik ez du bat ere ezagutzen.",
     "knownList": "Instantzia ezagunak",
     "accountCount_one": "Kontu {{count}}",
-    "accountCount_other": "{{count}} kontu"
+    "accountCount_other": "{{count}} kontu",
+    "visit": "Bisitatu {{domain}}"
   },
   "tags": {
     "unfollowTag": "Utzi traola jarraitzeari",

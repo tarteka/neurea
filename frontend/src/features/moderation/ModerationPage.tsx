@@ -4,6 +4,7 @@ import { type SubmitEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { Avatar } from '../../shared/components/Avatar';
+import { Icon } from '../../shared/components/Icon';
 import { Empty, ErrorMessage, Loading } from '../../shared/components/Status';
 import { Tabs } from '../../shared/components/Tabs';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
@@ -27,6 +28,23 @@ const APPLIED: [keyof Measures, string][] = [
   ['sensitive', t('measure.sensitive')],
   ['rejectMedia', t('measure.rejectMedia')],
 ];
+
+/** La web de la instancia, en otra pestaña. */
+function VisitSite({ domain }: { domain: string }) {
+  const label = t('moderation.visit', { domain });
+  return (
+    <a
+      className="button visit"
+      href={`https://${domain}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+    >
+      <Icon name="external" />
+    </a>
+  );
+}
 
 /** Quién, qué se le aplica y, al pedirlo, las casillas para cambiarlo. */
 function ModeratedRow(props: {
@@ -72,6 +90,7 @@ function ModeratedRow(props: {
           {label}
         </span>
       ))}
+      {item.kind === 'domain' && <VisitSite domain={item.label} />}
       {editable && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           {t('account.moderate')}
@@ -241,6 +260,7 @@ export function ModerationPage() {
                             {t('moderation.accountCount', { count: accounts })}
                           </span>
                         </div>
+                        <VisitSite domain={domain} />
                         {!moderated.has(domain) && (
                           <button
                             type="button"

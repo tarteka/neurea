@@ -2,6 +2,12 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- En Moderación, cada instancia tiene un icono para visitar su web.
+
 ## 0.11.2 - 2027-01-02
 
 ### Seguridad

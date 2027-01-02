@@ -200,7 +200,8 @@
     "noKnown": "None known yet.",
     "knownList": "Known instances",
     "accountCount_one": "{{count}} account",
-    "accountCount_other": "{{count}} accounts"
+    "accountCount_other": "{{count}} accounts",
+    "visit": "Visit {{domain}}"
   },
   "tags": {
     "unfollowTag": "Unfollow hashtag",
