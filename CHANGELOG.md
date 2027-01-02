@@ -2,6 +2,20 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- Al pasar el ratón por una @mención de una publicación sale la tarjeta de esa cuenta.
+
+### Cambiado
+
+- Las publicaciones propias y ajenas se ven igual: impulsar antes que favorito, sin «En respuesta
+  a» dentro de una conversación y sin el botón de conversación, que ya está en el menú «···».
+- Al responder a alguien de otro servidor, el cuadro empieza con su mención y las de
+  las cuentas que mencionaba. En lo ya recibido hace falta «Actualizar desde el origen».
+  Requiere migración.
+
 ## 0.16.0 - 2027-01-02
 
 ### Añadido

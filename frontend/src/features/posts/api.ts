@@ -100,6 +100,8 @@ export interface RemotePost {
   sensitive?: boolean;
   createdAt: string;
   author: RemoteAuthor;
+  /** A quién más menciona, sin uno mismo ni el autor. */
+  mentions?: string[];
   /** «hidden»: la cita a alguien bloqueado o silenciado. */
   quote?: { state: 'accepted'; post: QuotedPost } | { state: 'hidden' } | null;
 }

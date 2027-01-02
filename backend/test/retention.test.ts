@@ -53,6 +53,7 @@ describe('limpieza de lo remoto', () => {
         contentHtml: name,
         contentWarning: null,
         emojis: [],
+        mentions: [],
         hasAttachments: false,
         sensitive: false,
         attachments: [],

@@ -18,6 +18,7 @@ import type {
   RemotePostRepository,
   RemoteQuote,
 } from '../../posts/domain/remote-post.ts';
+import type { Mention } from '../../posts/domain/mention.ts';
 import { isOpen, type Visibility } from '../../posts/domain/visibility.ts';
 import type { FollowerRepository } from '../../relationships/domain/follower.ts';
 import type { FollowingRepository } from '../../relationships/domain/following.ts';
@@ -41,6 +42,8 @@ export interface IncomingNote {
   tags: string[];
   /** Emoticonos propios de su servidor. */
   emojis?: { shortcode: string; url: string }[];
+  /** A quién menciona. */
+  mentions?: Mention[];
   /** Nos menciona o responde a una publicación nuestra. */
   mentionsUs: boolean;
   poll: RemotePoll | null;
@@ -193,6 +196,7 @@ export function inboundUseCases(deps: {
       replyToPostId: note.replyToPostId,
       inReplyToUri: note.inReplyToUri,
       tags: note.tags,
+      mentions: note.mentions ?? [],
       visibility: note.visibility,
       // Una fecha futura fijaría la publicación arriba del timeline.
       createdAt: new Date(Math.min(published.getTime(), now().getTime())),

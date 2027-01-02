@@ -19,6 +19,7 @@ import { PostText } from './PostText';
 import { Quote } from './Quote';
 import { QuoteAction } from './QuoteAction';
 import { Warned } from './Warned';
+import { MentionHover } from '../accounts/MentionHover';
 import { VISIBILITY_LABELS } from './visibility';
 import { t } from '../../shared/i18n';
 
@@ -103,7 +104,7 @@ export function PostCard(props: PostCardProps) {
           <Link to={`/publicaciones/${post.inReplyToId}`}>{t('post.replyingTo')}</Link>
         </p>
       )}
-      {post.replyingTo && (
+      {post.replyingTo && !inThread && (
         <p className="muted">
           <a href={post.replyingTo.url} target="_blank" rel="noopener noreferrer">
             {t('post.replyingToHandle', { handle: post.replyingTo.handle })}
@@ -121,7 +122,11 @@ export function PostCard(props: PostCardProps) {
         />
       )}
       <Warned warning={post.contentWarning && <Emojified text={post.contentWarning} />}>
-        {!editing && <PostText html={post.contentHtml} />}
+        {!editing && (
+          <MentionHover>
+            <PostText html={post.contentHtml} />
+          </MentionHover>
+        )}
         {!editing && <LinkPreview card={post.card} />}
         {!editing && post.poll && <PollView poll={post.poll} />}
         <Attachments items={post.attachments} sensitive={post.sensitive} />

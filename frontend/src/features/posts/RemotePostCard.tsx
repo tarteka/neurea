@@ -9,6 +9,7 @@ import { ErrorMessage } from '../../shared/components/Status';
 import { Icon } from '../../shared/components/Icon';
 import { formatAge, formatDate } from '../../shared/format';
 import { AccountHover } from '../accounts/AccountHover';
+import { MentionHover } from '../accounts/MentionHover';
 import { useSession } from '../session/session-context';
 import {
   refreshPost,
@@ -61,7 +62,9 @@ export function RemotePostCard(props: { post: RemotePost }) {
     <>
       {/* Con la cita a la vista, sobra su «RE: enlace». */}
       <div className={post.quote ? 'has-quote' : undefined}>
-        <RemoteHtml html={post.contentHtml} />
+        <MentionHover>
+          <RemoteHtml html={post.contentHtml} />
+        </MentionHover>
       </div>
       {post.poll && (
         <PollView
@@ -163,7 +166,11 @@ export function RemotePostCard(props: { post: RemotePost }) {
         {content}
       </Warned>
       <div className="post-actions">
-        <Reply postId={post.postId} visibility={post.visibility} />
+        <Reply
+          postId={post.postId}
+          visibility={post.visibility}
+          handles={[author.handle, ...(post.mentions ?? [])]}
+        />
         {status === 'authenticated' &&
           (post.visibility === 'public' || post.visibility === 'unlisted') && (
             <QuoteAction
@@ -179,14 +186,6 @@ export function RemotePostCard(props: { post: RemotePost }) {
           id={post.postId}
           initial={post.bookmarked}
         />
-        <Link
-          to={`/conversacion/${post.postId}`}
-          className="action"
-          aria-label={t('thread.short')}
-          title={t('thread.short')}
-        >
-          <Icon name="thread" />
-        </Link>
         <PostMenu
           url={post.url}
           original
@@ -236,8 +235,8 @@ export function RemotePostCard(props: { post: RemotePost }) {
 }
 
 const BUTTONS = [
-  { kind: 'like', state: 'liked', label: t('post.favourite'), icon: 'heart' },
   { kind: 'boost', state: 'boosted', label: t('post.boost'), icon: 'repeat' },
+  { kind: 'like', state: 'liked', label: t('post.favourite'), icon: 'heart' },
 ] as const;
 
 function Reactions({ post }: { post: RemotePost }) {
@@ -288,7 +287,8 @@ function Reactions({ post }: { post: RemotePost }) {
   );
 }
 
-function Reply({ postId, visibility }: { postId: string; visibility: Visibility }) {
+function Reply(props: { postId: string; visibility: Visibility; handles: string[] }) {
+  const { postId, visibility, handles } = props;
   const { status } = useSession();
   const [open, setOpen] = useState(false);
   const [sentId, setSentId] = useState('');
@@ -319,6 +319,8 @@ function Reply({ postId, visibility }: { postId: string; visibility: Visibility 
   return (
     <PostComposer
       inReplyToRemoteId={postId}
+      // Como en Mastodon: las menciones se ven en el texto, y se pueden borrar.
+      initialContent={handles.map((handle) => `@${handle} `).join('')}
       defaultVisibility={visibility}
       onPublished={(post) => setSentId(post.id)}
     />

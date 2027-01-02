@@ -1,4 +1,5 @@
 import type { PageCursor } from '../../../shared/domain/cursor.ts';
+import type { Mention } from './mention.ts';
 import type { RemotePoll } from './poll.ts';
 import type { Visibility } from './visibility.ts';
 
@@ -24,6 +25,8 @@ export interface RemotePost extends RemoteQuote {
   inReplyToUri: string | null;
   /** En minúsculas y sin almohadilla. */
   tags: string[];
+  /** A quién menciona, para contestar a todos. */
+  mentions: Mention[];
   id: string;
   accountId: string;
   uri: string;

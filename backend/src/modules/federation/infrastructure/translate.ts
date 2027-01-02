@@ -156,6 +156,22 @@ function ownReplyTarget(ctx: Context<void>, note: Published, us: string): string
   return UUID.test(id) ? id : null;
 }
 
+/** Con el dominio, aunque su servidor lo escriba sin él. */
+async function mentioned(ctx: Context<void>, note: Published) {
+  const found = new Map<string, { handle: string; actorUri: string; url: string }>();
+  for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
+    if (!(tag instanceof Mention) || !webUrl(tag.href)) continue;
+    const name = String(tag.name ?? '').replace(/^@/, '');
+    const handle = name.includes('@') ? name : `${name}@${tag.href!.host}`;
+    if (!/^[\p{L}\p{N}_.-]+@[\p{L}\p{N}.:-]+$/u.test(handle) || handle.length > 300)
+      continue;
+    const actorUri = tag.href!.href;
+    found.set(actorUri, { handle, actorUri, url: actorUri });
+    if (found.size === 20) break;
+  }
+  return [...found.values()];
+}
+
 async function mentions(ctx: Context<void>, note: Published, us: string) {
   const ourUri = ctx.getActorUri(us).href;
   for await (const tag of note.getTags({ ...ctx, suppressError: true })) {
@@ -248,6 +264,7 @@ export async function toIncomingNote(
     quote: quoteOf(note),
     tags: await hashtags(ctx, note),
     emojis: await customEmojis(ctx, note),
+    mentions: await mentioned(ctx, note),
     mentionsUs:
       localId !== null &&
       (replyToPostId !== null || (await mentions(ctx, note, localId))),

@@ -103,7 +103,7 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
     async update(post) {
       const { uri, accountId, contentHtml, contentWarning } = post;
       const { hasAttachments, attachments, tags, sensitive, poll, emojis } = post;
-      const { quoteUri, quoteAuthorizationUri, quoteApproved } = post;
+      const { quoteUri, quoteAuthorizationUri, quoteApproved, mentions } = post;
       await db
         .update(remotePost)
         .set({
@@ -113,6 +113,7 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
           hasAttachments,
           attachments,
           tags,
+          mentions,
           sensitive,
           poll,
           quoteUri,
@@ -141,6 +142,7 @@ export function drizzleRemotePostRepository(db: Database): RemotePostRepository 
         contentWarning: null,
         attachments: [],
         tags: [],
+        mentions: [],
         poll: null,
         deletedAt: new Date(),
       };

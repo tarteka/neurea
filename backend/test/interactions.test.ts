@@ -6,6 +6,7 @@ import {
   Delete,
   Follow,
   Like,
+  Mention,
   Accept,
   QuoteRequest,
   Reject,
@@ -874,5 +875,29 @@ describe('publicaciones fijadas', () => {
     );
     await instance.request('DELETE', `/api/posts/${body.items[0]!.id}`);
     expect((await pin(sixth)).status).toBe(204);
+  });
+});
+
+describe('a quién se contesta', () => {
+  it('guarda las menciones de lo recibido, sin uno mismo ni el autor', async () => {
+    const instance = await setup();
+    await instance.followBob();
+    const carla = new URL('https://tercero.example/users/carla');
+    const note = new Note({
+      id: new URL(`${remote.origin}/notes/grupo`),
+      attribution: remote.actorUri,
+      content: '<p>hola a los tres</p>',
+      to: PUBLIC_COLLECTION,
+      tags: [
+        new Mention({ href: instance.me.actorId, name: '@ana' }),
+        new Mention({ href: remote.actorUri, name: '@bob' }),
+        new Mention({ href: carla, name: '@carla' }),
+      ],
+    });
+    await deliver(instance, wrap(Create, note));
+    const [entry] = await instance.timeline();
+    expect((entry as unknown as { mentions: string[] }).mentions).toEqual([
+      'carla@tercero.example',
+    ]);
   });
 });

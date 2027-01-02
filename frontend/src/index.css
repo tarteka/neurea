@@ -2049,6 +2049,10 @@ button.avatar-zoom {
   display: inline-block;
   max-width: 100%;
 }
+/* La de una mención se coloca junto al enlace. */
+.mention-hover {
+  position: relative;
+}
 /* El hueco es parte de la tarjeta, para poder llegar a ella con el ratón. */
 .hover-card {
   position: absolute;
@@ -2067,7 +2071,7 @@ button.avatar-zoom {
   gap: 0.5rem;
   padding: 0.9rem;
 }
-.post header .hover-card a.hover-who {
+.post .hover-card a.hover-who {
   display: flex;
   align-items: center;
   gap: 0.6rem;

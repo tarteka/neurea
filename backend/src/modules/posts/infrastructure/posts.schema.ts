@@ -103,6 +103,7 @@ export const remotePost = pgTable(
     /** Solo entonces se enseña la cita. */
     quoteApproved: boolean('quote_approved').notNull().default(false),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    mentions: jsonb('mentions').$type<Mention[]>().notNull().default([]),
     /** Publicación propia a la que responde. */
     replyToPostId: uuid('reply_to_post_id').references(() => post.id),
     createdAt: instant('created_at').notNull(),

@@ -241,6 +241,7 @@ Se atienden `Follow`, `Accept`, `Reject`, `Create`, `Update`, `Delete`, `Like`,
   envíos se rechazan antes de procesarlos. Sus borrados sí se atienden: para comprobar la firma
   puede hacer falta pedir la clave a ese servidor. Un borrado que llega antes que su publicación
   solo vale contra su propio autor.
+- Se guardan las menciones de lo recibido para que la respuesta empiece con todas.
 - Se fijan hasta cinco publicaciones públicas o no listadas. Se sirven en la colección `featured`
   del actor, y los seguidores reciben un `Add` o un `Remove`. Las fijadas de otras cuentas no se
   muestran.

@@ -648,6 +648,7 @@ export function createApi(options: ApiOptions) {
     },
   });
   const presentRemote = remotePresenter({
+    origin,
     filters: () => filters.list(),
     bookmarks,
     cards,

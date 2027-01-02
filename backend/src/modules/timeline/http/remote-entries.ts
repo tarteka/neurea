@@ -62,6 +62,8 @@ export interface RemoteRef {
 }
 
 export function remotePresenter(deps: {
+  /** El de esta instancia: a uno mismo no se le menciona al contestar. */
+  origin: string;
   accounts: RemoteAccountRepository;
   posts: Pick<RemotePostRepository, 'findByUri'>;
   /** Una publicación nuestra citada, si la dirección lo es y cualquiera puede leerla. */
@@ -182,6 +184,14 @@ export function remotePresenter(deps: {
       ...body(post),
       card: presentCard(cards.get(link(post) ?? '')),
       visibility: post.visibility,
+      // A quién más se contesta: ni a uno mismo ni dos veces al autor.
+      mentions: post.mentions
+        .filter(
+          ({ actorUri }) =>
+            !actorUri.startsWith(`${deps.origin}/`) &&
+            actorUri !== accounts.get(post.accountId)?.actorUri,
+        )
+        .map(({ handle }) => handle),
       quote: quote(post),
       boostedBy: boostedById ? account(boostedById) : undefined,
       liked: has(post.id, 'like'),

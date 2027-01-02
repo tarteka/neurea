@@ -15,6 +15,7 @@ import { type CustomEmoji, emojiPath } from '../../instance/domain/emoji.ts';
 import type { InstanceSettings } from '../../instance/domain/settings.ts';
 import type { Post, PostRepository } from '../../posts/domain/post.ts';
 import type { RemotePost, RemotePostRepository } from '../../posts/domain/remote-post.ts';
+import type { Mention } from '../../posts/domain/mention.ts';
 import type { AccountList } from '../../relationships/domain/list.ts';
 import type { FollowerRepository } from '../../relationships/domain/follower.ts';
 import type { FollowingRepository } from '../../relationships/domain/following.ts';
@@ -191,6 +192,19 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
     };
   }
 
+  /** Solo las cuentas que conocemos, y la propia. */
+  async function mentionViews(mentions: Mention[], me: Account) {
+    const views = await Promise.all(
+      mentions.map(async ({ actorUri, handle, url }) => {
+        const own = actorUri.startsWith(`${origin}/users/`);
+        const id = own ? me.id : (await accounts.findByActorUri(actorUri))?.id;
+        const acct = own ? me.acct : handle;
+        return id ? { id, username: acct.split('@')[0]!, acct, url } : null;
+      }),
+    );
+    return views.filter((view) => view !== null);
+  }
+
   /** Traduce las vistas de la web; las que apuntan a algo desaparecido se omiten. */
   async function translate(
     items: { view: View; entry: { createdAt: Date; id: string } }[],
@@ -216,26 +230,13 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
             : post.remoteParent
               ? await remotePosts.findById(post.remoteParent.id)
               : null;
-          const mentions = await Promise.all(
-            post.mentions.map(async (mention) => {
-              const known = await accounts.findByActorUri(mention.actorUri);
-              return (
-                known && {
-                  id: known.id,
-                  username: mention.handle.split('@')[0]!,
-                  acct: mention.handle,
-                  url: mention.url,
-                }
-              );
-            }),
-          );
           const shown = status(origin, view, {
             id: post,
             uri: `${origin}/users/${post.authorId}/posts/${post.id}`,
             url: `${origin}/publicaciones/${post.id}`,
             account: me,
             tags: post.tags,
-            mentions: mentions.filter((mention) => mention !== null),
+            mentions: await mentionViews(post.mentions, me),
             inReplyTo: await replied(parent, me.id),
           });
           const emojis = await withEmojis(shown.emojis, [
@@ -260,7 +261,8 @@ export function mastodonSource(deps: MastodonSourceDependencies): ClientSource {
           url: post.url,
           account: remote(view.author),
           tags: post.tags,
-          mentions: [],
+          // Las aplicaciones contestan con estas menciones.
+          mentions: await mentionViews(post.mentions, me),
           inReplyTo: await replied(parent, me.id),
         });
         if (withQuotes && view.quote) inner.quote = await quoted(view.quote);

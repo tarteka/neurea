@@ -1,0 +1,1 @@
+ALTER TABLE "remote_post" ADD COLUMN "mentions" jsonb DEFAULT '[]'::jsonb NOT NULL;

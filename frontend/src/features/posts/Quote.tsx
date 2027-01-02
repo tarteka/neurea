@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { Avatar } from '../../shared/components/Avatar';
 import { RemoteHtml } from '../../shared/components/RemoteHtml';
+import { MentionHover } from '../accounts/MentionHover';
 import { Emojified } from '../../shared/emoji/Emojified';
 import { formatAge, formatDate } from '../../shared/format';
 import { t } from '../../shared/i18n';
@@ -81,7 +82,9 @@ function Quoted({ post }: { post: QuotedPost }) {
           )
         }
       >
-        <RemoteHtml html={post.contentHtml} />
+        <MentionHover>
+          <RemoteHtml html={post.contentHtml} />
+        </MentionHover>
         <Attachments items={post.attachments} sensitive={post.sensitive ?? false} />
         {post.hasAttachments && post.attachments.length === 0 && (
           <p className="muted">{t('post.hasAttachments')}</p>
