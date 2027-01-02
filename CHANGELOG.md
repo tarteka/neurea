@@ -2,7 +2,7 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
-## Sin publicar
+## 0.17.1 - 2027-01-02
 
 ### Arreglado
 
