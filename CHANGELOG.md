@@ -2,11 +2,15 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
-## Sin publicar
+## 0.17.2 - 2027-01-02
 
 ### Cambiado
 
 - Las notificaciones del dispositivo se activan en Configuración → Apariencia → Avisos, con un interruptor.
+
+### Arreglado
+
+- Dentro de una conversación ya no sale «En respuesta a» encima de tus respuestas.
 
 ## 0.17.1 - 2027-01-02
 
