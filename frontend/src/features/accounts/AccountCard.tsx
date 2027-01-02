@@ -1,8 +1,9 @@
 import { ZoomAvatar } from '../posts/ZoomAvatar';
 import { FOLLOW_LABELS } from './labels';
+import { AccountHover } from './AccountHover';
 import { BotTag } from '../../shared/components/BotTag';
 import { Emojified } from '../../shared/emoji/Emojified';
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../../shared/api/client';
 import { Icon } from '../../shared/components/Icon';
@@ -22,10 +23,12 @@ interface AccountCardProps {
   full?: boolean;
   /** Dato junto al usuario, como la fecha de un aviso. */
   meta?: string;
+  /** Enseña la tarjeta al pasar el ratón, donde la fila no dice quién es. */
+  hover?: boolean;
 }
 
 export function AccountCard(props: AccountCardProps) {
-  const { account, onChange, full = false, meta } = props;
+  const { account, onChange, full = false, meta, hover = false } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [moderating, setModerating] = useState(false);
@@ -45,6 +48,9 @@ export function AccountCard(props: AccountCardProps) {
       setBusy(false);
     }
   }
+
+  const hovered = (child: ReactElement) =>
+    hover ? <AccountHover id={account.id}>{child}</AccountHover> : child;
 
   const tags = (
     <>
@@ -91,7 +97,7 @@ export function AccountCard(props: AccountCardProps) {
         {full ? (
           <ZoomAvatar url={account.avatarUrl} name={name} />
         ) : (
-          <Avatar url={account.avatarUrl} />
+          hovered(<Avatar url={account.avatarUrl} />)
         )}
         <div>
           {full ? (
@@ -102,11 +108,13 @@ export function AccountCard(props: AccountCardProps) {
               {tags}
             </div>
           ) : (
-            <Link to={`/cuentas/${account.id}`}>
-              <strong>
-                <Emojified text={name} emojis={account.emojis ?? []} />
-              </strong>
-            </Link>
+            hovered(
+              <Link to={`/cuentas/${account.id}`}>
+                <strong>
+                  <Emojified text={name} emojis={account.emojis ?? []} />
+                </strong>
+              </Link>,
+            )
           )}
           <p className="muted">
             @{account.handle}

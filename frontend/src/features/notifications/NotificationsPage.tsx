@@ -10,6 +10,7 @@ import { Icon, type IconName } from '../../shared/components/Icon';
 import { formatDate } from '../../shared/format';
 import { Avatar } from '../../shared/components/Avatar';
 import { AccountCard } from '../accounts/AccountCard';
+import { AccountHover } from '../accounts/AccountHover';
 import { type Account, getAccount } from '../accounts/api';
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle';
 import { isRemote } from '../posts/api';
@@ -202,6 +203,7 @@ function FollowNotice({ notice }: { notice: Notice }) {
     <div className={notice.read ? 'account-list' : 'account-list unread'}>
       <AccountCard
         account={account}
+        hover
         onChange={setAccount}
         meta={
           formatDate(notice.createdAt) +
@@ -225,20 +227,26 @@ function NoticeText({ notice }: { notice: Notice }) {
   return (
     <section className={notice.read ? 'notice' : 'notice unread'}>
       <div className="notice-head">
-        <Avatar url={account.avatarUrl} />
-        <p>
-          <Link to={`/cuentas/${account.id}`}>
-            <strong>
-              <Emojified
-                text={account.displayName || account.handle}
-                emojis={account.emojis ?? []}
-              />
-            </strong>
-          </Link>{' '}
+        <AccountHover id={account.id}>
+          <Link to={`/cuentas/${account.id}`} tabIndex={-1} aria-hidden="true">
+            <Avatar url={account.avatarUrl} />
+          </Link>
+        </AccountHover>
+        <div>
+          <AccountHover id={account.id}>
+            <Link to={`/cuentas/${account.id}`}>
+              <strong>
+                <Emojified
+                  text={account.displayName || account.handle}
+                  emojis={account.emojis ?? []}
+                />
+              </strong>
+            </Link>
+          </AccountHover>{' '}
           <BotTag bot={account.bot} /> {ACTIONS[notice.kind]}{' '}
           <span className="muted">· {formatDate(notice.createdAt)}</span>
           {!notice.read && <span className="muted"> · {t('notifications.new')}</span>}
-        </p>
+        </div>
       </div>
       {post &&
         (isRemote(post) ? (

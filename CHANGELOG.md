@@ -2,6 +2,12 @@
 
 Numeración `0.x.y`: `x` sube con funciones nuevas e `y` con arreglos.
 
+## Sin publicar
+
+### Añadido
+
+- En los avisos, al pasar el ratón por una cuenta sale su tarjeta de perfil.
+
 ## 0.18.0 - 2027-01-02
 
 ### Añadido
